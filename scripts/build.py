@@ -54,13 +54,14 @@ def patch_engine():
     base = ROOT / "patches"
     for file in ("engine/overlay-floor", "engine/diagnostics-opt-out", "engine/music-bus",
                  "engine/title-host", "input/psxrecomp-controller", "input/psxrecomp-prompts",
-                 "engine/menu-service"):
+                 "engine/menu-service", "engine/native-gameplay", "engine/startup"):
+        if file == "engine/native-gameplay":
+            run(sys.executable, base / "cadence/apply.py", ENGINE)
         patch = base / (file + ".patch")
         if subprocess.run(["git", "apply", "--reverse", "--check", patch],
                           cwd=ENGINE, capture_output=True).returncode:
             run("git", "apply", "--check", patch, cwd=ENGINE)
             run("git", "apply", patch, cwd=ENGINE)
-    run(sys.executable, base / "cadence/apply.py", ENGINE)
 
 
 def main():

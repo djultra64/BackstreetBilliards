@@ -1,23 +1,49 @@
 # Local music
 
-After `psxrecomp_add_title()`, attach the module to the game target that owns the pinned recomp-ui Dear ImGui implementation. Pass the same SDL3 target as the runtime.
+## Gamepad browser
+
+Open **Pause → Music**. Music Select uses the street image and display type of the
+game menus. The red underline indicates the focused item. A check mark indicates a
+queued track and the playback arrow shows which track is currently playing.
+Up and down scroll the list, with hold acceleration. Left and right change volume.
+The controller shortcuts for each tab, including the previous and next track, are
+listed in the [player guide](../../scripts/play-en.txt).
+
+The game's active logical bindings drive both the actions and the button artwork.
+On entry the screen waits for held controls to be released. Files and Playlist have
+separate cursors. Returning to a folder restores focus by path, even after a refresh.
+The browser starts in the OS music folder, then tries the conventional Music
+directory on Linux and finally the home directory. Options → Locations includes
+Windows drives and the Linux filesystem root. Filenames keep their spelling.
+All built-in labels and messages are in English.
+
+Play now queues and plays the file. Add to playlist queues it without interrupting
+playback. Queued files can be located in Playlist with the same action. Adding
+a folder asks before scanning subfolders. The scan ignores directory symlinks
+and Windows junctions. Back cancels an active scan. The playlist and volume
+last for the session. Playback advances at EOF and stops on a decoder or device
+error. The player can move to the next track if one is available.
+
+## Integration
+
+Attach the model after `psxrecomp_add_title()` with the same SDL3 target as the host.
 
 ```cmake
 include(src/audio/local_music.cmake)
-set(bb_music_sdl SDL3::SDL3)
-if(PSX_STATIC_RUNTIME AND TARGET SDL3::SDL3-static)
-    set(bb_music_sdl SDL3::SDL3-static)
-endif()
-backstreet_target_local_music(psx-runtime "${RECOMP_UI_ROOT}" "${bb_music_sdl}")
+backstreet_target_local_music(psx-runtime SDL3::SDL3)
 ```
 
-Construct one `backstreet::audio::LocalMusic` from `local_music.h` after SDL audio initialization and keep it alive across menu visits. Call `drawPanel()` inside the existing ImGui window and frame, where it can use the remaining content height. Enable ImGui keyboard and gamepad navigation on that context and let the host SDL3 backend deliver input. The panel uses the backend's existing navigation actions and inherits the host font's glyph coverage.
+The host creates one `LocalMusic` after SDL audio initialization and keeps it alive
+across menu visits. `src/port/music_navigation.cpp` calls `update()` on the UI
+thread, applies completed scans and consumes menu actions. `music_screen.cpp`
+renders lists, prompts and dialogs. `music_deck.cpp` draws the two VU meters
+from separate stereo RMS windows aligned to the audio queue, before volume gain.
 
-Call `setLanguage(spanish)` with the front end's current locale and update it when the locale changes. English is the default. The panel renders the controls and their status messages in the selected language. System and decoder diagnostics can also supply their own text.
-
-Poll `isPlaying()` from the game BGM hook while the object is alive. Apply the result to the game's BGM path and keep the game SFX mix active. The signal is based on decoded PCM consumption by the unpaused SDL stream at nonzero music volume. It expires when the stream stalls and includes an estimate for the last device buffer. Keep the object alive until game audio readers have stopped polling, and destroy it before SDL audio shutdown. `stop()` is available on the UI thread for an asynchronous stop.
-
-The browser starts in the OS Music folder with a home-folder fallback. Locations gives access to Windows drives and the Linux filesystem root. Selecting a file adds it. Adding a folder includes subfolders and skips directory symlinks and Windows junctions. Open Playlist to play a specific track or clear the queue. The queue and volume last for the game session. Playback advances at EOF and stops on a decoder or device error, with Next available when there are later tracks.
+`bb_port_vblank()` polls `isPlaying()`. Only audible playback fades down the
+game's background music. Movies and sound effects keep their own mix. The
+signal uses actual PCM consumption by the unpaused SDL stream at nonzero
+volume, including an estimate for the last device buffer. It expires when
+the stream stalls. Disconnect the player before closing SDL audio.
 
 The built-in decoders support MP3, WAV, FLAC, and Ogg Vorbis. Windows uses wide paths for native decoding. Configure retrieves the two SHA-256-pinned source files for miniaudio 0.11.26 and its bundled stb_vorbis 1.22. For an offline configure, set `-DBACKSTREET_MINIAUDIO_SOURCE_DIR=/path/to/decoder-sources` to a directory containing the pinned `miniaudio.h` and `extras/stb_vorbis.c`. Include `THIRD_PARTY_NOTICES.txt` with release distributions.
 

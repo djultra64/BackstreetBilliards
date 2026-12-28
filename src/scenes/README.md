@@ -1,39 +1,71 @@
 # Scene detection
 
-Reports which controls the game accepts right now, and from which seat, for
-`billiards::input::publishGameplayPrompts`. It only reads guest memory.
+Reports which controls the game accepts right now, and from which seat. It only reads
+guest memory.
 
-The rules match the 37 labelled RAM captures. During play, the input layer
-combines the detector result with the sprites on the presented GPU page.
-See [Table lettering](HUD_FONT.md) for the origin and metrics of the letters.
+## Who uses it
 
-The power gauge already contains a PlayStation square and the POWER CHANGE
-legend. A square binding keeps the whole sprite. Other bindings replace only
-the area of the square. A name too long for it moves to the hint below the
-table. The CAMERA pictogram is part of the game artwork and stays in place.
+- **Table drawn by the port.** `src/native/game.cpp` calls `readScene()` when a table is
+  finished (`0x800627EC`) and stores the result with that scene. The HUD gets it when
+  the scene is drawn, so the prompts always match the picture.
+- **Everything else.** `bb_port_vblank()` in `src/port/bridge.cpp` calls
+  `SceneDetector::update()` once per guest VBlank and publishes the result with
+  `billiards::input::publishGameplayPrompts`. The input layer attaches it to the
+  original picture on display. Tables get this only in mode 5.
 
-## Wiring
+`SceneDetector` returns a new scene on its second consecutive reading, so there is one
+Hidden VBlank between two scenes. Hidden is immediate. `readScene()` has no such delay.
+`clearScenePrompts()` clears the detector when the menu attaches. A state load also calls `bb_scene_reset()` to end accelerated startup.
 
-1. Add `src/scenes/scenes.cpp` to the game target. It needs C++17 and the SDK's
-   `runtime/include` directory for `psx_memory.h`.
-2. Call the detector once per guest VBlank on the emulation thread:
-
-   ```cpp
-   #include "scenes/scenes.hpp"
-
-   static billiards::scenes::SceneDetector scenes;
-   const auto state = scenes.update();
-   billiards::input::publishGameplayPrompts(state.prompts);
-   ```
-
-3. Call `scenes.reset()` after a console reset or a loaded state.
-
-A new scene appears on its second consecutive reading, so there is one Hidden
-VBlank between two scenes. Hidden is immediate. No guest patch is needed.
+Add `src/scenes/scenes.cpp` to the game target. It needs the SDK's `runtime/include`
+directory for `psx_memory.h`, and no guest patch.
 
 `BallPlacement` is reported only while Triangle is held, because the D-pad aims
 otherwise. `cueBallInHand` is set during `Aim` when holding Triangle would work.
 Use it to show the "hold to place" hint in advance.
+
+## The HUD
+
+`src/port/menu.cpp` picks the first of these that applies, while its own menu is closed:
+
+1. `drawGameHud()`, over a table drawn by the port.
+2. `drawFrontend()`, for the title and the menus redrawn by the port.
+3. `drawGameplayPrompts()`, over the original picture. It replaces only the button
+   symbols and adds a small row of prompts.
+
+`drawGameHud()` uses the embedded Bree Serif, Risque and Lato faces. It
+draws names, notices, timers, the target ball, the power gauge, the cue adjustment
+panel, dialogs and prompts. All of its text is in English. Coordinates are for a height
+of 720 and scale with the window.
+
+`readTableUI()` removes an element from the copied foreground only after recognising it in
+the game's own drawing list. Anything else stays on screen as the original. See [Power gauge](../native/gauge.md) for the
+bar and how a press takes the power on screen. The letters of the disc are described in
+[Table lettering](HUD_FONT.md). The port's HUD does not use them.
+
+## Table modes
+
+| Mode | What it is | Prompts | Orbit | Dialogs | Smooth ball movement | Confirm on screen power |
+| --- | --- | --- | --- | --- | --- | --- |
+| 5 | Matches, practice, speed, technical | yes | yes | yes | yes | yes |
+| 6 | Attract demo, CPU against CPU | no | no | no | yes | no |
+| 9 | Trick shot editor | no | no | no | trying the shot | trying the shot |
+| 10 | Trick shot | yes | yes | yes | yes | yes |
+| 11 | Guided demo with recorded input | no | no | no | yes | no |
+
+The port draws the table and the gauge in all five.
+
+- Modes 9 and 10 need `0x800E1C04` != 0, except for dialogs. The editor clears it while
+  a shot is being set up, and it leaves phase 8 set with no shot running.
+- Mode 6 has no human turn. Mode 11 marks its player as human, so reading it as a match
+  would show false prompts.
+- Mode 9 sets `0x800E1C04` before its window has closed and the turn accepts input, so it
+  has no prompts.
+- Orbit also needs a camera that `captureCamera()` can match. The editor is excluded.
+  Trick Shot supports independent orbit from its sealed view. Its loop builds the
+  scene before the wait and does not supply an advance turn.
+- Smooth movement stops in replays (`0x800E1A64` != 0), which can hold a row for several
+  passes.
 
 ## Rules
 
@@ -46,24 +78,26 @@ not match is Hidden.
 | All | FNV-1a over words: `0x8001F730..0x8001F77C` = `0x10481A04`, `0x800B3138..0x800B31F0` = `0x789FC719`; `0x800E1BAC` (frames in mode) != 0 |
 | PressStart | mode `0x800E1BD8` = 1, `0x800E170C` = 1, `0x800E1700` = 0, fade settled |
 | Menu | mode 2, `0x800E17EC` = -1, `0x800E14E0`, `0x800E1814`, `0x800E17F4`, `0x800E1D70` = 0, fade settled |
-| Match, all | mode 5, replay `0x800E1A64` = 0, iris `0x800E1C40` = 0 |
+| Match, all | mode 5, or mode 10 with `0x800E1C04` != 0; replay `0x800E1A64` = 0, iris `0x800E1C40` = 0 |
 | Menu (pause) | `0x800E1D60` = 1 or 2, and window `0x800E18F4` open: `0x800E3168 + n * 0x6C` != 0 with +8 = 1 |
 | Match, a turn | pause = 0, balls moving `0x1F800000` = 0, `0x800E153C`, `0x800E1CC8`, `0x800E1CCC`, `0x800E1538`, camera move `0x800E1CF8` = 0, player is human |
 | FreeCamera | phase `0x800E12B8` = 2, 3 or 4, and `0x800E1D58` != 0 |
 | BallPlacement | same phases, `0x800E1B74` != 0, Triangle (`0x10`) held in u16 `0x80172138[pad]` |
 | Aim | same phases, neither of the above |
 | ShotPower | phase 5, `0x800E1DD0` = 0 (gauge live; later values are the stroke) |
+| ShotPower (lag for break) | pause = 0, phase 0, camera moves `0x800E1CF8` and `0x800E1C18` = 0, and a human player `i` (0 or 1) with `0x800E1DD0 + 4 * i` = 0. Notices do not block it |
 
 Fade settled: s16 `0x800E1704` = 128 and s16 `0x800E1706` = 0.
 
 Seat: current player `0x800E1544`; CPU flag `0x800C57E8[player]`; game pad
-`0x800B3128[player]`. Pad 0 is seat 0 and pad 4 (port 2) is seat 1. The pause
-menu uses the pad that opened it, `0x800E1C64`. Title and main menu use
-`kMenuSeat`.
+`0x800B3128[player]`. Pad 0 is seat 0 and pad 4 (port 2) is seat 1. In
+the lag, the first player who has yet to confirm gives the seat. The pause menu uses the
+pad that opened it, `0x800E1C64`. Title and main menu use `kMenuSeat`.
 
 ## What the captures cover
 
-Every match capture is from Practice, with one player on port 1.
+The rules were first checked against 37 labelled captures, all of the matches being
+Practice with one player on port 1:
 
 | Result | Captures |
 | --- | --- |
@@ -75,60 +109,71 @@ Every match capture is from Practice, with one player on port 1.
 | ShotPower | `after_cross`, `power1`, `power_change` |
 | Hidden | boot and loading, title build-up, card autoload, table fly-in, racking, frozen gauge and stroke, balls moving, turn change |
 
+Later captures were compared with the rules by reading their memory:
+
+- `nBankGauge`: lag, the player can still confirm (ShotPower).
+- `nBankMove`, `nBankEnd`: lag, both have confirmed (Hidden).
+- `nQuitAsk`, `nQuitOptions`: pause confirmation page (2), opening (Hidden) and open (Menu).
+- `speedStart`: speed game, phase 2 (Aim, with the cue ball in hand).
+- `trickTable`: mode 10, phase 4, aiming without ball in hand (Aim).
+- `trickMoving`: mode 10, phase 8 (Hidden).
+- `trickEnd`: mode 10, phase 13, with the Continue / Example / Exit dialog (Hidden).
+
 From code only, not captured:
 
-- Seat 1, and Hidden during CPU turns. Capture a two-player match with a
-  controller in each port, and a match against the CPU.
-- Aim without ball in hand (phase 4).
-- The pause confirmation page (2).
-- Hidden during replays, notices, scripted shots and videos.
-- Balls-moving at `0x1F800000`: scratchpad is not in the RAM captures.
-- Match rules other than practice. They share the same turn code in mode 5.
+- Seat 1, and Hidden during normal CPU turns.
+- Hidden during replays, notices, trick shot examples and videos.
+- Balls moving at `0x1F800000`: scratchpad is not in the RAM captures.
 
 ## Always Hidden
 
 - Videos (modes 12, 13, 14, 22) and the attract and how-to-play demos (6, 11).
-- Trick modes (9, 10), the story map, dialogue, shop and result screens. Their
+- The trick shot editor (9), the story map, dialogue, shop and result screens. Their
   controls differ or have no capture.
-- The order shot, called-ball and choice prompts (phases 0, 6, 7, 10, 11).
+- Called-ball and choice prompts (phases 6, 7, 10, 11).
+- End-of-match dialogs (phase 13). The HUD draws them with their own prompts.
 - The original disc player (pause page 3). The Music row below replaces it.
 - Multitap pads B to D. A build with a multitap on port 1 must also recheck the
   seat for pad 4.
 
 ## Music in the pause menu
 
-`music_menu.cpp` turns Pause > CD Change into Pause > Music. Confirming it plays the
-game's usual sound, reports one request to the host, and leaves the pause menu open on
-the same row. All other rows are unchanged.
+`music_menu.cpp` turns Pause > CD Change into Pause > Music, which opens the port's own
+music player. The bundled game loads the hook before the pause menu becomes available.
 
-Checked in a running Linux build. Selecting Music opened the local file
-browser. Returning to the game kept the same pause row selected.
+### From the row to the sound
+
+1. The player confirms the row. The hook at `0x8006DCD4` blocks the disc player and
+   notes the request. The game plays its usual sound and stays on the same row.
+2. At the next guest VBlank, `bb_port_vblank()` gets the request from
+   `updateMusicMenu()` and calls `requestMusicBrowser()`.
+3. `src/port/menu.cpp` pauses the game, captures input and opens `MusicScreen`.
+   The browser uses the current menu action bindings for navigation and prompts.
+   Its file and playlist cursors survive subsequent visits. The first visit creates
+   the `LocalMusic` player, which lives until shutdown. See [Local music](../audio/README.md).
+4. Closing the page resumes the game. Buttons still held are ignored until released.
+   Otherwise Triangle would also close the pause menu.
+5. At every VBlank, `bb_port_vblank()` copies `isPlaying()` to `bb_local_music_audible`.
+   While it is set, the sound mixer fades out the game's own music over 512 samples, and
+   fades it back in afterwards. Sound effects and videos are not affected.
+
+The game's music is recognised by its disc sectors, 68219 to 193962, in
+`src/port/music_bus.h`. `patches/engine/music-bus.patch` connects it to the mixer.
 
 ### Wiring
 
-1. Add `src/scenes/music_menu.cpp` to the game target.
-2. In `game.toml`, under `[recompiler]`, then regenerate the game and its overlays:
+- `src/scenes/music_menu.cpp` in the game target.
+- `"0x8006DCD4"` in `mod_instruction_sites`, in `game.toml`.
+- The package `src/scenes/mods/packages/bb.music-menu`, shipped with the other built-in
+  packages. The hook runs only while that package is active.
+- `resetMusicMenu()` after a reset or a loaded state, from `bb_scene_reset()`.
 
-   ```toml
-   mod_instruction_sites = ["0x8006DCD4"]
-   ```
+The site and the package are both needed. If either is missing, the row says Music but
+still opens the original disc player.
 
-3. Ship the package `src/scenes/mods/packages/bb.music-menu` with the other built-in
-   packages. The hook runs only while that package is active.
-4. In the guest VBlank callback:
-
-   ```cpp
-   if (billiards::scenes::updateMusicMenu())
-       billiards::port::requestMusicBrowser();
-   ```
-
-5. Call `billiards::scenes::resetMusicMenu()` after a reset or a loaded state.
-
-While the browser is open, keep its input away from the game, and hold back buttons
-that are still down when it closes. Otherwise Triangle also closes the pause menu.
-
-Steps 2 and 3 are both needed. If either is missing, the row says Music but still opens
-the original disc player.
+The Linux navigation check covered Music Select, folder browsing, playback,
+switching controller families, adding a folder with duplicate tracks, canceling
+a playlist clear and returning to the same pause row.
 
 ### How it works
 
@@ -142,6 +187,7 @@ the original disc player.
 - **Label.** Row 5 is sprite `0xED`, whose table entry is at `0x800C40A8`. It now points
   to four pieces of the menu's own texture: M from Menu, "us" from Pause, i from Quit
   and c from Recall. It keeps the font, fade and highlight of the other rows.
+  The native HUD always calls that choice "Music", including the first frame of the window.
 - **Storage.** The four pieces use 64 bytes at `0x80172650`, the end of the disc
   player's track list. The label is checked every VBlank and is written only if the
   original table is recognised.

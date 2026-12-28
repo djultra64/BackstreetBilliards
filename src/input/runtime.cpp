@@ -1,5 +1,7 @@
 // Backstreet Billiards PC port by djultra64.
 #include "input_detail.hpp"
+#include "native/gauge.hpp"
+#include "port/paths.hpp"
 
 #include "host_overlay.h"
 #include "mod_plugins.h"
@@ -7,6 +9,8 @@
 #include "sio.h"
 
 #include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <mutex>
@@ -21,6 +25,23 @@ constexpr int kStickEnter = 16000;
 constexpr int kStickRelease = 11000;
 constexpr int kTriggerEnter = 15500;
 constexpr int kTriggerRelease = 10500;
+constexpr float kOrbitDeadZone = 0.18f;
+constexpr int kOrbitActivityStep = 256;
+constexpr std::uint64_t kOrbitAvailable = 1ull << 32;
+constexpr std::uint64_t kOrbitCenter = 1ull << 33;
+constexpr unsigned kOrbitGateShift = 34;
+constexpr std::uint32_t kOrbitGateMask = (1u << (64 - kOrbitGateShift)) - 1;
+
+struct PublishedOrbit {
+    std::atomic<std::uint64_t> value{0};
+};
+std::array<PublishedOrbit, PSX_MAX_PLAYERS> orbitSamples;
+// Bit 0 is capture, and the remaining bits invalidate snapshots on transitions.
+std::atomic<std::uint32_t> orbitUiGate{0};
+
+bool orbitSampleUsable(std::uint64_t value, std::uint32_t gate) {
+    return !(gate & 1u) && (value & kOrbitAvailable) && (value >> kOrbitGateShift) == gate;
+}
 
 // CAROM2.EXE draws two vertically stacked 240-line buffers. Keep the
 // identification on the back buffer it was drawn into until it is presented.
@@ -42,20 +63,36 @@ struct Pad {
     SDL_Gamepad* handle = nullptr;
     PadStyle style = PadStyle::Generic;
     std::uint64_t lastActivity = 0;
+    std::uint64_t lastGuestActivity = 0;
     std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> availableButtons{};
     std::array<bool, SDL_GAMEPAD_AXIS_COUNT> availableAxes{};
     std::array<bool, SDL_GAMEPAD_BUTTON_COUNT> buttons{};
     std::array<int, SDL_GAMEPAD_AXIS_COUNT> axes{};
+    std::array<std::int16_t, SDL_GAMEPAD_AXIS_COUNT> rawAxes{};
+    int orbitActivityX = 0;
+    int orbitActivityY = 0;
+    bool orbitStickArmed = false;
+    bool orbitCenterArmed = false;
 };
 
 struct Capture {
-    Action action;
+    std::optional<Action> action;  // Empty for the host-only camera action.
     CaptureDevice device;
 };
 
 struct PadRelease {
     SDL_JoystickID id;
     PadBind binding;
+};
+
+struct OrbitState {
+    std::array<SDL_JoystickID, PSX_MAX_PLAYERS> routes{};
+    std::uint32_t gate = 0;
+    std::uint64_t pointerActivity = 0;
+    bool sdkCaptured = false;
+    bool horizontal = true;
+    bool vertical = true;
+    PadBind center{PadKind::None, 0};
 };
 
 struct State {
@@ -82,6 +119,8 @@ struct State {
     std::optional<PadRelease> padRelease;
     SDL_Scancode keyRelease = SDL_SCANCODE_UNKNOWN;
     SettingsError settingsError = SettingsError::None;
+    SettingsError orbitSettingsError = SettingsError::None;
+    OrbitState orbit;
 };
 
 State& state() {
@@ -149,15 +188,39 @@ int axisDirection(int axis, int raw, int previous) {
     return 0;
 }
 
+float normalizedStick(int raw) {
+    return raw / (raw < 0 ? 32768.0f : 32767.0f);
+}
+
+bool outsideOrbitDeadZone(int rawX, int rawY) {
+    const float x = normalizedStick(rawX);
+    const float y = normalizedStick(rawY);
+    return x * x + y * y > kOrbitDeadZone * kOrbitDeadZone;
+}
+
+bool orbitStickMoved(Pad& pad, int axis) {
+    if (axis != SDL_GAMEPAD_AXIS_RIGHTX && axis != SDL_GAMEPAD_AXIS_RIGHTY) return false;
+    const int x = pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTX];
+    const int y = pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTY];
+    const bool outside = outsideOrbitDeadZone(x, y);
+    const bool moved = outside && (!outsideOrbitDeadZone(pad.orbitActivityX, pad.orbitActivityY) ||
+                                   std::abs(x - pad.orbitActivityX) >= kOrbitActivityStep ||
+                                   std::abs(y - pad.orbitActivityY) >= kOrbitActivityStep);
+    if (moved || !outside) {
+        pad.orbitActivityX = x;
+        pad.orbitActivityY = y;
+    }
+    return moved;
+}
+
 void pollPad(Pad& pad) {
     for (int i = 0; i < SDL_GAMEPAD_BUTTON_COUNT; ++i)
         pad.buttons[i] = pad.availableButtons[i] &&
                          SDL_GetGamepadButton(pad.handle, static_cast<SDL_GamepadButton>(i));
     for (int i = 0; i < SDL_GAMEPAD_AXIS_COUNT; ++i) {
-        pad.axes[i] = pad.availableAxes[i]
-            ? axisDirection(i, SDL_GetGamepadAxis(pad.handle, static_cast<SDL_GamepadAxis>(i)),
-                            pad.axes[i])
-            : 0;
+        pad.rawAxes[i] = pad.availableAxes[i]
+            ? SDL_GetGamepadAxis(pad.handle, static_cast<SDL_GamepadAxis>(i)) : 0;
+        pad.axes[i] = pad.availableAxes[i] ? axisDirection(i, pad.rawAxes[i], pad.axes[i]) : 0;
     }
 }
 
@@ -169,6 +232,9 @@ void refreshMapping(Pad& pad) {
         pad.availableAxes[i] = SDL_GamepadHasAxis(pad.handle, static_cast<SDL_GamepadAxis>(i));
     pad.axes.fill(0);
     pollPad(pad);
+    pad.orbitActivityX = pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTX];
+    pad.orbitActivityY = pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTY];
+    pad.orbitStickArmed = pad.orbitCenterArmed = false;
 }
 
 Pad* ensurePad(State& s, SDL_JoystickID id) {
@@ -225,19 +291,23 @@ Pad* assignedPad(State& s, unsigned seat) {
     return pad == s.pads.end() ? nullptr : &pad->second;
 }
 
-Pad* latestPad(State& s, bool primaryOnly) {
+std::uint64_t padActivity(const Pad& pad, bool guest) {
+    return guest ? pad.lastGuestActivity : pad.lastActivity;
+}
+
+Pad* latestPad(State& s, bool primaryOnly, bool guest = false) {
     Pad* latest = nullptr;
     for (auto& [id, pad] : s.pads) {
         if (primaryOnly && std::find(s.assigned.begin() + 1, s.assigned.end(), id) != s.assigned.end())
             continue;
-        if (!latest || pad.lastActivity > latest->lastActivity) latest = &pad;
+        if (!latest || padActivity(pad, guest) > padActivity(*latest, guest)) latest = &pad;
     }
     return latest;
 }
 
-Pad* primaryPad(State& s) {
-    Pad* last = latestPad(s, true);
-    if (last && last->lastActivity) return last;
+Pad* primaryPad(State& s, bool guest = false) {
+    Pad* last = latestPad(s, true, guest);
+    if (last && padActivity(*last, guest)) return last;
     if (Pad* assigned = assignedPad(s, 0)) return assigned;
     return last;
 }
@@ -292,18 +362,18 @@ std::string fallbackKeyName(SDL_Scancode scancode) {
     case SDL_SCANCODE_0: return "0";
     case SDL_SCANCODE_RETURN: return "Enter";
     case SDL_SCANCODE_TAB: return "Tab";
-    case SDL_SCANCODE_SPACE: return local("Space", "Espacio");
+    case SDL_SCANCODE_SPACE: return "Space";
     case SDL_SCANCODE_ESCAPE: return "Esc";
-    case SDL_SCANCODE_UP: return local("Up", "Arriba");
-    case SDL_SCANCODE_DOWN: return local("Down", "Abajo");
-    case SDL_SCANCODE_LEFT: return local("Left", "Izquierda");
-    case SDL_SCANCODE_RIGHT: return local("Right", "Derecha");
-    default: return local("Key ", "Tecla ") + std::to_string(scancode);
+    case SDL_SCANCODE_UP: return "Up";
+    case SDL_SCANCODE_DOWN: return "Down";
+    case SDL_SCANCODE_LEFT: return "Left";
+    case SDL_SCANCODE_RIGHT: return "Right";
+    default: return "Key " + std::to_string(scancode);
     }
 }
 
 Glyph keyGlyph(const State& s, SDL_Scancode scancode) {
-    if (!validKey(scancode)) return {GlyphShape::Unbound, local("Unbound", "Sin asignar")};
+    if (!validKey(scancode)) return {};
     const auto& label = s.keyNames[scancode];
     return {GlyphShape::Key, label.empty() ? fallbackKeyName(scancode) : label};
 }
@@ -337,6 +407,27 @@ PadBindings bindingsFor(const Settings& settings, Action action) {
     return {defaultPad(action), actionSpecs[index(action)].alternate};
 }
 
+bool reservedByGuest(const Settings& settings, PadBind control) {
+    if (control.kind == PadKind::None) return false;
+    const auto matches = [control](PadBind bind) {
+        if (control.code != bind.code) return false;
+        if (control.kind == PadKind::Button) return bind.kind == PadKind::Button;
+        return bind.kind == PadKind::AxisPositive || bind.kind == PadKind::AxisNegative;
+    };
+    for (std::size_t i = 0; i < kActionCount; ++i) {
+        const auto binds = bindingsFor(settings, static_cast<Action>(i));
+        if (matches(binds.primary) || matches(binds.alternate)) return true;
+    }
+    return false;
+}
+
+void updateOrbitBindings(State& s) {
+    s.orbit.horizontal = !reservedByGuest(s.settings, {PadKind::AxisPositive, SDL_GAMEPAD_AXIS_RIGHTX});
+    s.orbit.vertical = !reservedByGuest(s.settings, {PadKind::AxisPositive, SDL_GAMEPAD_AXIS_RIGHTY});
+    const PadBind center = orbitCenterBinding(s.settings);
+    s.orbit.center = reservedByGuest(s.settings, center) ? PadBind{PadKind::None, 0} : center;
+}
+
 ActionMask actionsDown(const State& s, bool keyboard, const Pad* pad) {
     ActionMask result = 0;
     for (std::size_t i = 0; i < kActionCount; ++i) {
@@ -351,10 +442,9 @@ ActionMask actionsDown(const State& s, bool keyboard, const Pad* pad) {
 }
 
 Glyphs makeGlyphs(State& s, int seat) {
-    Glyphs result;
+    Glyphs result{};
     const Device device = promptDevice(s, seat);
     for (std::size_t i = 0; i < result.size(); ++i) {
-        result[i].label = local("Unbound", "Sin asignar");
         if (device.keyboard) {
             result[i] = keyGlyph(s, s.settings.keys[i]);
         } else if (device.pad) {
@@ -368,6 +458,7 @@ Glyphs makeGlyphs(State& s, int seat) {
 }
 
 void inhibitHeldOnResume(State& s) {
+    native::clearConfirm();
     s.resuming.fill(true);
 }
 
@@ -376,6 +467,92 @@ CaptureStage captureStage(const State& s) {
         return s.capture->device == CaptureDevice::Keyboard ? CaptureStage::Keyboard : CaptureStage::Gamepad;
     if (s.padRelease || s.keyRelease != SDL_SCANCODE_UNKNOWN) return CaptureStage::Release;
     return CaptureStage::Idle;
+}
+
+void inhibitOrbit(State& s) {
+    s.orbit.routes.fill(0);
+    for (auto& entry : s.pads) {
+        auto& pad = entry.second;
+        pad.orbitStickArmed = pad.orbitCenterArmed = false;
+    }
+    for (auto& sample : orbitSamples) sample.value.store(0, std::memory_order_relaxed);
+}
+
+std::uint32_t synchronizeOrbitGate(State& s) {
+    const auto gate = orbitUiGate.load(std::memory_order_acquire);
+    if (gate != s.orbit.gate) {
+        s.orbit.gate = gate;
+        inhibitOrbit(s);
+    }
+    return gate;
+}
+
+bool orbitEnabled(const State& s, std::uint32_t gate) {
+    return s.active && s.focused && !s.orbit.sdkCaptured && !(gate & 1u) &&
+           captureStage(s) == CaptureStage::Idle;
+}
+
+void trackOrbitRelease(const OrbitState& orbit, Pad& pad) {
+    const int x = orbit.horizontal && pad.availableAxes[SDL_GAMEPAD_AXIS_RIGHTX]
+        ? pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTX] : 0;
+    const int y = orbit.vertical && pad.availableAxes[SDL_GAMEPAD_AXIS_RIGHTY]
+        ? pad.rawAxes[SDL_GAMEPAD_AXIS_RIGHTY] : 0;
+    pad.orbitStickArmed |= !outsideOrbitDeadZone(x, y);
+    if (available(pad, orbit.center) && !held(pad, orbit.center)) pad.orbitCenterArmed = true;
+}
+
+void publishOrbit(State& s) {
+    const auto gate = synchronizeOrbitGate(s);
+    if (!orbitEnabled(s, gate)) {
+        inhibitOrbit(s);
+        return;
+    }
+
+    Pad* primary = primaryPad(s);
+    const auto desktopActivity = std::max(s.keyboardActivity, s.orbit.pointerActivity);
+    if (primary && desktopActivity && desktopActivity >= primary->lastActivity) primary = nullptr;
+
+    for (unsigned seat = 0; seat < s.assigned.size(); ++seat) {
+        Pad* pad = seat == 0 ? primary : assignedPad(s, seat);
+        const SDL_JoystickID id = pad ? SDL_GetGamepadID(pad->handle) : 0;
+        auto& route = s.orbit.routes[seat];
+        auto& sample = orbitSamples[seat].value;
+        if (route != id) {
+            route = id;
+            sample.store(0, std::memory_order_relaxed);
+        }
+        if (!id) continue;
+
+        const bool horizontal = s.orbit.horizontal && pad->availableAxes[SDL_GAMEPAD_AXIS_RIGHTX];
+        const bool vertical = s.orbit.vertical && pad->availableAxes[SDL_GAMEPAD_AXIS_RIGHTY];
+        const bool canCenter = available(*pad, s.orbit.center);
+        if (!horizontal && !vertical && !canCenter) {
+            sample.store(0, std::memory_order_relaxed);
+            continue;
+        }
+
+        const bool centerDown = canCenter && held(*pad, s.orbit.center);
+        const bool centerEdge = centerDown && pad->orbitCenterArmed;
+        if (centerDown) pad->orbitCenterArmed = false;
+        const int x = horizontal && pad->orbitStickArmed ? pad->rawAxes[SDL_GAMEPAD_AXIS_RIGHTX] : 0;
+        const int y = vertical && pad->orbitStickArmed ? pad->rawAxes[SDL_GAMEPAD_AXIS_RIGHTY] : 0;
+        const auto value = (std::uint64_t{gate} << kOrbitGateShift) | kOrbitAvailable
+            | (static_cast<std::uint64_t>(y + 32768) << 16)
+            | static_cast<std::uint64_t>(x + 32768)
+            | (centerEdge ? kOrbitCenter : 0ull);
+        // Preserve an unread press, but do not recreate one consumed by GL.
+        auto previous = sample.load(std::memory_order_relaxed);
+        for (;;) {
+            const auto next = value | (previous & kOrbitCenter);
+            if ((!centerEdge && previous == next) ||
+                sample.compare_exchange_strong(previous, next, std::memory_order_release,
+                                               std::memory_order_relaxed)) break;
+        }
+    }
+
+    // Track releases even on pads that are currently inactive. The event that
+    // makes one of them active can then use its first stick move or click.
+    for (auto& entry : s.pads) trackOrbitRelease(s.orbit, entry.second);
 }
 
 void clearCapture(State& s) {
@@ -389,6 +566,7 @@ void loseFocus(State& s) {
     s.keys.fill(false);
     clearCapture(s);
     inhibitHeldOnResume(s);
+    inhibitOrbit(s);
 }
 
 bool updateFocus(State& s) {
@@ -403,12 +581,23 @@ bool updateFocus(State& s) {
     return focused;
 }
 
-bool notePadActivity(State& s, Pad& pad) {
-    const bool focused = updateFocus(s);
+void prepareOrbitEvent(State& s, Pad& pad) {
+    updateFocus(s);
+    const auto gate = synchronizeOrbitGate(s);
+    // After capture, inspect the previous state before this event can move
+    // a neutral stick out of the dead zone or press the center button.
+    if (orbitEnabled(s, gate)) trackOrbitRelease(s.orbit, pad);
+}
+
+bool notePadActivity(State& s, Pad& pad, bool guest) {
     // An offscreen window can stay unfocused for its entire lifetime.
     // Learn which glyphs to show before focus without enabling gameplay.
-    if (focused || !s.hasFocusedWindow) pad.lastActivity = ++s.activity;
-    return focused;
+    if (s.focused || !s.hasFocusedWindow) {
+        pad.lastActivity = ++s.activity;
+        // A gentle turn updates the prompts without changing the PS1 input route.
+        if (guest) pad.lastGuestActivity = pad.lastActivity;
+    }
+    return s.focused;
 }
 
 void sampleKeyboard(State& s) {
@@ -432,11 +621,13 @@ int transform(const PSXModPadFrame* frame, PSXModPadOutput* out) {
     out->lx = out->ly = out->rx = out->ry = 0x80;
     if (out->type != PSX_MOD_PAD_DUALSHOCK) out->type = PSX_MOD_PAD_DIGITAL;
 
-    if (!updateFocus(s) || psx_host_ui_capture_active() || captureStage(s) != CaptureStage::Idle) {
+    s.orbit.sdkCaptured = psx_host_ui_capture_active() != 0;
+    if (!updateFocus(s) || s.orbit.sdkCaptured || captureStage(s) != CaptureStage::Idle) {
         inhibitHeldOnResume(s);
+        publishOrbit(s);
         return 1;
     }
-    Pad* pad = seat == 0 ? primaryPad(s) : assignedPad(s, seat);
+    Pad* pad = seat == 0 ? primaryPad(s, true) : assignedPad(s, seat);
     if (pad) pollPad(*pad);
     if (seat == 0) sampleKeyboard(s);
     const ActionMask heldNow = actionsDown(s, seat == 0, pad);
@@ -446,15 +637,22 @@ int transform(const PSXModPadFrame* frame, PSXModPadOutput* out) {
     }
     s.suppressed[seat] &= heldNow;
     const ActionMask guest = heldNow & ~s.suppressed[seat];
+    native::sampleConfirm(seat, (guest & actionBit(Action::Confirm)) != 0, true);
     for (std::size_t i = 0; i < kActionCount; ++i) {
         if (guest & actionBit(static_cast<Action>(i))) out->buttons &= ~actionSpecs[i].psxBit;
     }
+    publishOrbit(s);
     return 1;
 }
 
 bool capturePadControl(State& s, SDL_JoystickID id, PadBind binding) {
     if (!s.capture || s.capture->device != CaptureDevice::Gamepad) return false;
-    s.draft.pads[index(s.capture->action)] = binding;
+    if (s.capture->action) {
+        s.draft.pads[index(*s.capture->action)] = binding;
+    } else {
+        if (binding.kind != PadKind::Button) return false;
+        s.draft.orbitCenter = binding;
+    }
     s.capture.reset();
     s.padRelease = PadRelease{id, binding};
     inhibitHeldOnResume(s);
@@ -468,6 +666,7 @@ int observeEvent(State& s, const SDL_Event& event) {
         ensurePad(s, event.gdevice.which);
         return 0;
     case SDL_EVENT_GAMEPAD_REMOVED: {
+        native::clearConfirm();
         if (s.padRelease && s.padRelease->id == event.gdevice.which) s.padRelease.reset();
         const auto pad = s.pads.find(event.gdevice.which);
         if (pad != s.pads.end()) {
@@ -479,6 +678,12 @@ int observeEvent(State& s, const SDL_Event& event) {
     case SDL_EVENT_GAMEPAD_REMAPPED:
         if (Pad* pad = ensurePad(s, event.gdevice.which)) refreshMapping(*pad);
         if (s.padRelease && s.padRelease->id == event.gdevice.which) s.padRelease.reset();
+        for (unsigned seat = 0; seat < s.assigned.size(); ++seat) {
+            if (s.orbit.routes[seat] == event.gdevice.which) {
+                s.orbit.routes[seat] = 0;
+                orbitSamples[seat].value.store(0, std::memory_order_relaxed);
+            }
+        }
         return 0;
     case SDL_EVENT_KEYMAP_CHANGED:
         updateKeyNames(s);
@@ -508,13 +713,24 @@ int observeEvent(State& s, const SDL_Event& event) {
         s.keyboardActivity = ++s.activity;
         if (s.capture && (s.capture->device == CaptureDevice::Keyboard ||
                           event.key.scancode == SDL_SCANCODE_ESCAPE)) {
-            if (event.key.scancode != SDL_SCANCODE_ESCAPE)
-                s.draft.keys[index(s.capture->action)] = event.key.scancode;
+            if (s.capture->action && event.key.scancode != SDL_SCANCODE_ESCAPE)
+                s.draft.keys[index(*s.capture->action)] = event.key.scancode;
             s.capture.reset();
             s.keyRelease = event.key.scancode;
             inhibitHeldOnResume(s);
             return 1;
         }
+        return 0;
+    }
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_WHEEL: {
+        if (event.type == SDL_EVENT_MOUSE_WHEEL && event.wheel.x == 0 && event.wheel.y == 0)
+            return 0;
+        const auto windowId = event.type == SDL_EVENT_MOUSE_BUTTON_DOWN
+            ? event.button.windowID : event.wheel.windowID;
+        if (SDL_Window* window = bb_psx_input_window();
+            window && windowId == SDL_GetWindowID(window) && updateFocus(s))
+            s.orbit.pointerActivity = ++s.activity;
         return 0;
     }
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
@@ -524,12 +740,13 @@ int observeEvent(State& s, const SDL_Event& event) {
         Pad* pad = ensurePad(s, event.gbutton.which);
         if (!pad) return 0;
 
+        prepareOrbitEvent(s, *pad);
         const bool down = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN;
         pad->buttons[button] = down;
         if (!down && s.padRelease && s.padRelease->id == event.gbutton.which &&
             s.padRelease->binding.kind == PadKind::Button && s.padRelease->binding.code == button)
             s.padRelease.reset();
-        if (!down || !notePadActivity(s, *pad)) return 0;
+        if (!down || !notePadActivity(s, *pad, true)) return 0;
         return capturePadControl(s, event.gbutton.which, {PadKind::Button, button});
     }
     case SDL_EVENT_GAMEPAD_AXIS_MOTION: {
@@ -538,14 +755,19 @@ int observeEvent(State& s, const SDL_Event& event) {
         Pad* pad = ensurePad(s, event.gaxis.which);
         if (!pad) return 0;
 
+        prepareOrbitEvent(s, *pad);
         const int previous = pad->axes[axis];
+        pad->rawAxes[axis] = event.gaxis.value;
         const int direction = axisDirection(axis, event.gaxis.value, previous);
         pad->axes[axis] = direction;
         if (s.padRelease && s.padRelease->id == event.gaxis.which &&
             s.padRelease->binding.kind != PadKind::Button &&
             s.padRelease->binding.code == axis && !held(*pad, s.padRelease->binding))
             s.padRelease.reset();
-        if (!direction || direction == previous || !notePadActivity(s, *pad)) return 0;
+        const bool digitalActivity = direction && direction != previous;
+        const bool orbitActivity = orbitStickMoved(*pad, axis);
+        if ((!digitalActivity && !orbitActivity) || !notePadActivity(s, *pad, digitalActivity) ||
+            !digitalActivity) return 0;
         const PadKind kind = direction > 0 ? PadKind::AxisPositive : PadKind::AxisNegative;
         return capturePadControl(s, event.gaxis.which, {kind, axis});
     }
@@ -554,6 +776,8 @@ int observeEvent(State& s, const SDL_Event& event) {
 }
 
 void reset(State& s) {
+    native::clearConfirm();
+    inhibitOrbit(s);
     if (s.active) {
         for (unsigned i = 0; i < s.assigned.size(); ++i)
             psx_mod_set_pad_transform(i, nullptr);
@@ -568,14 +792,14 @@ void reset(State& s) {
     s.keys.fill(false);
     s.resuming.fill(false);
     s.suppressed.fill(0);
+    s.orbit = {};
 }
 
 } // namespace
 
 const char* actionName(Action action) {
     if (index(action) >= kActionCount) return "";
-    const auto& spec = actionSpecs[index(action)];
-    return local(spec.label, spec.labelEs);
+    return actionSpecs[index(action)].label;
 }
 
 Glyphs glyphs(int seat) {
@@ -584,17 +808,23 @@ Glyphs glyphs(int seat) {
     return makeGlyphs(s, seat);
 }
 
-std::string menuShortcut() {
+detail::MenuShortcut detail::menuShortcutKeys() {
     State& s = state();
     std::lock_guard lock(s.mutex);
     const Device device = promptDevice(s, 0);
     if (device.keyboard || !device.pad ||
         !device.pad->availableButtons[SDL_GAMEPAD_BUTTON_BACK] ||
         !device.pad->availableButtons[SDL_GAMEPAD_BUTTON_LEFT_STICK])
-        return "F10";
+        return {Glyph{GlyphShape::Key, "F10"}, Glyph{}};
     const auto style = effectiveStyle(s.settings.family, device.pad->style);
-    return gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_BACK}).label + " + " +
-           gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_LEFT_STICK}).label;
+    return {gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_BACK}),
+            gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_LEFT_STICK}), style};
+}
+
+std::string menuShortcut() {
+    const auto keys = detail::menuShortcutKeys();
+    if (keys.second.shape == GlyphShape::Unbound) return keys.first.label;
+    return keys.first.label + " + " + keys.second.label;
 }
 
 ActionMask menuActionsDown() {
@@ -605,13 +835,54 @@ ActionMask menuActionsDown() {
     return actionsDown(s, device.keyboard, device.pad);
 }
 
+OrbitInput orbitInput(int seat) {
+    if (seat < 0 || static_cast<std::size_t>(seat) >= orbitSamples.size()) return {};
+    const auto gate = orbitUiGate.load(std::memory_order_acquire);
+    if (gate & 1u) return {};
+
+    auto& sample = orbitSamples[static_cast<unsigned>(seat)].value;
+    auto value = sample.load(std::memory_order_acquire);
+    if (value & kOrbitCenter) value = sample.fetch_and(~kOrbitCenter, std::memory_order_acquire);
+    if (!orbitSampleUsable(value, gate) ||
+        orbitUiGate.load(std::memory_order_acquire) != gate) return {};
+
+    const float x = normalizedStick(static_cast<int>(value & 0xffffu) - 32768);
+    const float y = normalizedStick(static_cast<int>((value >> 16) & 0xffffu) - 32768);
+    const bool center = (value & kOrbitCenter) != 0;
+    const float lengthSquared = x * x + y * y;
+    if (lengthSquared <= kOrbitDeadZone * kOrbitDeadZone) return {0, 0, center, true};
+
+    const float length = std::sqrt(lengthSquared);
+    const float t = (std::min(length, 1.0f) - kOrbitDeadZone) / (1.0f - kOrbitDeadZone);
+    const float scale = t * (0.75f + 0.25f * t) / length;
+    return {x * scale, y * scale, center, true};
+}
+
+void setOrbitUiCaptured(bool captured) {
+    const auto bit = static_cast<std::uint32_t>(captured);
+    auto gate = orbitUiGate.load(std::memory_order_relaxed);
+    while ((gate & 1u) != bit) {
+        const auto next = (((gate & ~1u) + 2u) & kOrbitGateMask) | bit;
+        if (orbitUiGate.compare_exchange_strong(gate, next, std::memory_order_release,
+                                                std::memory_order_relaxed)) break;
+    }
+}
+
 void publishGameplayPrompts(GameplayPrompts prompts) {
     State& s = state();
     std::lock_guard lock(s.mutex);
+    if (s.gameplay.seat != prompts.seat ||
+        (s.gameplay.scene != GameplayScene::Hidden && prompts.scene == GameplayScene::Hidden)) {
+        for (auto& sample : orbitSamples) sample.value.fetch_and(~kOrbitCenter, std::memory_order_relaxed);
+    }
     s.gameplay = prompts;
 }
 
 namespace detail {
+
+bool orbitCenterConflicts(const Settings& settings) {
+    return reservedByGuest(settings, orbitCenterBinding(settings));
+}
 
 bool presentingTable() {
     return (presentedPrompts & (1u << 25)) != 0;
@@ -626,7 +897,26 @@ GameplayFrame gameplaySnapshot() {
         static_cast<int>((frame >> 16) & 0xffu) - 1,
         (frame & (1u << 24)) != 0
     };
-    return {prompts, makeGlyphs(s, prompts.seat), frame & 0x0fu, presentingTable()};
+    Glyph center;
+    const auto device = promptDevice(s, prompts.seat);
+    const auto style = effectiveStyle(s.settings.family, device.pad ? device.pad->style : PadStyle::Generic);
+    if (prompts.seat >= 0 && static_cast<std::size_t>(prompts.seat) < s.assigned.size()) {
+        const auto seat = static_cast<unsigned>(prompts.seat);
+        const auto gate = orbitUiGate.load(std::memory_order_acquire);
+        const auto sample = orbitSamples[seat].value.load(std::memory_order_acquire);
+        const auto pad = s.pads.find(s.orbit.routes[seat]);
+        if (orbitSampleUsable(sample, gate) && pad != s.pads.end() && available(pad->second, s.orbit.center))
+            center = gamepadGlyph(effectiveStyle(s.settings.family, pad->second.style), s.orbit.center);
+    }
+    return {prompts, makeGlyphs(s, prompts.seat), frame & 0x0fu, presentingTable(), std::move(center), style};
+}
+
+GameplayFrame menuSnapshot() {
+    State& s = state();
+    std::lock_guard lock(s.mutex);
+    const auto device = promptDevice(s, kMenuSeat);
+    const auto style = effectiveStyle(s.settings.family, device.pad ? device.pad->style : PadStyle::Generic);
+    return {{GameplayScene::Menu, kMenuSeat}, makeGlyphs(s, kMenuSeat), 0, presentingTable(), Glyph{}, style};
 }
 
 Glyph keyboardGlyph(SDL_Scancode scancode) {
@@ -644,13 +934,27 @@ EditorView editorView() {
     }
     const Pad* pad = latestPad(s, false);
     const PadStyle style = effectiveStyle(s.draft.family, pad ? pad->style : PadStyle::Generic);
-    return {s.draft, style, !sameSettings(s.draft, s.settings), captureStage(s), s.settingsError};
+    const auto error = s.settingsError != SettingsError::None ? s.settingsError : s.orbitSettingsError;
+    const bool orbitCapture = s.capture && !s.capture->action;
+    return {s.draft, style, !sameSettings(s.draft, s.settings), captureStage(s), error, orbitCapture};
 }
 
 void beginCapture(Action action, CaptureDevice device) {
     State& s = state();
     std::lock_guard lock(s.mutex);
-    if (captureStage(s) == CaptureStage::Idle) s.capture = Capture{action, device};
+    if (captureStage(s) == CaptureStage::Idle) {
+        s.capture = Capture{action, device};
+        inhibitOrbit(s);
+    }
+}
+
+void beginOrbitCenterCapture() {
+    State& s = state();
+    std::lock_guard lock(s.mutex);
+    if (captureStage(s) == CaptureStage::Idle) {
+        s.capture = Capture{std::nullopt, CaptureDevice::Gamepad};
+        inhibitOrbit(s);
+    }
 }
 
 void cancelCapture() {
@@ -671,6 +975,17 @@ void setDraftPad(Action action, PadBind pad) {
     s.draft.pads[index(action)] = pad;
 }
 
+void setDraftOrbitCenter(PadBind pad) {
+    if (pad.kind == PadKind::Default || pad.kind == PadKind::None) {
+        pad.code = 0;
+    } else if (pad.kind != PadKind::Button || pad.code < 0 || pad.code >= SDL_GAMEPAD_BUTTON_COUNT) {
+        return;
+    }
+    State& s = state();
+    std::lock_guard lock(s.mutex);
+    s.draft.orbitCenter = pad;
+}
+
 void setDraftFamily(Family family) {
     State& s = state();
     std::lock_guard lock(s.mutex);
@@ -681,10 +996,22 @@ void applyControlsEdits() {
     State& s = state();
     std::lock_guard lock(s.mutex);
     if (captureStage(s) != CaptureStage::Idle) return;
-    s.settingsError = writeSettings(s.settingsPath, s.draft);
-    if (s.settingsError != SettingsError::None) return;
-    s.settings = s.draft;
-    inhibitHeldOnResume(s);
+    if (!sameGuestSettings(s.settings, s.draft) || s.settingsError != SettingsError::None) {
+        s.settingsError = writeSettings(s.settingsPath, s.draft);
+        if (s.settingsError == SettingsError::None) {
+            s.settings.family = s.draft.family;
+            s.settings.keys = s.draft.keys;
+            s.settings.pads = s.draft.pads;
+            inhibitHeldOnResume(s);
+        }
+    }
+    if (!samePad(s.settings.orbitCenter, s.draft.orbitCenter) ||
+        s.orbitSettingsError != SettingsError::None) {
+        s.orbitSettingsError = writeOrbitSettings(s.settingsPath, s.draft.orbitCenter);
+        if (s.orbitSettingsError == SettingsError::None) s.settings.orbitCenter = s.draft.orbitCenter;
+    }
+    updateOrbitBindings(s);
+    inhibitOrbit(s);
 }
 
 } // namespace detail
@@ -732,14 +1059,17 @@ extern "C" int bb_input_activate(int enabled) {
     s.settings = detail::defaultSettings();
     s.settingsPath.clear();
     s.settingsError = detail::SettingsError::None;
+    s.orbitSettingsError = detail::SettingsError::None;
     if (char* pref = SDL_GetPrefPath("djultra64", "Backstreet Billiards")) {
-        s.settingsPath = std::filesystem::u8path(pref) / "controls.ini";
+        s.settingsPath = billiards::pathFromUtf8(pref) / "controls.ini";
         SDL_free(pref);
         s.settingsError = detail::readSettings(s.settingsPath, s.settings);
+        s.orbitSettingsError = detail::readOrbitSettings(s.settingsPath, s.settings);
     } else {
         s.settingsError = detail::SettingsError::Directory;
     }
     s.draft = s.settings;
+    updateOrbitBindings(s);
     updateKeyNames(s);
     synchronizeRoutes(s);
     const PSXModPadTransform hook{
@@ -770,8 +1100,23 @@ extern "C" int bb_input_event(const SDL_Event* event) {
     if (!event) return 0;
     State& s = state();
     std::lock_guard lock(s.mutex);
-    if (s.active && psx_host_ui_capture_active()) inhibitHeldOnResume(s);
-    return observeEvent(s, *event);
+    if (!s.active) return 0;
+    s.orbit.sdkCaptured = psx_host_ui_capture_active() != 0;
+    if (s.orbit.sdkCaptured) inhibitHeldOnResume(s);
+    const int handled = observeEvent(s, *event);
+    if (!handled && s.focused && !s.orbit.sdkCaptured && captureStage(s) == CaptureStage::Idle &&
+        (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || event->type == SDL_EVENT_GAMEPAD_BUTTON_UP ||
+         event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION || event->type == SDL_EVENT_KEY_DOWN ||
+         event->type == SDL_EVENT_KEY_UP)) {
+        for (unsigned seat=0; seat<2 && seat<s.assigned.size(); ++seat) {
+            if (s.resuming[seat]) continue;
+            const Pad* pad = seat == 0 ? primaryPad(s,true) : assignedPad(s,seat);
+            const auto mask = actionsDown(s,seat==0,pad) & ~s.suppressed[seat];
+            billiards::native::sampleConfirm(seat,(mask & actionBit(Action::Confirm)) != 0,false);
+        }
+    }
+    publishOrbit(s);
+    return handled;
 }
 
 extern "C" int bb_input_menu_chord() {
@@ -780,8 +1125,11 @@ extern "C" int bb_input_menu_chord() {
     std::lock_guard lock(s.mutex);
     if (!s.active) return -1;
     synchronizeRoutes(s);
-    if (!updateFocus(s) || captureStage(s) != detail::CaptureStage::Idle) return 0;
-    Pad* pad = primaryPad(s);
+    const bool focused = updateFocus(s);
+    s.orbit.sdkCaptured = psx_host_ui_capture_active() != 0;
+    publishOrbit(s);
+    if (!focused || captureStage(s) != detail::CaptureStage::Idle) return 0;
+    Pad* pad = primaryPad(s, true);
     return pad && SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_BACK) &&
            SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_LEFT_STICK);
 }

@@ -1,4 +1,11 @@
-# Table lettering
+# Original disc lettering
+
+This is a reference for the 0.1.0 artwork. In 0.2.0 the port builds an atlas
+at the output resolution from the fonts embedded by `scripts/embed_fonts.py`.
+STIX Two Text and Liberation Sans follow the menu lettering, Risque covers
+dialogs, and Bree Serif and Lato handle the table and controls. The menu
+renderer places individual letters using the bounds recorded for each word.
+The disc inspection tool below is optional.
 
 `scripts/extract_hud.py --bin FILE --out FILE` reads the raw data track of
 SLUS-00659 and writes a C++ header. The header contains game artwork: it belongs

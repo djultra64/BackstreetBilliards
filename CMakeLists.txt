@@ -16,23 +16,32 @@ if(MSVC)
 endif()
 
 include(src/audio/local_music.cmake)
-backstreet_target_local_music(psx-runtime "${RECOMP_UI_ROOT}" SDL3::SDL3)
+backstreet_target_local_music(psx-runtime SDL3::SDL3)
+target_include_directories(psx-runtime BEFORE PRIVATE "${RECOMP_UI_ROOT}/src/third_party/imgui")
+
+# Bake each font once into the executable. The runtime builds glyph atlases
+# at the output resolution, independent of the user's installed fonts.
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
-set(BB_TRACK "${CMAKE_CURRENT_SOURCE_DIR}/disc/Backstreet Billiards.bin")
-set(BB_HUD_FONT "${CMAKE_CURRENT_BINARY_DIR}/generated/bb_hud_font.h")
-add_custom_command(
-    OUTPUT "${BB_HUD_FONT}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/generated"
-    COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/extract_hud.py"
-            --bin "${BB_TRACK}" --out "${BB_HUD_FONT}"
-    DEPENDS "${BB_TRACK}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/extract_hud.py"
-    COMMENT "Reading the table lettering from the local SLUS-00659 disc"
+set(BB_FONTS "${CMAKE_CURRENT_SOURCE_DIR}/src/port/fonts")
+set(BB_UI_FONTS "${RECOMP_UI_ROOT}/assets/common/fonts")
+set(BB_FONT_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/bb_fonts.cpp")
+set(BB_FONT_FILES
+    "lato=${BB_UI_FONTS}/LatoLatin-Regular.ttf"
+    "latoBold=${BB_UI_FONTS}/LatoLatin-Bold.ttf"
+    "bree=${BB_FONTS}/BreeSerif-Regular.ttf"
+    "stix=${BB_FONTS}/STIXTwoText-Medium.otf"
+    "liberation=${BB_FONTS}/LiberationSans-Bold.ttf"
+    "risque=${BB_FONTS}/Risque-Regular.ttf"
+)
+list(TRANSFORM BB_FONT_FILES REPLACE "^[a-zA-Z]+=" "" OUTPUT_VARIABLE BB_FONT_DEPS)
+add_custom_command(OUTPUT "${BB_FONT_SOURCE}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_fonts.py"
+            "${BB_FONT_SOURCE}" ${BB_FONT_FILES}
+    DEPENDS scripts/embed_fonts.py ${BB_FONT_DEPS}
     VERBATIM
 )
-set_property(SOURCE src/input/hud_font.cpp APPEND PROPERTY
-    INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/generated")
+target_sources(psx-runtime PRIVATE "${BB_FONT_SOURCE}")
 target_sources(psx-runtime PRIVATE
-    "${BB_HUD_FONT}"
     src/input/hud_font.cpp
     src/input/runtime.cpp
     src/input/settings.cpp
@@ -41,9 +50,34 @@ target_sources(psx-runtime PRIVATE
 target_sources(psx-runtime PRIVATE
     src/port/bridge.cpp
     src/port/menu.cpp
-    src/video/high_refresh_capture.cpp
-    src/video/high_refresh_present.cpp
-    src/video/high_refresh_plugin.cpp
+    src/port/canvas.cpp
+    src/port/game_hud.cpp
+    src/port/music_navigation.cpp
+    src/port/music_screen.cpp
+    src/port/music_deck.cpp
+    src/port/frontend_hud.cpp
+    src/native/menu_frame.cpp
+    src/native/title_art.cpp
+    src/native/cue_detail.cpp
+    src/native/balls.cpp
+    src/native/camera.cpp
+    src/native/game.cpp
+    src/native/frontend.cpp
+    src/native/menu_dialogs.cpp
+    src/native/gauge.cpp
+    src/native/gl.cpp
+    src/native/interface.cpp
+    src/native/hud_labels.cpp
+    src/native/dialogs.cpp
+    src/native/layers.cpp
+    src/native/diner_detail.cpp
+    src/native/room_detail.cpp
+    src/native/shot_info.cpp
+    src/native/table_detail.cpp
+    src/native/renderer.cpp
+    src/native/trajectory.cpp
+    src/native/trick_room.cpp
+    src/native/world.cpp
     src/scenes/scenes.cpp
     src/scenes/music_menu.cpp
 )

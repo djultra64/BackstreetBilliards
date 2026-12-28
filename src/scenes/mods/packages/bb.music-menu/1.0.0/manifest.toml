@@ -13,7 +13,7 @@ game_id = "SLUS-00659"
 [[feature]]
 id = "music-menu"
 name = "Music in the pause menu"
-description = "Replaces CD Change with Music in the pause menu."
+description = "Browse music files and folders from the pause menu."
 group = "Audio"
 default_enabled = true
 hidden = true

@@ -30,9 +30,6 @@ enum class GlyphShape : std::uint8_t {
     Key, Button, Cross, Circle, Square, Triangle, Unbound
 };
 
-enum class Language { English, Spanish };
-void setLanguage(Language language);
-
 struct Glyph {
     GlyphShape shape = GlyphShape::Unbound;
     std::string label = "Unbound";
@@ -43,13 +40,26 @@ using Glyphs = std::array<Glyph, kActionCount>;
 const char* actionName(Action action);
 // Zero-based PS1 seat, or kMenuSeat for the last active device across all seats.
 Glyphs glyphs(int seat = kMenuSeat);
-// Label for the fixed host shortcut on the active P1 input device.
+// Fixed host shortcut on the active P1 input device.
 std::string menuShortcut();
 // A host menu that shows these prompts should use the same remapped action bits.
 ActionMask menuActionsDown();
 // Call after the ImGui SDL backend's NewFrame and before ImGui::NewFrame.
 // The host disables the backend's raw gamepad feeds when using this adapter.
 void feedMenuNavigation(bool enabled);
+
+struct OrbitInput {
+    float x = 0;
+    float y = 0;
+    bool center = false;
+    bool available = false;
+};
+
+// Read from the GL thread for a zero-based PS1 seat. Right/down are positive.
+// center is consumed on read. Poll once per camera update for the active seat.
+OrbitInput orbitInput(int seat);
+// Pair with host overlay capture changes to suppress orbit immediately.
+void setOrbitUiCaptured(bool captured);
 
 enum class GameplayScene : std::uint8_t {
     Hidden, PressStart, Menu, BallPlacement, Aim, ShotPower, FreeCamera

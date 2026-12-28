@@ -38,11 +38,12 @@ En la edición estadounidense `SLUS-00659`, el ejecutable inicial deja el contro
 antemano. Queda disponible el intérprete de respaldo del motor. El arranque usa
 OpenBIOS y el CHD del usuario.
 
-El port usa [PGXP y perspectiva de texturas](https://github.com/RetroPortingToolKit/psxrecomp/blob/229ab6d9ba693bf2f021b5cdce28e8b18abe57a7/docs/ENHANCEMENTS.md),
-amplía el campo horizontal mediante [ajustes propios de cámara y descarte](../src/wide/README.md)
-y ofrece las vistas 16:9 y 21:9. La [presentación de alta frecuencia](../patches/cadence/README.md)
-usa los estados de la mesa para generar imágenes intermedias sin cambiar el
-reloj de la partida.
+La primera versión empleó [PGXP y perspectiva de texturas](https://github.com/RetroPortingToolKit/psxrecomp/blob/229ab6d9ba693bf2f021b5cdce28e8b18abe57a7/docs/ENHANCEMENTS.md).
+Desde 0.2.0, el motor propio del port obtiene la geometría en coordenadas 3D antes
+de proyectarla. PSXRecomp mantiene el reloj, la lógica del juego y la lectura de
+los datos originales. Se ofrecen las vistas 16:9 y 21:9. La
+[presentación de alta frecuencia](../patches/cadence/README.md) utiliza las
+trayectorias calculadas por el juego y una cámara renderizada en tiempo real.
 
 La [validación con el disco](validacion.md) recoge los resultados de Linux y
 Windows y los límites de las comprobaciones.

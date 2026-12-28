@@ -34,34 +34,58 @@ bool validPad(PadBind binding) {
     return false;
 }
 
+template <typename Write>
+SettingsError writeSettingsFile(const std::filesystem::path& path, Write write) {
+    if (path.empty()) return SettingsError::Directory;
+    std::error_code ec;
+    std::filesystem::create_directories(path.parent_path(), ec);
+    if (ec) return SettingsError::Directory;
+#ifdef _WIN32
+    const auto pid = _getpid();
+#else
+    const auto pid = getpid();
+#endif
+    auto temporary = path;
+    temporary += "." + std::to_string(pid) + ".tmp";
+    std::ofstream file(temporary, std::ios::trunc);
+    write(file);
+    file.close();
+    if (file) {
+        std::filesystem::rename(temporary, path, ec);
+        if (!ec) return SettingsError::None;
+    }
+    std::filesystem::remove(temporary, ec);
+    return SettingsError::Save;
+}
+
 } // namespace
 
 // Active-high masks from the PS1 serial word. The runtime bridge clears
 // these bits in the active-low word sent to the guest.
 const std::array<ActionSpec, kActionCount> actionSpecs{{
-    {"Up", "Arriba",                 0x0010, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP, stickUp},
-    {"Down", "Abajo",                0x0040, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN, stickDown},
-    {"Left", "Izquierda",            0x0080, SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT, stickLeft},
-    {"Right", "Derecha",             0x0020, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, stickRight},
-    {"Confirm / shoot", "Confirmar / tirar",
+    {"Up",    0x0010, SDL_SCANCODE_UP,    SDL_GAMEPAD_BUTTON_DPAD_UP,    stickUp},
+    {"Down",  0x0040, SDL_SCANCODE_DOWN,  SDL_GAMEPAD_BUTTON_DPAD_DOWN,  stickDown},
+    {"Left",  0x0080, SDL_SCANCODE_LEFT,  SDL_GAMEPAD_BUTTON_DPAD_LEFT,  stickLeft},
+    {"Right", 0x0020, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, stickRight},
+    {"Confirm / shoot",
                         0x4000, SDL_SCANCODE_Z,      SDL_GAMEPAD_BUTTON_SOUTH,         noAlternate},
-    {"Cancel / move cue ball", "Cancelar / mover bola blanca",
+    {"Cancel / move cue ball",
                         0x1000, SDL_SCANCODE_X,      SDL_GAMEPAD_BUTTON_NORTH,         noAlternate},
-    {"Cue angle", "Ángulo del taco",
+    {"Cue angle",
                         0x2000, SDL_SCANCODE_C,      SDL_GAMEPAD_BUTTON_EAST,          noAlternate},
-    {"Cue contact / power mode", "Punto de impacto / potencia",
+    {"Cue contact / power mode",
                         0x8000, SDL_SCANCODE_V,      SDL_GAMEPAD_BUTTON_WEST,          noAlternate},
-    {"Start / pause", "Iniciar / pausar",
+    {"Start / pause",
                         0x0008, SDL_SCANCODE_RETURN, SDL_GAMEPAD_BUTTON_START,         noAlternate},
-    {"Overhead view", "Vista cenital",
+    {"Overhead view",
                         0x0001, SDL_SCANCODE_TAB,    SDL_GAMEPAD_BUTTON_BACK,          noAlternate},
-    {"Zoom in", "Acercar",
+    {"Zoom in",
                         0x0400, SDL_SCANCODE_Q,      SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, noAlternate},
-    {"Zoom out", "Alejar",
+    {"Zoom out",
                         0x0800, SDL_SCANCODE_E,      SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, noAlternate},
-    {"Ball numbers", "Números de las bolas",
+    {"Ball numbers",
                         0x0100, SDL_SCANCODE_1,      SDL_GAMEPAD_BUTTON_INVALID,       noAlternate},
-    {"Free camera", "Cámara libre",
+    {"Free camera",
                         0x0200, SDL_SCANCODE_3,      SDL_GAMEPAD_BUTTON_INVALID,       noAlternate}
 }};
 
@@ -79,12 +103,22 @@ PadBind defaultPad(Action action) {
     }
 }
 
-bool sameSettings(const Settings& a, const Settings& b) {
+PadBind orbitCenterBinding(const Settings& settings) {
+    return settings.orbitCenter.kind == PadKind::Default
+        ? PadBind{PadKind::Button, SDL_GAMEPAD_BUTTON_RIGHT_STICK}
+        : settings.orbitCenter;
+}
+
+bool sameGuestSettings(const Settings& a, const Settings& b) {
     if (a.family != b.family || a.keys != b.keys) return false;
     for (std::size_t i = 0; i < a.pads.size(); ++i) {
-        if (a.pads[i].kind != b.pads[i].kind || a.pads[i].code != b.pads[i].code) return false;
+        if (!samePad(a.pads[i], b.pads[i])) return false;
     }
     return true;
+}
+
+bool sameSettings(const Settings& a, const Settings& b) {
+    return sameGuestSettings(a, b) && samePad(a.orbitCenter, b.orbitCenter);
 }
 
 SettingsError readSettings(const std::filesystem::path& path, Settings& settings) {
@@ -99,6 +133,7 @@ SettingsError readSettings(const std::filesystem::path& path, Settings& settings
         family >= static_cast<int>(Family::Automatic) && family <= static_cast<int>(Family::Nintendo)) {
         Settings loaded;
         loaded.family = static_cast<Family>(family);
+        loaded.orbitCenter = settings.orbitCenter;
         std::size_t i = 0;
         for (; i < kActionCount; ++i) {
             int action, key, kind, code;
@@ -121,31 +156,43 @@ SettingsError readSettings(const std::filesystem::path& path, Settings& settings
 }
 
 SettingsError writeSettings(const std::filesystem::path& path, const Settings& settings) {
-    if (path.empty()) return SettingsError::Directory;
+    return writeSettingsFile(path, [&](std::ofstream& file) {
+        file << "BB_INPUT 1 " << static_cast<int>(settings.family) << '\n';
+        for (std::size_t i = 0; i < kActionCount; ++i) {
+            const PadBind bind = settings.pads[i];
+            file << i << ' ' << static_cast<int>(settings.keys[i]) << ' '
+                 << static_cast<int>(bind.kind) << ' ' << bind.code << '\n';
+        }
+    });
+}
+
+SettingsError readOrbitSettings(const std::filesystem::path& controlsPath, Settings& settings) {
+    if (controlsPath.empty()) return SettingsError::Directory;
+    const auto path = controlsPath.parent_path() / "orbit-controls.ini";
     std::error_code ec;
-    std::filesystem::create_directories(path.parent_path(), ec);
-    if (ec) return SettingsError::Directory;
-#ifdef _WIN32
-    const auto pid = _getpid();
-#else
-    const auto pid = getpid();
-#endif
-    auto temporary = path;
-    temporary += "." + std::to_string(pid) + ".tmp";
-    std::ofstream file(temporary, std::ios::trunc);
-    file << "BB_INPUT 1 " << static_cast<int>(settings.family) << '\n';
-    for (std::size_t i = 0; i < kActionCount; ++i) {
-        const PadBind bind = settings.pads[i];
-        file << i << ' ' << static_cast<int>(settings.keys[i]) << ' '
-             << static_cast<int>(bind.kind) << ' ' << bind.code << '\n';
+    if (!std::filesystem::exists(path, ec) && !ec) return SettingsError::None;
+
+    std::ifstream file(path);
+    std::string marker, extra;
+    int version, kind, code;
+    if (file >> marker >> version >> kind >> code &&
+        marker == "BB_ORBIT" && version == 1 &&
+        kind >= static_cast<int>(PadKind::Default) && kind <= static_cast<int>(PadKind::Button) &&
+        !(file >> extra) && file.eof() && !file.bad()) {
+        const PadBind binding{static_cast<PadKind>(kind), code};
+        if (validPad(binding)) {
+            settings.orbitCenter = binding;
+            return SettingsError::None;
+        }
     }
-    file.close();
-    if (file) {
-        std::filesystem::rename(temporary, path, ec);
-        if (!ec) return SettingsError::None;
-    }
-    std::filesystem::remove(temporary, ec);
-    return SettingsError::Save;
+    return SettingsError::Read;
+}
+
+SettingsError writeOrbitSettings(const std::filesystem::path& controlsPath, PadBind center) {
+    if (controlsPath.empty()) return SettingsError::Directory;
+    return writeSettingsFile(controlsPath.parent_path() / "orbit-controls.ini", [&](std::ofstream& file) {
+        file << "BB_ORBIT 1 " << static_cast<int>(center.kind) << ' ' << center.code << '\n';
+    });
 }
 
 } // namespace billiards::input::detail

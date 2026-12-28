@@ -5,12 +5,19 @@ target = "psx-runtime"
 preloaded_mods = "src/wide/mods"
 
 [build]
+# PSXRecomp uses this baseline for the hidden console pass. The 3D table
+# selects its own resolution, filters and antialiasing independently.
+definitions = ["PSX_TITLE_DEFAULT_SCALE=2"]
 catalog_output = "@BUILD@/mods-catalog"
 catalog_roots = ["src/wide/mods", "src/scenes/mods", "src/video/mods"]
 hook_sources = ["src/wide/bb_wide.c"]
 bios_stems = ["OpenBIOS"]
-pgxp = true
+pgxp = false
 netplay = false
 playtest_diagnostics = false
 static_overlays = true
+# The bundled offline packages are declarative, with no media preparation or
+# UI-thread callbacks at commit. The SDK can resolve them without decoding
+# every CHD sector. Disc-dependent packages retain the SDK's own checks.
+worker_safe = true
 include_directories = ["src"]

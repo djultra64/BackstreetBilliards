@@ -17,32 +17,32 @@ The settings file is `SDL_GetPrefPath("djultra64", "Backstreet Billiards")/contr
 Use `src/input/input.hpp` from the host UI.
 
 - Open the menu with the existing runtime Ctrl+L or F10 shortcuts, or the active P1 pad's Back/View/Share/Create/Minus plus left-stick click. Let the runtime handle those events. Escape cancels a binding capture.
-- Call `setLanguage(Language::English)` or `setLanguage(Language::Spanish)` from the host language setting. The editor and gameplay text follow that setting.
+- All game text, prompts, the controls editor and the music browser use English. Device names and local file names are preserved.
 - Call `drawControlsEditor()` inside the existing ImGui window and frame. The host holds `psx_host_set_ui_capture(1)` while the overlay owns input. Gate every overlay close and departure from the controls panel through `closeControlsEditor()`. It returns false for an active capture or pending edits. Use `controlsCaptureActive()` and `controlsDirty()` to report which condition applies. After a user-confirmed discard, call `discardControlsEdits()` and then close. Call `drawControlsFooter()` outside the scrolling list for Apply and Discard.
 - When using `feedMenuNavigation(menuOpen)`, disable the SDL3 ImGui backend's raw controller feed once after backend initialization via `ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0)`. Call the adapter after the backend NewFrame and before `ImGui::NewFrame()`. Feed `false` when closing or when another widget owns navigation so ImGui gets release events. The adapter waits for controls held at open to be released. Alternatively, a custom host menu can read `menuActionsDown()` and implement its own navigation. Use one action path for each menu widget.
 - For inline hints use `drawMenuPrompt(action, label)`. Use `glyphs()` for labels in another presentation layer. The default seat sentinel uses the last active input across connected pads and the keyboard. Explicit zero-based seat numbers select the corresponding gameplay device.
 
 ## Guest menus and gameplay HUD
 
-The title builds `bb_hud_font.h` from its own disc with
-[`extract_hud.py`](../../scripts/extract_hud.py). After installing the regular
-menu fonts, call `billiards::hud::install(*atlas)` before uploading the atlas on
-each resize. The two layers store the letter fill and its dark one-pixel edge.
+The title builds a font atlas after a drawable resize. It uses STIX Two Text
+and Liberation Sans for the menus, Risque for dialogs, Bree Serif for the
+table and Lato for controls and body text. The native HUD is rendered at output
+resolution after the 3D pass. See `src/port/canvas.cpp`, `src/port/game_hud.cpp`
+and `src/port/frontend_hud.cpp`. Music Select uses the same glyphs and logical
+actions with its own file, playlist and dialog focus.
 
-Call `publishGameplayPrompts({scene, seat, cueBallInHand})` once per guest VBlank from the SLUS-00659 scene/seat detector. The last field is optional. If the detector returns a separate `cueBallInHand` flag, copy it into `state.prompts.cueBallInHand` before publishing. Pass `GameplayScene::Hidden` until input is known and during demos, loading, FMV, and other scenes without verified inputs.
+The guest thread captures a scene and seat with each table. The GL thread takes
+the current device and its active bindings when drawing that scene. The desktop
+shortcut has separate keycaps for both buttons of the chord. Menu and game
+prompts use the same action mapping. The right stick controls a separate view
+of the table. A signed right-stick axis used by a game binding is reserved for
+that action. Center camera defaults to the right stick button and has a separate
+setting in `orbit-controls.ini`.
 
-Call `drawGameplayPrompts(drawList, min, max)` inside the host's ImGui HUD frame even with the host menu closed. Pass the untrimmed, centered **original 4:3 rectangle**, in ImGui coordinates. It is the full 2D menu picture in both Wide and Ultrawide and the original central HUD area for the wider table. Supply the same kind of rectangle for both. The code uses the captured 320×240 menu or 512×240 table coordinates internally. It needs neither a separate menu/game flag nor a second rectangle.
-
-The prompt patch observes the original GP0 linked-list packets after the draw-area check and leaves the guest and its VRAM intact. The OpenGL present record carries that evidence with its framebuffer page when the renderer is threaded. The HUD only covers an original instruction when that frame has matching packet evidence and the title's current executable/mode matches. Original art stays visible on an unrecognized page or unsupported renderer.
-
-| Supplied captures | Identification and replacement |
-| --- | --- |
-| `press_start`, `after_intro` | Original prompt sprite and its glow, TEX page 0x17 or 0xb7. The host draws the bound Start prompt within x60–260 / y164–188, above the credits. |
-| `menu_practice`, `practice1` | Verified ordered 30-glyph sequence on TEX page 0x1d / CLUT 0x7fe1 at y204. The replacement stays in the footer, below the menu description. `menu4` and `practice2` have no matching footer. |
-| `power1`, `power_change`, `power_gauge`, `shot1` | Exact 96×32 right-hand gauge SPRT (TEX page 0x8b / CLUT 0x7fc0 / UV 160,112). A PlayStation square binding keeps the full original sprite. Other bindings replace just the square at x242.3–260.6 / y200.5–210.65. POWER CHANGE, HARD and the bar stay in place. Long names move to the lower row. |
-| `camera`, `camera_pan` | The camera pictogram and CAMERA text are original artwork. The exit button goes on the row below. |
-
-Other table feedback is a single compact lower-left row at y220–238, below the camera badge and clear of the right-hand Ball In Hand label. The HUD requires the native OpenGL present path. FMV and CPU diagnostic presents do not carry the GPU proof. A freshly restored save needs the guest to redraw its prompt before the replacement can be identified.
+The press that confirms a shot is tracked at the device edge and again when the
+logical action reaches the game's pad. See [Power gauge](../../src/native/gauge.md).
+The original GP0 evidence in the prompts patch remains available to the fallback
+HUD on pages that have no native replacement.
 
 ## Default face bindings
 

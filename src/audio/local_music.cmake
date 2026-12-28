@@ -21,13 +21,9 @@ function(_backstreet_music_decoder_source directory relative_path hash allow_dow
     file(RENAME "${destination}.download" "${destination}")
 endfunction()
 
-# Attach to the game target that already owns the recomp-ui ImGui context.
-function(backstreet_target_local_music target recomp_ui_root sdl_target)
+# The browser and playback model only need SDL and the pinned decoders.
+function(backstreet_target_local_music target sdl_target)
     set(audio_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}")
-    set(imgui_dir "${recomp_ui_root}/src/third_party/imgui")
-    if(NOT EXISTS "${imgui_dir}/imgui.h")
-        message(FATAL_ERROR "Local music requires the vendored ImGui in recomp-ui")
-    endif()
     if(NOT TARGET "${sdl_target}")
         message(FATAL_ERROR "Local music requires the game's SDL3 target")
     endif()
@@ -55,14 +51,8 @@ function(backstreet_target_local_music target recomp_ui_root sdl_target)
     )
     set_source_files_properties("${audio_dir}/music_decoder.cpp"
         TARGET_DIRECTORY ${target} PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
-    if(MSVC)
-        set_property(SOURCE "${audio_dir}/local_music.cpp" "${audio_dir}/music_browser.cpp"
-            "${audio_dir}/music_playback.cpp" TARGET_DIRECTORY ${target}
-            APPEND PROPERTY COMPILE_OPTIONS /utf-8)
-    endif()
-    target_include_directories(${target} BEFORE PRIVATE "${imgui_dir}")
     target_include_directories(${target} PRIVATE "${audio_dir}")
     target_include_directories(${target} SYSTEM PRIVATE "${decoder_dir}")
-    target_compile_features(${target} PRIVATE cxx_std_17)
+    target_compile_features(${target} PRIVATE cxx_std_20)
     target_link_libraries(${target} PRIVATE ${sdl_target} Threads::Threads)
 endfunction()

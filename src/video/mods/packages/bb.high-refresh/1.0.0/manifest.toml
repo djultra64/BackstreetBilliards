@@ -1,9 +1,9 @@
 format_version = 11
 id = "bb.high-refresh"
 version = "1.0.0"
-name = "High Refresh Rate"
+name = "Native table renderer"
 author = "djultra64"
-description = "Smoother camera and ball movement on fast displays."
+description = "Native 3D renderer for gameplay."
 resolver = "declarative"
 save_compatibility = "shared"
 
@@ -12,8 +12,8 @@ game_id = "SLUS-00659"
 
 [[feature]]
 id = "high-refresh"
-name = "High refresh rate"
-description = "Draws extra images of the table between the game's own, with the camera and balls at their true positions in between. Game speed, physics and controls do not change."
+name = "Native table renderer"
+description = "Renders the table, balls and cue in 3D from the game state. The original simulation controls shots and power."
 group = "Visual"
 default_enabled = true
 hidden = true
@@ -40,6 +40,91 @@ label = "120"
 [[option.choice]]
 value = "uncapped"
 label = "Unlimited"
+
+[[option]]
+feature = "high-refresh"
+id = "resolution"
+label = "Internal resolution"
+type = "choice"
+default = "auto"
+
+[[option.choice]]
+value = "auto"
+label = "Automatic (4x minimum)"
+
+[[option.choice]]
+value = "2x"
+label = "2x  (480p)"
+
+[[option.choice]]
+value = "3x"
+label = "3x  (720p)"
+
+[[option.choice]]
+value = "4x"
+label = "4x  (960p)"
+
+[[option.choice]]
+value = "5x"
+label = "5x  (1200p)"
+
+[[option.choice]]
+value = "6x"
+label = "6x  (1440p)"
+
+[[option.choice]]
+value = "8x"
+label = "8x  (1920p)"
+
+[[option.choice]]
+value = "10x"
+label = "10x  (2400p)"
+
+[[option.choice]]
+value = "12x"
+label = "12x  (2880p)"
+
+[[option]]
+feature = "high-refresh"
+id = "filter"
+label = "Texture filter"
+type = "choice"
+default = "enhanced"
+
+[[option.choice]]
+value = "nearest"
+label = "Nearest"
+
+[[option.choice]]
+value = "bilinear"
+label = "Bilinear"
+
+[[option.choice]]
+value = "enhanced"
+label = "Enhanced"
+
+[[option.choice]]
+value = "detail"
+label = "Fine detail"
+
+[[option]]
+feature = "high-refresh"
+id = "smoothing"
+label = "Edge smoothing"
+type = "choice"
+default = "4x"
+
+[[option.choice]]
+value = "off"
+label = "Off"
+
+[[option.choice]]
+value = "2x"
+label = "MSAA 2x"
+
+[[option.choice]]
+value = "4x"
+label = "MSAA 4x"
 
 [[plugin]]
 feature = "high-refresh"

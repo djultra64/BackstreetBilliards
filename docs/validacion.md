@@ -1,83 +1,92 @@
-# Validación de Backstreet Billiards 0.1.0
+# Validación de Backstreet Billiards 0.2.0
 
 28 de diciembre de 2026 · Port para PC por djultra64
 
-## Disco y compilación
+## Arranque
 
-Se comprobó el CHD del usuario con `chdman` y se comparó su pista extraída
-con el BIN original. Ambas pistas coincidieron byte por byte. El disco
-corresponde a la edición estadounidense `SLUS-00659`.
+La HTPC compiló primero Linux x86-64 en Ubuntu 24.04 y luego Windows x86-64 con
+MinGW-w64. Ambos paquetes se extrajeron en carpetas separadas con sus propios
+directorios de partidas, OpenBIOS y el CHD de la edición estadounidense
+`SLUS-00659`. La [validación anterior](validacion-0.1.0.md) conserva la comparación
+del CHD con la pista BIN original.
 
-| Archivo | SHA-256 |
-| --- | --- |
-| BIN | `226cc5953454710b12015ab3ffff1989e59ca10282a53dce5c44df23a30a8cc2` |
-| CHD | `3d61f512e206657aaa33d986c533ae169707a4829911d740a5fe77b07a43b8a7` |
+En la HTPC con Radeon RX 9070 XT se midieron los siguientes intervalos.
+Las mediciones de diagnóstico arrancan desde el inicio del proceso y las de
+distribución desde la entrada en `main`. Terminan cuando el título permite
+confirmar Start. La lectura de tarjetas después de pulsar Start queda fuera.
 
-La HTPC compiló primero Linux con Clang y después Windows con MinGW-w64.
-El ejecutable Linux requiere glibc 2.38 o posterior, zlib y OpenGL. El
-ejecutable Windows se probó en Windows x64. Ambos usan SDL3 y OpenBIOS.
-El motor generó 29 289 variantes de código nativo para `CAROM2.EXE`.
-Conserva el intérprete de respaldo. En las repeticiones medidas, el 99,992 %
-de las instrucciones del juego se ejecutó como código nativo.
+| Ejecución desde cero | Tiempo hasta Start |
+| --- | ---: |
+| Linux de diagnóstico, antes de optimizar | 42.846 s |
+| Mismo entorno, sin la lectura completa del CHD al resolver los módulos | 32.362 s |
+| Mismo entorno, con la fase inicial acelerada | 5.808 s |
+| Paquete Linux final | 4.719 s |
+| Paquete Windows final, Wine de Proton 10 sobre Linux | 4.844 s |
 
-## Imagen y cadencia
+Son observaciones individuales. El tiempo depende del procesador, del
+almacenamiento y del sistema. El reloj interno de Wine excluye el arranque del
+entorno de compatibilidad. La máquina Windows estaba ocupada.
+La verificación de Windows de esta versión se limitó a Wine en la HTPC.
 
-La comprobación se centró en una partida de Practice. Se usaron capturas de
-la imagen presentada y una repetición de entradas desde el mismo estado de
-partida. Las imágenes intermedias se comprobaron por separado de los estados
-de la simulación.
+Las tres capturas de diagnóstico llegaron al mismo estado del título en el
+VBlank 1970, con modo 1, contador 241, animación 7 y brillo 128. En la ejecución
+acelerada, después del título transcurrieron 360 VBlanks entre 8.951 y 14.965 s
+aproximadamente. Se conserva así el ritmo NTSC. El paquete Linux respondió a
+Start con la transición al modo 2. En Windows bajo Wine se observaron también
+la pantalla de tarjeta y el menú Mode Select.
 
-- En Linux se comprobó la transición de 16:9 a 21:9 durante la partida.
-  La vista de la mesa pasó de 682 a 896 columnas antes del escalado.
-  El ángulo vertical y los marcadores conservaron su disposición.
-- En la HTPC se revisaron XWayland y Wayland nativo. A 120 Hz con FXAA HQ
-  se alternaron imágenes originales e intermedias. Durante el movimiento,
-  las bolas cambiaron de posición en las imágenes intermedias. El modo
-  sin límite también generó imágenes adicionales.
-- En **16:9**, la reproducción a 120 Hz en Linux y Windows coincidió con
-  la referencia de Linux a velocidad original en los nueve controles de
-  memoria de un tiro de 501 fotogramas.
-- En **21:9**, Linux a 120 Hz coincidió con la referencia del mismo formato
-  en los 16 controles de un tiro de 909 fotogramas. En Windows hubo
-  diferencias de memoria con ambas frecuencias. Para aislarlas se tomaron
-  muestras en cada lectura del mando de la repetición, en una compilación
-  privada de diagnóstico de cada plataforma.
+La comprobación original de los módulos consumía 10.508 s al descomprimir y
+procesar cada sector del disco. Los módulos incluidos son declarativos y no
+dependen de esa lectura completa. El SDK ahora aplica su ruta para módulos
+independientes del contenido. La comprobación del serial utiliza el BOOT de
+`SYSTEM.CNF` y conserva la búsqueda de respaldo si falta la identificación
+esperada. El empaquetador sigue verificando el CHD completo.
 
-En esas **909 muestras**, Linux a velocidad original y Windows a 120 Hz
-coincidieron en las posiciones físicas y dibujadas de las 16 bolas, la fase,
-el turno, el jugador, la bola blanca, el estado del medidor y el contador
-de la partida. La comparación cubre 14 544 pares de posiciones por tipo.
-La diferencia de memoria completa se limitó, en los 16 puntos de control, a
-la dirección de retorno en el bucle de espera (`0x80009118`), una lectura
-del temporizador (`0x800EF6B8`) y tres enlaces de las listas gráficas
-(`0x801D3414`, `0x801DA684`, `0x801DA6D4`). El muestreo adicional queda
-fuera de los ejecutables entregados.
+La [aceleración de arranque](../patches/engine/startup.patch) deja correr el
+programa de arranque, el vídeo y la inicialización de `CAROM2.EXE`. Durante
+ese intervalo se presenta el rótulo de carga en HD y se descarta la salida
+acelerada de audio. El emulador sigue actualizando el procesador de sonido y el
+lector. El [detector del título](../src/scenes/scenes.cpp) devuelve el control
+al reloj habitual antes de la primera confirmación. También hay una salida al
+cargar un estado, al entrar en otro modo o al agotar el límite de 2100 VBlanks.
+`BB_FULL_INTRO=1` permite ver la introducción original. Con
+`PSX_LAUNCHER_BOOT_TIMING=1` el motor registra la marca
+`host:first_load_complete` al abandonar la aceleración.
 
-## Mandos e interfaz
+## Mesa, cámara y potencia
 
-En Linux se comprobó la detección de un mando físico identificado como
-`Generic X-Box pad`. Para accionar los botones de forma controlada se usaron
-mandos virtuales SDL3 de Xbox, PlayStation y Switch. Se verificaron la
-acción de potencia, el cambio de dispositivo, el atajo de ajustes y el
-regreso al teclado. Con Switch, B confirma y Y cambia la potencia.
+Se compararon en Linux 21 muestras del mismo tiro a la frecuencia original,
+a 120 Hz en 16:9 y a 120 Hz en 21:9. Los tres registros de 8736 bytes
+coincidieron. Su SHA-256 fue
+`6b14ca5185bf08b2088e5d8b12674cb99849054fea4bfbb71cf7c4b48b3c299d`.
 
-La comparación de las capturas de 1280×720 localizó todos los cambios de
-la zona del botón en x614–647 e y602–631. Los píxeles de **POWER CHANGE**
-coincidieron con los originales. El cuadrado de PlayStation se conservó.
-También se revisaron los acentos y la colocación de los avisos en ultrawide.
+Durante un tramo de Trick Shot se contaron 288 presentaciones en 2.402 s,
+144 correspondientes a la simulación y 144 adicionales. Esto equivale a unas
+119.9 presentaciones por segundo. La cifra describe ese tramo en la HTPC.
+Las [muestras de trayectoria](../src/native/trajectory.md) se calculan con
+la información del tiro y sus contactos. Si el motor no puede verificar un
+tramo, conserva la posición del juego. Las repeticiones usan su propio reloj.
 
-## Música
+Se observó que la [potencia confirmada](../src/native/gauge.md) coincidió con
+el valor presentado en la subida normal (30), la bajada fuerte (56), los dos
+jugadores de Banking (28 y 8) y Trick Shot (20). Se revisaron el giro independiente
+de la cámara, el centrado con el stick derecho y los glifos del mando activo.
 
-En Linux se abrió **Music** desde la fila que ocupaba **CD Change**, se
-añadió una carpeta, se reprodujo una pista y se volvió a la misma fila de
-pausa. En ambos sistemas el mezclador consumió audio de prueba en MP3, WAV,
-FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA y AIFF. Se usó una salida de audio
-virtual. Queda pendiente comprobar la mezcla escuchándola en altavoces.
+## Menús y música
 
-## Alcance
+Las capturas de título, Mode Select, selección de oponente, opciones, tarjetas,
+pausa y avisos se compararon con los recursos del disco. El port conserva el
+logotipo y las fotografías. La tipografía se genera en la resolución de salida
+a partir de fuentes incrustadas. En pantallas no reconocidas se mantiene el
+dibujo del juego.
 
-Estas comprobaciones cubren los tiros y equipos indicados. Quedan sin
-recorrer todos los escenarios, el modo de trucos y las modalidades con
-bolas adicionales. Tampoco se comprobaron manualmente todas las acciones
-con mandos físicos de las tres familias. La tasa efectiva de presentación
-depende del equipo, la pantalla y la carga de cada escena.
+Se usaron mandos SDL virtuales de Xbox, PlayStation y Switch. En Music Select
+se comprobó la entrada desde Pause, la selección de archivos y subcarpetas,
+la recuperación del cursor, el cambio de pestaña, la adición sin duplicados,
+la pausa y el volumen. También se canceló el vaciado de una lista y se volvió
+a la misma fila de Pause. Una señal estéreo de prueba mostró niveles distintos
+en los dos medidores. Las comprobaciones se hicieron con audio virtual.
+
+No se recorrió cada combinación de mesa y modalidad ni se probaron las tres
+familias de mando físicas. La frecuencia y la latencia de la pantalla de la
+ROG Ally X quedan fuera de estas mediciones.

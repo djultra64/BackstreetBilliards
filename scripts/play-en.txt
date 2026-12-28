@@ -1,35 +1,81 @@
 Backstreet Billiards Recompiled
 PC port by djultra64
 
-Extract the entire folder to a writable location. Run BackstreetBilliards
-on Linux or BackstreetBilliards.exe on Windows. Keep the executable, folders
-and CHD of your own disc together. This is a private build.
+Getting started
+---------------
+Extract the whole folder to a writable location. Run BackstreetBilliards
+on Linux or BackstreetBilliards.exe on Windows. Keep the disc, bios, tools
+and assets folders beside the executable. This is a private build.
 
-Press F10 or Ctrl+L for port settings. Hold View or Back on Xbox, Share or
-Create on PlayStation, or − on Switch and click the left stick. Choose Apply
-to save changes. The language setting covers the port menus, the music
-browser and the new on-screen prompts.
+The first load runs at host speed until the title is ready. To watch the
+original intro at its normal speed, set BB_FULL_INTRO=1 before launch.
 
-Action                         Keyboard  Xbox    PlayStation    Switch
-Confirm or shoot               Z         A       Cross          B
-Cancel or move cue ball        X         Y       Triangle       X
-Cue angle                      C         B       Circle         A
-Cue contact or power mode      V         X       Square         Y
-Start or pause                 Enter     Menu    Options        +
-Overhead view                  Tab       View    Share/Create   −
+To carry over progress from 0.1.0, close both games and copy card1.mcd and
+card2.mcd from the old saves folder to the new one. Keep a backup of both
+folders. Use the in-game Memory Card menu to load your data. Instant save
+states from 0.1.0 use a different execution format.
 
-Use the arrow keys, D-pad or left stick to aim. Use Q and E to zoom in and
-out, 1 for ball numbers and 3 for the free camera. In Controls you can remap
-actions or select a controller family if automatic detection is incorrect.
-The icon beside POWER CHANGE shows the current binding for the power mode.
+Controls
+--------
+Action                         Keyboard   Xbox      PlayStation   Switch
+Confirm or shoot               Z          A         Cross         B
+Cancel or place the cue ball   X          Y         Triangle      X
+Cue angle                      C          B         Circle        A
+Cue contact or power mode      V          X         Square        Y
+Start or pause                 Enter      Menu      Options       +
+Overhead view                  Tab        View      Share/Create  -
+Zoom in or out                 Q / E      LB / RB   L1 / R1       L / R
+Show ball numbers              1          LT        L2            ZL
+Free camera                    3          RT        R2            ZR
 
-Pause a game and select Music. Add a folder or local files, open Playlist and
-select a track. Playback continues when you return to the table. Stopping
-playback restores the original music. Supported formats include MP3, WAV,
-FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA and AIFF.
+Use the arrow keys, D-pad or left stick to aim. While aiming behind the
+cue ball, move the right stick to look around without changing your shot.
+Click the right stick to center the view. This also works during power
+selection. The camera returns to the game when the shot begins.
 
-In Display, choose 16:9 or 21:9, internal resolution and filtering. The game
-follows your monitor's refresh rate by default. The 120 Hz and Unlimited modes
-render extra table images at normal game speed.
-Original movies and menus keep their original timing. On narrower screens
-21:9 adds bars above and below the picture.
+Confirm once to set your aim, then confirm the power shown on the bar.
+During Banking, each player locks in a separate power on the same bar.
+
+Settings
+--------
+Press F10 or Ctrl+L. On a controller, hold View or Back on Xbox, Share or
+Create on PlayStation, or Minus on Switch and click the left stick.
+In Controls you can remap actions and select a controller family when
+automatic detection is ambiguous. Choose Apply to save your changes.
+
+In Display, choose Wide (16:9) or Ultrawide (21:9). Ultrawide adds bars
+above and below the picture on narrower displays. On a handheld, start
+with Wide and Match display. Automatic uses at least 960 lines for the
+3D scene. Choose a lower fixed resolution or reduce Edge smoothing if the
+GPU cannot keep up. The interface stays at your screen resolution.
+
+The 3D renderer uses the game's own shot calculations. Match display,
+120 Hz and Unlimited draw additional views during supported movement.
+Power, rules, collision results and game timing stay on the original
+clock. Some transitions, replays and cutscenes keep their original rate.
+
+Local music
+-----------
+Choose Pause > Music during a match. Use the D-pad or left stick to
+browse up and down. Left and right adjust volume. Hold to scroll faster.
+
+Action                         Keyboard   Xbox      PlayStation   Switch
+Open folder or play now        Z          A         Cross         B
+Back                           X          Y         Triangle      X
+Add file or folder             V          X         Square        Y
+Options                        C          B         Circle        A
+Files / Playlist               Q / E      LB / RB   L1 / R1       L / R
+Previous / next track          1 / 3      LT / RT   L2 / R2       ZL / ZR
+Play or pause                  Enter      Menu      Options       +
+Return to Pause                Tab        View      Share/Create  -
+
+Play now adds a file and starts it. Add queues it without interrupting
+the current track. A check mark means the file is already in the playlist.
+Add folder asks before scanning subfolders. Open Options > Locations to
+browse other drives or folders. The on-screen buttons follow your remaps.
+
+Music keeps playing when you return to the table. On the Playlist tab
+the Add button becomes Stop. Stop restores the game's music. The playlist
+and its volume last for this session. Clearing the playlist leaves files
+on disk. Supported formats include MP3, WAV, FLAC, Ogg Vorbis, AAC, M4A,
+Opus, WMA and AIFF.

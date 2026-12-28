@@ -3,3 +3,5 @@
 *.py text eol=lf
 # An empty context line in a unified diff is one space.
 *.patch text eol=lf whitespace=-blank-at-eol
+# Preserve the upstream font notices byte for byte.
+src/port/fonts/*OFL.txt -text whitespace=-blank-at-eol,-blank-at-eof

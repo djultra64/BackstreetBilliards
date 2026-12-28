@@ -31,6 +31,9 @@ def notices(stage, build):
     copy(UI / "LICENSE", folder / "recomp-ui-LICENSE")
     copy(UI / "src/third_party/imgui/LICENSE.txt", folder / "Dear-ImGui-LICENSE.txt")
     copy(UI / "assets/common/fonts/NOTICE.md", folder / "Fonts-NOTICE.md")
+    copy(ROOT / "src/port/fonts/OFL.txt", folder / "BreeSerif-OFL.txt")
+    for notice in (ROOT / "src/port/fonts").glob("*-OFL.txt"):
+        copy(notice, folder / notice.name)
     for group in ("fonts", "assets", "static", "windows"):
         if group != "windows" or build.name == "windows":
             shutil.copytree(ENGINE / "tools/release/licenses" / group, folder / group)
@@ -45,12 +48,20 @@ def notices(stage, build):
         raise SystemExit("Set PSX_SDL3_SOURCE_DIR to the SDL3 source checkout for its notice.")
 
 
+def archive_owner(info):
+    # Keep the build machine's account out of the package metadata.
+    info.uid = info.gid = 0
+    info.uname = "djultra64"
+    info.gname = ""
+    return info
+
+
 def archive(stage, target):
     # CHD and FFmpeg source are already compressed. Preserve the Unix executable bit.
     if target == "linux":
         path = stage.parent / (stage.name + ".tar.gz")
         with tarfile.open(path, "x:gz", compresslevel=2) as out:
-            out.add(stage, arcname=stage.name)
+            out.add(stage, arcname=stage.name, filter=archive_owner)
     else:
         path = stage.parent / (stage.name + ".zip")
         with zipfile.ZipFile(path, "x", compresslevel=5) as out:
@@ -83,7 +94,10 @@ def main():
     copy(build / "psx_game_version.txt", stage / "psx_game_version.txt")
     copy(build / (PRODUCT + ".execution.json"), stage / (PRODUCT + ".execution.json"))
     for name in ("assets", "bios", "mods/bundled"):
-        shutil.copytree(build / name, stage / name)
+        # Pre-0.2 development builds may have a stale copy of the now
+        # embedded Bree Serif alongside the SDK's own font assets.
+        ignore = shutil.ignore_patterns("BreeSerif-Regular.ttf") if name == "assets" else None
+        shutil.copytree(build / name, stage / name, ignore=ignore)
     for package in ("bb.high-refresh", "bb.music-menu", "bb.native-widescreen"):
         if not (stage / "mods/bundled" / package / "1.0.0/manifest.toml").is_file():
             raise SystemExit(f"Missing package {package}")
@@ -92,8 +106,7 @@ def main():
     copy(decoder / "FFmpeg-LGPL-2.1.txt", stage / "licenses/FFmpeg-LGPL-2.1.txt")
     copy(ROOT / "scripts/build_audio_tool.sh", stage / "licenses/FFmpeg/build_audio_tool.sh")
     copy(args.ffmpeg_cache / "ffmpeg-8.1.4.tar.xz", stage / "licenses/FFmpeg/ffmpeg-8.1.4.tar.xz")
-    for f in ("play-en.txt", "play-es.txt"):
-        copy(ROOT / "scripts" / f, stage / f)
+    copy(ROOT / "scripts/play-en.txt", stage / "play-en.txt")
     config = (build / "game.toml").read_text(encoding="utf-8")
     config, n = re.subn(r'^disc = "[^"]+"$', f'disc = "disc/{track}"', config, flags=re.M)
     if n != 1:

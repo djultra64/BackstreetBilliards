@@ -13,6 +13,8 @@ struct SceneState {
 
 // Reads guest memory without side effects. Emulation thread only.
 SceneState readScene();
+// First interactive title tick or a later mode. Guest thread only.
+bool pastFirstLoad();
 
 // Call update() once per guest VBlank on the emulation thread.
 class SceneDetector {

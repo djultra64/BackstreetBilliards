@@ -31,8 +31,15 @@ mod_function_entry_funcs = [
   "0x80081CE4", # Full-screen table fades
   "0x80083514", "0x8007DB30", "0x80085DA4", "0x8007B98C", "0x80084074",
   "0x80084344", "0x80082A10", "0x80089994", "0x800899F4",
+  "0x8006EB0C", # Input and camera commands have completed before VSync
 ]
-mod_instruction_sites = ["0x8006DCD4"]
+mod_instruction_sites = [
+  "0x8006DCD4", # Pause menu
+  "0x800627EC", # Finished building this tick's table and HUD
+  "0x80064E68", "0x80072478", # Human power confirmation and the lag for break
+  "0x8006F39C", "0x80046BD0", "0x80046C4C", "0x80044E64",
+  "0x8006F3A4", "0x8006F3C0", # Shot integrator
+]
 seeds = "seeds/ghidra_funcs.txt"
 out_dir = "build/generated/game"
 strict = true
@@ -52,12 +59,14 @@ dynamic_resolution = false
 render_thread = true
 present_thread = true
 vsync = "off"
-internal_resolution = "4x"
-antialiasing = true
-antialiasing_mode = "fxaa_hq"
-geometry_correction = true
-perspective_texturing = true
-texture_filtering = "bilinear"
+# Fallback for console-only screens. The table owns its render targets,
+# texture filters and MSAA in bb.high-refresh.
+internal_resolution = "2x"
+antialiasing = false
+antialiasing_mode = "off"
+geometry_correction = false
+perspective_texturing = false
+texture_filtering = "stable"
 texture_lod = "mipmap"
 anisotropic_filtering = 16
 

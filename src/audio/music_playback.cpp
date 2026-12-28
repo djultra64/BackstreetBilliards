@@ -2,9 +2,10 @@
 #include "music_decoder.h"
 
 #include <SDL3/SDL_audio.h>
-#include <SDL3/SDL_error.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <system_error>
 #include <utility>
 
@@ -75,7 +76,37 @@ void Playback::request(Action action, std::size_t track)
 Playback::Status Playback::status() const
 {
     std::lock_guard lock(mutex_);
-    return status_;
+    Status result = status_;
+    result.elapsed = meter_.position(Clock::now());
+    // At the end of what is queued there is nothing left to hear until more arrives.
+    if (meter_.running && result.elapsed < meter_.end) {
+        const auto last =
+            static_cast<std::int64_t>(result.elapsed * Decoder::sampleRate) / Meter::framesPerBlock;
+        double left = 0;
+        double right = 0;
+        for (auto block = std::max<std::int64_t>(last - Meter::window + 1, 0); block <= last;
+             ++block) {
+            // Skip what is not measured yet or was already overwritten.
+            if (block < meter_.blockCount && block >= meter_.blockCount - Meter::capacity) {
+                const auto slot = static_cast<std::size_t>(block % Meter::capacity);
+                const auto& power = meter_.blocks[slot];
+                left += power.left;
+                right += power.right;
+            }
+        }
+        result.leftLevel = static_cast<float>(std::min(std::sqrt(left / Meter::window), 1.0));
+        result.rightLevel = static_cast<float>(std::min(std::sqrt(right / Meter::window), 1.0));
+    }
+    return result;
+}
+
+double Playback::Meter::position(Clock::time_point now) const
+{
+    if (!running) {
+        return held;
+    }
+    const double heard = base + std::chrono::duration<double>(now - since).count();
+    return std::max(held, std::min(heard, end));
 }
 
 bool Playback::isPlaying() const noexcept
@@ -96,6 +127,12 @@ std::optional<std::filesystem::path> Playback::pathAt(std::size_t track) const
 void Playback::publish(Status status)
 {
     std::lock_guard lock(mutex_);
+    if (status.phase == Phase::Paused) {
+        meter_.held = meter_.position(Clock::now());
+        meter_.running = false;
+    } else if (status.phase != Phase::Playing) {
+        meter_ = Meter{};
+    }
     status_ = std::move(status);
 }
 
@@ -115,7 +152,37 @@ void Playback::run()
     Clock::time_point outputUntil;
     Clock::time_point decoderDeadline;
     Clock::duration devicePeriod{};
+    std::int64_t decodedFrames = 0;
+    double leftPower = 0; // sums of the block being measured
+    double rightPower = 0;
+    int measuredFrames = 0;
 
+    const auto finishBlock = [&] {
+        if (measuredFrames == 0) {
+            return;
+        }
+        const double left = leftPower / measuredFrames;
+        const double right = rightPower / measuredFrames;
+        leftPower = rightPower = 0;
+        measuredFrames = 0;
+        std::lock_guard lock(mutex_);
+        meter_.blocks[static_cast<std::size_t>(meter_.blockCount % Meter::capacity)] = {
+            std::isfinite(left) ? static_cast<float>(left) : 0.0f,
+            std::isfinite(right) ? static_cast<float>(right) : 0.0f};
+        ++meter_.blockCount;
+    };
+    const auto measure = [&](std::size_t frames) {
+        for (std::size_t i = 0; i < frames; ++i) {
+            const double left = pcm[i * Decoder::channels];
+            const double right = pcm[i * Decoder::channels + 1];
+            leftPower += left * left;
+            rightPower += right * right;
+            if (++measuredFrames == Meter::framesPerBlock) {
+                finishBlock();
+            }
+        }
+        decodedFrames += static_cast<std::int64_t>(frames);
+    };
     const auto releaseTrack = [&] {
         stream.reset();
         audibleUntil_.store(0, std::memory_order_relaxed);
@@ -124,10 +191,17 @@ void Playback::run()
         started = receivedAudio = paused = ended = false;
         previousQueue = 0;
         outputUntil = {};
+        decodedFrames = 0;
+        leftPower = rightPower = 0;
+        measuredFrames = 0;
     };
-    const auto fail = [&](MusicText text, std::string detail = {}) {
+    const auto fail = [&](std::string error, const char* decoderError = nullptr) {
+        if (decoderError && *decoderError) {
+            error += ' ';
+            error += decoderError;
+        }
         releaseTrack();
-        publish({Phase::Error, track, {text, std::move(detail)}});
+        publish({Phase::Error, track, std::move(error)});
     };
     const auto start = [&](std::size_t index, float volume) {
         releaseTrack();
@@ -141,7 +215,7 @@ void Playback::run()
         publish({Phase::Opening, track, {}});
         std::error_code fileError;
         if (!std::filesystem::is_regular_file(*path, fileError)) {
-            fail({"The selected music file is unavailable.", "El archivo seleccionado no está disponible."});
+            fail("The selected music file is unavailable.");
             return;
         }
         const auto format = musicFormat(*path);
@@ -155,13 +229,12 @@ void Playback::run()
             }
             if (config.supports(format)) {
                 if (!ffmpeg.open(config, format, *path)) {
-                    fail({"Could not open this file with FFmpeg.", "No se pudo abrir el archivo con FFmpeg."});
+                    fail("Could not open this file with FFmpeg.");
                     return;
                 }
                 decoderDeadline = Clock::now() + std::chrono::seconds(10);
             } else {
-                fail({"Could not open this audio format.", "No se pudo abrir este formato de audio."},
-                     nativeError ? nativeError : "");
+                fail("Could not open this audio format.", nativeError);
                 return;
             }
         }
@@ -169,11 +242,11 @@ void Playback::run()
         stream.reset(SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec,
                                                nullptr, nullptr));
         if (!stream) {
-            fail({"Could not open the music device.", "No se pudo abrir el dispositivo de música."}, SDL_GetError());
+            fail("Could not open the music device.");
             return;
         }
         if (!SDL_SetAudioStreamGain(stream.get(), volume)) {
-            fail({"Could not set music volume.", "No se pudo ajustar el volumen de la música."}, SDL_GetError());
+            fail("Could not set music volume.");
             return;
         }
         gain = volume;
@@ -218,7 +291,7 @@ void Playback::run()
             case Action::Pause:
                 if (stream && started && !paused) {
                     if (!SDL_PauseAudioStreamDevice(stream.get())) {
-                        fail({"Could not pause music.", "No se pudo pausar la música."}, SDL_GetError());
+                        fail("Could not pause music.");
                         break;
                     }
                     paused = true;
@@ -260,7 +333,7 @@ void Playback::run()
         }
         if (gain != volume) {
             if (!SDL_SetAudioStreamGain(stream.get(), volume)) {
-                fail({"Could not set music volume.", "No se pudo ajustar el volumen de la música."}, SDL_GetError());
+                fail("Could not set music volume.");
                 continue;
             }
             gain = volume;
@@ -274,7 +347,7 @@ void Playback::run()
 
         // Cap work per wake so transport requests can interrupt between small reads.
         if (SDL_GetAudioStreamDevice(stream.get()) == 0) {
-            fail({"The music device is unavailable.", "El dispositivo de música no está disponible."});
+            fail("The music device is unavailable.");
             continue;
         }
         int queued = SDL_GetAudioStreamQueued(stream.get());
@@ -285,30 +358,32 @@ void Playback::run()
                                         : decoder.read(pcm.data(), framesPerChunk);
             if (decoded.error) {
                 if (ffmpeg) {
-                    fail({"FFmpeg could not decode the file.", "FFmpeg no pudo decodificar el archivo."});
+                    fail("FFmpeg could not decode the file.");
                 } else {
-                    fail({"Could not decode the file.", "No se pudo decodificar el archivo."}, decoded.error);
+                    fail("Could not decode the file.", decoded.error);
                 }
                 break;
             }
             if (ffmpeg && decoded.frames == 0 && !decoded.end) {
                 if (Clock::now() >= decoderDeadline) {
-                    fail({"FFmpeg stopped sending audio.", "FFmpeg dejó de enviar audio."});
+                    fail("FFmpeg stopped sending audio.");
                 }
                 break;
             }
             decoderDeadline = Clock::now() + std::chrono::seconds(10);
             const int bytes = static_cast<int>(decoded.frames) * bytesPerFrame;
             if (bytes > 0 && !SDL_PutAudioStreamData(stream.get(), pcm.data(), bytes)) {
-                fail({"Could not queue music audio.", "No se pudo enviar la música al dispositivo."}, SDL_GetError());
+                fail("Could not queue music audio.");
                 break;
             }
+            measure(decoded.frames);
             if (decoded.end) {
                 if (!SDL_FlushAudioStream(stream.get())) {
-                    fail({"Could not finish playback.", "No se pudo finalizar la reproducción."}, SDL_GetError());
+                    fail("Could not finish playback.");
                     break;
                 }
                 ended = true;
+                finishBlock();
                 decoder.close();
                 ffmpeg.close();
             }
@@ -318,13 +393,13 @@ void Playback::run()
             continue;
         }
         if (queued < 0) {
-            fail({"Could not read the music queue.", "No se pudo consultar la cola de audio."}, SDL_GetError());
+            fail("Could not read the music queue.");
             continue;
         }
         const int beforeDrain = queued;
         queued = SDL_GetAudioStreamQueued(stream.get());
         if (queued < 0) {
-            fail({"Could not read the music queue.", "No se pudo consultar la cola de audio."}, SDL_GetError());
+            fail("Could not read the music queue.");
             continue;
         }
         consumed = consumed || queued < beforeDrain;
@@ -338,7 +413,7 @@ void Playback::run()
                 }
             }
             if (!SDL_ResumeAudioStreamDevice(stream.get())) {
-                fail({"Could not start music.", "No se pudo iniciar la música."}, SDL_GetError());
+                fail("Could not start music.");
                 continue;
             }
             started = true;
@@ -346,7 +421,7 @@ void Playback::run()
             publish({Phase::Playing, track, {}});
         }
         if (ended && !receivedAudio) {
-            fail({"The file contains no playable audio.", "El archivo no contiene audio reproducible."});
+            fail("The file contains no playable audio.");
             continue;
         }
 
@@ -360,6 +435,14 @@ void Playback::run()
                 audibleUntil_.store(outputUntil.time_since_epoch().count(),
                                     std::memory_order_relaxed);
             }
+            // The device has just taken a buffer, which is heard during the next period.
+            const double end = static_cast<double>(decodedFrames) / Decoder::sampleRate;
+            std::lock_guard lock(mutex_);
+            meter_.held = meter_.position(now);
+            meter_.running = true;
+            meter_.since = now;
+            meter_.base = end - std::chrono::duration<double>(outputUntil - now).count();
+            meter_.end = end;
         }
         if (ended && queued == 0 && now >= outputUntil) {
             const auto next = *track + 1;

@@ -1,8 +1,10 @@
 #include "music_browser.h"
+#include "../port/paths.hpp"
 
 #include <SDL3/SDL_filesystem.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <system_error>
 #include <utility>
 
@@ -27,19 +29,51 @@ namespace {
 fs::path userFolder(SDL_Folder folder)
 {
     if (const char* path = SDL_GetUserFolder(folder)) {
-        return fs::u8path(path);
+        return billiards::pathFromUtf8(path);
     }
     return {};
+}
+
+fs::path homeFolder()
+{
+    auto home = userFolder(SDL_FOLDER_HOME);
+#ifdef __linux__
+    if (home.empty()) {
+        if (const char* path = std::getenv("HOME"); path && *path) {
+            home = billiards::pathFromUtf8(path);
+        }
+    }
+#endif
+    return home;
+}
+
+fs::path musicFolder([[maybe_unused]] const fs::path& home)
+{
+    const auto music = userFolder(SDL_FOLDER_MUSIC);
+    std::error_code error;
+#ifdef __linux__
+    if (fs::is_directory(music, error) && (home.empty() || !fs::equivalent(music, home, error))) {
+        return music;
+    }
+    if (!home.empty()) {
+        const auto conventionalMusic = home / "Music";
+        if (fs::is_directory(conventionalMusic, error)) {
+            return conventionalMusic;
+        }
+    }
+    return {};
+#else
+    return fs::is_directory(music, error) ? music : fs::path{};
+#endif
 }
 
 fs::path initialFolder()
 {
     std::error_code error;
-    const auto music = userFolder(SDL_FOLDER_MUSIC);
-    if (fs::is_directory(music, error)) {
+    const auto home = homeFolder();
+    if (auto music = musicFolder(home); !music.empty()) {
         return music;
     }
-    const auto home = userFolder(SDL_FOLDER_HOME);
     if (fs::is_directory(home, error)) {
         return home;
     }
@@ -49,27 +83,32 @@ fs::path initialFolder()
 std::vector<MusicBrowser::Entry> locations()
 {
     std::vector<MusicBrowser::Entry> result;
-    const auto addFolder = [&](SDL_Folder folder, MusicText label) {
-        auto path = userFolder(folder);
+    const auto addFolder = [&](fs::path path, const char* label) {
         std::error_code error;
         if (fs::is_directory(path, error)) {
-            result.push_back({std::move(path), true, {}, label});
+            result.push_back({std::move(path), true, label});
         }
     };
-    addFolder(SDL_FOLDER_MUSIC, {"Music", "Música"});
-    addFolder(SDL_FOLDER_HOME, {"Home", "Carpeta personal"});
+    const auto home = homeFolder();
+    addFolder(musicFolder(home), "Music");
+    addFolder(home, "Home");
 #ifdef _WIN32
     const DWORD drives = GetLogicalDrives();
     for (unsigned index = 0; index < 26; ++index) {
         if (drives & (DWORD{1} << index)) {
             const wchar_t root[]{static_cast<wchar_t>(L'A' + index), L':', L'\\', 0};
-            result.push_back({root, true, pathText(root), {}});
+            result.push_back({root, true, pathText(root)});
         }
     }
 #else
-    result.push_back({"/", true, "/", {}});
+    result.push_back({"/", true, "/"});
 #endif
     return result;
+}
+
+std::string folderError(const char* message, const std::error_code& error)
+{
+    return std::string(message) + " (OS error " + std::to_string(error.value()) + ").";
 }
 
 bool canDescend(const fs::directory_entry& entry, std::error_code& error)
@@ -92,6 +131,20 @@ bool canDescend(const fs::directory_entry& entry, std::error_code& error)
 }
 
 } // namespace
+
+std::string displayPath(const fs::path& path)
+{
+    static const fs::path home = homeFolder();
+    if (path.empty() || home.empty()) return pathText(path);
+    const auto relative = path.lexically_relative(home);
+    if (relative.empty() || *relative.begin()=="..") return pathText(path);
+    if (relative==".") return "Home";
+    std::string label = "Home";
+    for (const auto& folder : relative) {
+        if (!folder.empty()) label += "  /  " + pathText(folder);
+    }
+    return label;
+}
 
 MusicBrowser::MusicBrowser() : worker_(&MusicBrowser::run, this)
 {
@@ -188,12 +241,11 @@ void MusicBrowser::run()
             continue;
         }
 
-        Result result{job->action, {}, {}, {}, {}};
+        Result result{job->action, {}, {}, {}, {}, ffmpeg.formats};
         try {
             result = scan(*job, ffmpeg);
         } catch (const fs::filesystem_error& error) {
-            result.message = {{"Could not read the music folder.", "No se pudo leer la carpeta de música."},
-                              error.code().message()};
+            result.message = folderError("Could not read the music folder", error.code());
         }
         {
             std::lock_guard lock(mutex_);
@@ -206,7 +258,7 @@ void MusicBrowser::run()
 
 MusicBrowser::Result MusicBrowser::scan(const Job& job, const FfmpegConfig& ffmpeg) const
 {
-    Result result{job.action, {}, {}, {}, {}};
+    Result result{job.action, {}, {}, {}, {}, ffmpeg.formats};
     if (job.action == Action::Locations) {
         result.entries = locations();
         return result;
@@ -220,7 +272,7 @@ MusicBrowser::Result MusicBrowser::scan(const Job& job, const FfmpegConfig& ffmp
     }
     result.directory = fs::absolute(requested, error).lexically_normal();
     if (error) {
-        result.message = {{"Could not open the folder.", "No se pudo abrir la carpeta."}, error.message()};
+        result.message = folderError("Could not open the folder", error);
         return result;
     }
     if (result.directory.filename().empty() && result.directory != result.directory.root_path()) {
@@ -243,7 +295,7 @@ MusicBrowser::Result MusicBrowser::scan(const Job& job, const FfmpegConfig& ffmp
             const auto type = entry.status(entryError);
             if (fs::is_directory(type)) {
                 if (!recursive) {
-                    result.entries.push_back({entry.path(), true, pathText(entry.path().filename()), {}});
+                    result.entries.push_back({entry.path(), true, pathText(entry.path().filename())});
                 } else if (canDescend(entry, entryError)) {
                     directories.push_back(entry.path());
                 }
@@ -253,18 +305,17 @@ MusicBrowser::Result MusicBrowser::scan(const Job& job, const FfmpegConfig& ffmp
                     if (recursive) {
                         result.tracks.push_back(entry.path());
                     } else {
-                        result.entries.push_back({entry.path(), false, pathText(entry.path().filename()), {}});
+                        result.entries.push_back({entry.path(), false, pathText(entry.path().filename())});
                     }
                 }
             }
             if (entryError && result.message.empty()) {
-                result.message = {{"Some entries were unavailable.", "No se pudo acceder a algunas entradas."},
-                                  entryError.message()};
+                result.message = folderError("Some entries were unavailable", entryError);
             }
             it.increment(error);
         }
         if (error && result.message.empty()) {
-            result.message = {{"Could not read a folder.", "No se pudo leer una carpeta."}, error.message()};
+            result.message = folderError("Could not read a folder", error);
         }
         if (generation_ != job.generation) {
             return result;
@@ -273,6 +324,11 @@ MusicBrowser::Result MusicBrowser::scan(const Job& job, const FfmpegConfig& ffmp
 
     std::sort(result.tracks.begin(), result.tracks.end());
     std::sort(result.entries.begin(), result.entries.end(), [](const Entry& left, const Entry& right) {
+        const bool leftDotfile = !left.label.empty() && left.label.front() == '.';
+        const bool rightDotfile = !right.label.empty() && right.label.front() == '.';
+        if (leftDotfile != rightDotfile) {
+            return !leftDotfile;
+        }
         if (left.folder != right.folder) {
             return left.folder;
         }

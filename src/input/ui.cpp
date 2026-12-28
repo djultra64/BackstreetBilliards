@@ -5,7 +5,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <atomic>
 #include <cfloat>
 #include <initializer_list>
 
@@ -14,10 +13,8 @@ namespace {
 
 using namespace detail;
 
-std::atomic<Language> g_language{Language::English};
-
 Glyph unbound() {
-    return {GlyphShape::Unbound, local("Unbound", "Sin asignar")};
+    return {};
 }
 
 Glyph button(const char* label) {
@@ -39,13 +36,11 @@ Glyph faceGlyph(PadStyle style, int position) {
     case PadStyle::PS3:
     case PadStyle::PS4:
     case PadStyle::PS5: {
-        const char* psNames[] = {local("Cross", "Cruz"), local("Circle", "Círculo"),
-                                 local("Square", "Cuadrado"), local("Triangle", "Triángulo")};
+        constexpr const char* psNames[] = {"Cross", "Circle", "Square", "Triangle"};
         return {psShapes[position], psNames[position]};
     }
     case PadStyle::Generic: {
-        const char* positions[] = {local("Bottom", "Inferior"), local("Right face", "Frontal derecho"),
-                                   local("Left face", "Frontal izquierdo"), local("Top", "Superior")};
+        constexpr const char* positions[] = {"Bottom", "Right face", "Left face", "Top"};
         return button(positions[position]);
     }
     }
@@ -61,7 +56,7 @@ const char* trigger(PadStyle style, bool left) {
     case PadStyle::PS5: return left ? "L2" : "R2";
     case PadStyle::Switch: return left ? "ZL" : "ZR";
     case PadStyle::Generic:
-        return left ? local("Left trigger", "Gatillo izq.") : local("Right trigger", "Gatillo der.");
+        return left ? "Left trigger" : "Right trigger";
     }
     return "";
 }
@@ -75,7 +70,7 @@ const char* shoulder(PadStyle style, bool left) {
     case PadStyle::PS5: return left ? "L1" : "R1";
     case PadStyle::Switch: return left ? "L" : "R";
     case PadStyle::Generic:
-        return left ? local("Left bumper", "Superior izq.") : local("Right bumper", "Superior der.");
+        return left ? "Left bumper" : "Right bumper";
     }
     return "";
 }
@@ -88,7 +83,7 @@ const char* systemButton(PadStyle style, bool start) {
     case PadStyle::PS4: return start ? "Options" : "Share";
     case PadStyle::PS5: return start ? "Options" : "Create";
     case PadStyle::Switch: return start ? "+" : "-";
-    case PadStyle::Generic: return start ? local("Start", "Inicio") : local("Back", "Atrás");
+    case PadStyle::Generic: return start ? "Start" : "Back";
     }
     return "";
 }
@@ -146,8 +141,7 @@ void drawGlyph(ImDrawList& list, ImVec2 pos, const Glyph& glyph, ImVec2 size,
 
 struct PromptText {
     Action action;
-    const char* en;
-    const char* es;
+    const char* label;
 };
 
 struct PromptRect {
@@ -266,7 +260,7 @@ void drawCompactRow(ImDrawList& list, const PromptRect& rect, const Glyphs& boun
         float result = cap * 0.86f * static_cast<float>(prompts.size() - 1);
         for (const auto& prompt : prompts) {
             result += hudGlyphWidth(bound[index(prompt.action)], cap) + cap * 0.32f;
-            result += hud::measure(local(prompt.en, prompt.es), cap);
+            result += hud::measure(prompt.label, cap);
         }
         return result;
     };
@@ -280,7 +274,7 @@ void drawCompactRow(ImDrawList& list, const PromptRect& rect, const Glyphs& boun
         const Glyph& glyph = bound[index(prompt.action)];
         drawHudGlyph(list, {x, y}, glyph, capHeight);
         x += hudGlyphWidth(glyph, capHeight) + capHeight * 0.32f;
-        const char* label = local(prompt.en, prompt.es);
+        const char* label = prompt.label;
         hud::draw(list, {x, y}, label, capHeight, kHudWhite);
         x += hud::measure(label, capHeight) + capHeight * 0.86f;
     }
@@ -335,14 +329,11 @@ bool drawPowerBinding(ImDrawList& list, const PromptRect& rect, const Glyph& gly
 const char* errorText(SettingsError error) {
     switch (error) {
     case SettingsError::Read:
-        return local("Could not read saved controls. Defaults are active.",
-                     "No se pudieron leer los controles guardados. Se usan los predeterminados.");
+        return "Could not read saved controls. Defaults are active.";
     case SettingsError::Directory:
-        return local("The controls settings directory is unavailable.",
-                     "La carpeta de ajustes de controles no está disponible.");
+        return "The controls settings directory is unavailable.";
     case SettingsError::Save:
-        return local("Could not save controls. Your current bindings are still active.",
-                     "No se pudieron guardar los controles. Siguen activas tus asignaciones actuales.");
+        return "Could not save controls. Your current bindings are still active.";
     case SettingsError::None: return "";
     }
     return "";
@@ -352,14 +343,14 @@ void drawBinding(Action action, CaptureDevice device, const char* label) {
     if (ImGui::Button((std::string(label) + "###binding").c_str()))
         beginCapture(action, device);
     ImGui::SameLine();
-    if (ImGui::SmallButton(local("Edit###options", "Editar###options")))
+    if (ImGui::SmallButton("Edit###options"))
         ImGui::OpenPopup("binding-options");
     if (ImGui::BeginPopup("binding-options")) {
-        if (ImGui::Selectable(local("Restore default", "Restablecer predeterminado"))) {
+        if (ImGui::Selectable("Restore default")) {
             if (device == CaptureDevice::Keyboard) setDraftKey(action, actionSpecs[index(action)].key);
             else setDraftPad(action, {});
         }
-        if (ImGui::Selectable(local("Clear binding", "Quitar asignación"))) {
+        if (ImGui::Selectable("Clear binding")) {
             if (device == CaptureDevice::Keyboard) setDraftKey(action, SDL_SCANCODE_UNKNOWN);
             else setDraftPad(action, {PadKind::None, 0});
         }
@@ -369,15 +360,7 @@ void drawBinding(Action action, CaptureDevice device, const char* label) {
 
 } // namespace
 
-void setLanguage(Language language) {
-    g_language.store(language, std::memory_order_relaxed);
-}
-
 namespace detail {
-
-const char* local(const char* en, const char* es) {
-    return g_language.load(std::memory_order_relaxed) == Language::Spanish ? es : en;
-}
 
 Glyph gamepadGlyph(PadStyle style, PadBind bind) {
     if (bind.kind == PadKind::AxisNegative || bind.kind == PadKind::AxisPositive) {
@@ -385,10 +368,10 @@ Glyph gamepadGlyph(PadStyle style, PadBind bind) {
         switch (bind.code) {
         case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return button(trigger(style, true));
         case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return button(trigger(style, false));
-        case SDL_GAMEPAD_AXIS_LEFTX: return button(positive ? local("LS Right", "Stick izq. a la der.") : local("LS Left", "Stick izq. a la izq."));
-        case SDL_GAMEPAD_AXIS_LEFTY: return button(positive ? local("LS Down", "Stick izq. abajo") : local("LS Up", "Stick izq. arriba"));
-        case SDL_GAMEPAD_AXIS_RIGHTX: return button(positive ? local("RS Right", "Stick der. a la der.") : local("RS Left", "Stick der. a la izq."));
-        case SDL_GAMEPAD_AXIS_RIGHTY: return button(positive ? local("RS Down", "Stick der. abajo") : local("RS Up", "Stick der. arriba"));
+        case SDL_GAMEPAD_AXIS_LEFTX: return button(positive ? "LS Right" : "LS Left");
+        case SDL_GAMEPAD_AXIS_LEFTY: return button(positive ? "LS Down" : "LS Up");
+        case SDL_GAMEPAD_AXIS_RIGHTX: return button(positive ? "RS Right" : "RS Left");
+        case SDL_GAMEPAD_AXIS_RIGHTY: return button(positive ? "RS Down" : "RS Up");
         default: return unbound();
         }
     }
@@ -400,26 +383,26 @@ Glyph gamepadGlyph(PadStyle style, PadBind bind) {
     case SDL_GAMEPAD_BUTTON_START: return button(systemButton(style, true));
     case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: return button(shoulder(style, true));
     case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return button(shoulder(style, false));
-    case SDL_GAMEPAD_BUTTON_DPAD_UP: return button(local("D-pad Up", "Cruceta arriba"));
-    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return button(local("D-pad Down", "Cruceta abajo"));
-    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return button(local("D-pad Left", "Cruceta izq."));
-    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return button(local("D-pad Right", "Cruceta der."));
+    case SDL_GAMEPAD_BUTTON_DPAD_UP: return button("D-pad Up");
+    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: return button("D-pad Down");
+    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: return button("D-pad Left");
+    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: return button("D-pad Right");
     case SDL_GAMEPAD_BUTTON_LEFT_STICK:
         if (style == PadStyle::PS3 || style == PadStyle::PS4 || style == PadStyle::PS5) return button("L3");
-        return button(local("Left stick click", "Pulsar stick izq."));
+        return button("Left stick click");
     case SDL_GAMEPAD_BUTTON_RIGHT_STICK:
         if (style == PadStyle::PS3 || style == PadStyle::PS4 || style == PadStyle::PS5) return button("R3");
-        return button(local("Right stick click", "Pulsar stick der."));
-    case SDL_GAMEPAD_BUTTON_GUIDE: return button(local("Home", "Inicio"));
-    case SDL_GAMEPAD_BUTTON_TOUCHPAD: return button(local("Touchpad", "Panel táctil"));
+        return button("Right stick click");
+    case SDL_GAMEPAD_BUTTON_GUIDE: return button("Home");
+    case SDL_GAMEPAD_BUTTON_TOUCHPAD: return button("Touchpad");
     case SDL_GAMEPAD_BUTTON_MISC1:
         if (style == PadStyle::Xbox) return button("Share");
-        if (style == PadStyle::PS5) return button(local("Mute", "Silenciar"));
-        if (style == PadStyle::Switch) return button(local("Capture", "Captura"));
+        if (style == PadStyle::PS5) return button("Mute");
+        if (style == PadStyle::Switch) return button("Capture");
         break;
     default: break;
     }
-    return {GlyphShape::Button, local("Button ", "Botón ") + std::to_string(bind.code + 1)};
+    return {GlyphShape::Button, "Button " + std::to_string(bind.code + 1)};
 }
 
 } // namespace detail
@@ -472,7 +455,11 @@ void drawMenuPrompt(Action action, const char* label, int seat) {
 
 void drawGameplayPrompts(ImDrawList& list, const ImVec2& min, const ImVec2& max) {
     if (max.x <= min.x || max.y <= min.y) return;
-    const auto [context, bound, embedded, table] = gameplaySnapshot();
+    const auto snapshot = gameplaySnapshot();
+    const auto& context = snapshot.prompts;
+    const auto& bound = snapshot.bound;
+    const unsigned embedded = snapshot.embedded;
+    const bool table = snapshot.table;
     const auto scene = context.scene;
     using A = Action;
     using B = PromptBackground;
@@ -480,7 +467,7 @@ void drawGameplayPrompts(ImDrawList& list, const ImVec2& min, const ImVec2& max)
     if (embedded & EmbeddedStart) {
         const auto rect = guestRect(min, max, 320, 60, 164, 260, 188);
         if (scene == GameplayScene::PressStart)
-            drawCompactRow(list, rect, bound, {{A::Start, "Start", "Iniciar"}}, B::Title);
+            drawCompactRow(list, rect, bound, {{A::Start, "Start"}}, B::Title);
         else
             drawCompactRow(list, rect, bound, {}, B::Title);
     }
@@ -488,7 +475,7 @@ void drawGameplayPrompts(ImDrawList& list, const ImVec2& min, const ImVec2& max)
         const auto rect = guestRect(min, max, 320, 34, 203, 270, 218);
         if (scene == GameplayScene::Menu)
             drawCompactRow(list, rect, bound,
-                           {{A::Confirm, "Select", "Elegir"}, {A::Cancel, "Back", "Volver"}}, B::Menu);
+                           {{A::Confirm, "Select"}, {A::Cancel, "Back"}}, B::Menu);
         else
             drawCompactRow(list, rect, bound, {}, B::Menu);
     }
@@ -507,23 +494,23 @@ void drawGameplayPrompts(ImDrawList& list, const ImVec2& min, const ImVec2& max)
     const auto rail = guestRect(min, max, 512, 16, 220, 235, 238);
     if (scene == GameplayScene::Aim && context.cueBallInHand)
         drawCompactRow(list, rail, bound,
-                       {{A::Cancel, "Hold to place", "Mantén para colocar"}, {A::Confirm, "Set aim", "Fijar tiro"}},
+                       {{A::Cancel, "Hold to place"}, {A::Confirm, "Set aim"}},
                        B::Rail);
     else if (scene == GameplayScene::Aim)
-        drawCompactRow(list, rail, bound, {{A::Confirm, "Set aim", "Fijar tiro"}}, B::Rail);
+        drawCompactRow(list, rail, bound, {{A::Confirm, "Set aim"}}, B::Rail);
     else if (scene == GameplayScene::BallPlacement)
-        drawCompactRow(list, rail, bound, {{A::Cancel, "Release to aim", "Suelta para apuntar"}}, B::Rail);
+        drawCompactRow(list, rail, bound, {{A::Cancel, "Release to aim"}}, B::Rail);
     else if (scene == GameplayScene::ShotPower && showPowerBindingOnRail)
         drawCompactRow(list, rail, bound,
-                       {{A::CueContact, "Power change", "Cambiar potencia"},
-                        {A::Confirm, "Confirm power", "Confirmar potencia"}}, B::Rail);
+                       {{A::CueContact, "Power change"},
+                        {A::Confirm, "Confirm power"}}, B::Rail);
     else if (scene == GameplayScene::ShotPower)
-        drawCompactRow(list, rail, bound, {{A::Confirm, "Confirm power", "Confirmar potencia"}}, B::Rail);
+        drawCompactRow(list, rail, bound, {{A::Confirm, "Confirm power"}}, B::Rail);
     else if (scene == GameplayScene::FreeCamera)
-        drawCompactRow(list, rail, bound, {{A::FreeCamera, "Exit camera", "Salir de cámara"}}, B::Rail);
+        drawCompactRow(list, rail, bound, {{A::FreeCamera, "Exit camera"}}, B::Rail);
     else if (scene == GameplayScene::Menu)
         drawCompactRow(list, rail, bound,
-                       {{A::Confirm, "Select", "Elegir"}, {A::Cancel, "Back", "Volver"}}, B::Rail);
+                       {{A::Confirm, "Select"}, {A::Cancel, "Back"}}, B::Rail);
 }
 
 void drawControlsEditor() {
@@ -532,28 +519,50 @@ void drawControlsEditor() {
     ImGui::PushID("bb-controls");
     if (view.error != SettingsError::None) ImGui::TextWrapped("%s", errorText(view.error));
     if (view.capture == CaptureStage::Keyboard)
-        ImGui::TextWrapped("%s", local("Press a key to bind it. Esc cancels.",
-                                      "Pulsa una tecla para asignarla. Esc cancela."));
-    if (view.capture == CaptureStage::Gamepad)
-        ImGui::TextWrapped("%s", local("Press a button or move a stick or trigger. Esc cancels.",
-                                      "Pulsa un botón o mueve una palanca o gatillo. Esc cancela."));
+        ImGui::TextWrapped("Press a key to bind it. Esc cancels.");
+    if (view.capturingOrbitCenter && view.capture == CaptureStage::Gamepad)
+        ImGui::TextWrapped("Press a button to center the camera. Esc cancels.");
+    else if (view.capture == CaptureStage::Gamepad)
+        ImGui::TextWrapped("Press a button or move a stick or trigger. Esc cancels.");
     if (view.capture == CaptureStage::Release)
-        ImGui::TextWrapped("%s", local("Release the control to continue.", "Suelta el control para continuar."));
+        ImGui::TextWrapped("Release the control to continue.");
     if ((view.capture == CaptureStage::Keyboard || view.capture == CaptureStage::Gamepad) &&
-        ImGui::Button(local("Cancel capture", "Cancelar asignación")))
+        ImGui::Button("Cancel capture"))
         cancelCapture();
 
     ImGui::BeginDisabled(busy);
-    const char* families[] = {local("Automatic", "Automática"), "Xbox", "PlayStation", "Nintendo Switch"};
+    const char* families[] = {"Automatic", "Xbox", "PlayStation", "Nintendo Switch"};
     int family = static_cast<int>(view.draft.family);
-    if (ImGui::Combo(local("Controller family###family", "Familia del mando###family"), &family, families, 4))
+    if (ImGui::Combo("Controller family###family", &family, families, 4))
         setDraftFamily(static_cast<Family>(family));
 
     if (ImGui::BeginTable("bindings", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV)) {
-        ImGui::TableSetupColumn(local("Action", "Acción"));
-        ImGui::TableSetupColumn(local("Keyboard", "Teclado"));
-        ImGui::TableSetupColumn(local("Controller", "Mando"));
+        ImGui::TableSetupColumn("Action");
+        ImGui::TableSetupColumn("Keyboard");
+        ImGui::TableSetupColumn("Controller");
         ImGui::TableHeadersRow();
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::TextUnformatted("Look around the table");
+        ImGui::TableSetColumnIndex(2);
+        ImGui::TextUnformatted("Right stick");
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        ImGui::TextUnformatted("Center camera");
+        ImGui::TableSetColumnIndex(2);
+        const auto center = gamepadGlyph(view.style, orbitCenterBinding(view.draft));
+        if (ImGui::Button((center.label + "###center").c_str())) beginOrbitCenterCapture();
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Edit###orbit")) ImGui::OpenPopup("orbit-options");
+        if (ImGui::BeginPopup("orbit-options")) {
+            if (ImGui::Selectable("Restore default"))
+                setDraftOrbitCenter({});
+            if (ImGui::Selectable("Clear binding"))
+                setDraftOrbitCenter({PadKind::None, 0});
+            ImGui::EndPopup();
+        }
+        if (orbitCenterConflicts(view.draft))
+            ImGui::TextWrapped("Already used in game. Pick another button to center.");
         for (std::size_t i = 0; i < kActionCount; ++i) {
             const auto action = static_cast<Action>(i);
             const auto key = keyboardGlyph(view.draft.keys[i]);
@@ -588,11 +597,11 @@ void drawControlsFooter() {
     const EditorView view = editorView();
     ImGui::BeginDisabled(view.capture != CaptureStage::Idle);
     ImGui::BeginDisabled(!view.dirty && view.error == SettingsError::None);
-    if (ImGui::Button(local("Apply", "Aplicar"))) applyControlsEdits();
+    if (ImGui::Button("Apply")) applyControlsEdits();
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::BeginDisabled(!view.dirty);
-    if (ImGui::Button(local("Discard changes", "Descartar cambios"))) discardControlsEdits();
+    if (ImGui::Button("Discard changes")) discardControlsEdits();
     ImGui::EndDisabled();
     ImGui::EndDisabled();
 }

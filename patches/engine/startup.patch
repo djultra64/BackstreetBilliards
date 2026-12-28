@@ -1,0 +1,53 @@
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -11908,5 +11908,20 @@
+      * SYSTEM.CNF + game EXE load compress to host speed. This replaces the
+      * old fast_boot snapshot restore; all guest timing is authentic. */
+-    if (psx_bios_hle_boot_turbo_active())
++    // Run the original startup at host speed. The virtual CD clock and
++    // in-game load settings are unchanged. Hand control back on the first
++    // interactive tick, without a backlog of audio or expired deadlines.
++    extern bool bb_first_load_active();
++    const bool bb_starting = bb_first_load_active() &&
++        !psx_netplay_active() && !psx_selfcheck_resim_active();
++    static bool bb_was_starting = false;
++    if (bb_was_starting && !bb_starting) {
++        s_frame_pacer = FramePacer{ 0 };
++        s_turbo_present_skip = 0;
++#if defined(RECOMP_LAUNCHER)
++        launcher_boot_timing_mark("host:first_load_complete");
++#endif
++    }
++    bb_was_starting = bb_starting;
++    if (psx_bios_hle_boot_turbo_active() || bb_starting)
+         turbo_loads_active = 1;
+     probe_turbo = turbo_loads_active;
+@@ -11994,5 +12009,5 @@
+         // Boot runs unpaced even with audio sync off. Drain the guest SPU
+         // normally, but never build a playback backlog from accelerated BIOS time.
+-        const int accelerated_audio_sink = psx_bios_hle_boot_turbo_active() ||
++        const int accelerated_audio_sink = bb_starting || psx_bios_hle_boot_turbo_active() ||
+             (psx_audio_sync_enabled() && manual_turbo_requested &&
+              manual_fast_forward_multiplier() != 1.0) ||
+@@ -12185,5 +12200,5 @@
+     if (!psx_netplay_active() && !psx_selfcheck_resim_active()) {
+         uint64_t perf_start = runtime_perf_section_begin();
+-        if (!manual_turbo_active && !turbo_load_paced && present_should_wall_pace()) {
++        if (!bb_starting && !manual_turbo_active && !turbo_load_paced && present_should_wall_pace()) {
+             /* Publish and wake before sleeping to the deadline: the frame's
+              * last records (fewer than the ring's wake batch) would otherwise
+--- a/runtime/src/disc_identity.cpp
++++ b/runtime/src/disc_identity.cpp
+@@ -259,5 +259,11 @@
+         v.volume_id = vol;
+ 
+-        const uint32_t scan_sectors =
++        // fill_toc_from_mount already looked up the actual SYSTEM.CNF.
++        // An exact match needs no additional 16 MiB string search. Keep
++        // the full fallback for every other image and for explicit audits.
++        const bool known_boot = !compute_crc && !netplay_expect &&
++            v.detected_serial == "SLUS-00659" &&
++            (expected_serial.empty() || v.detected_serial == uppercase_ascii(expected_serial));
++        const uint32_t scan_sectors = known_boot ? 0 :
+             std::min<uint32_t>(disc.GetSectorCount(), 8192);
+         std::vector<uint8_t> scan((size_t)scan_sectors * 2048);

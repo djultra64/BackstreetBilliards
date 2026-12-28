@@ -13,7 +13,7 @@ game_id = "SLUS-00659"
 [[feature]]
 id = "widescreen"
 name = "Widescreen"
-description = "Widens the table view without stretching it. Menus, movies and on-screen panels keep their original shape. The game plays the same in both views."
+description = "Widens the view of the table and adapts the interface to your screen. Movies keep their original proportions."
 group = "Visual"
 default_enabled = true
 hidden = true

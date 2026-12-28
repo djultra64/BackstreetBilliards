@@ -9,26 +9,44 @@ Extrae el paquete completo en una carpeta con permiso de escritura. En Linux abr
 CHD en la subcarpeta `disc` y usa el OpenBIOS incluido. Conserva la carpeta
 `saves` si actualizas una instalación existente.
 
-Abre los ajustes con **F10** o **Ctrl+L**. Con mando, mantén View o Back en Xbox,
-Share o Create en PlayStation, o − en Switch, y pulsa el stick izquierdo.
-Para usar los ajustes, el explorador y los avisos del port en español, elige
-**Menu language → Español → Apply**. Los textos originales del disco siguen en inglés.
+El juego y los menús del port están en inglés. Abre los ajustes con **F10** o
+**Ctrl+L**. Con mando, mantén View o Back en Xbox, Share o Create en PlayStation,
+o − en Switch, y pulsa el stick izquierdo. Guarda los cambios con **Apply**.
+
+Para actualizar desde 0.1.0, cierra ambas versiones y guarda una copia de las dos
+carpetas de partidas. Conserva las tarjetas de memoria `saves/card1.mcd` y
+`saves/card2.mcd`. Los estados instantáneos de 0.1.0 usan otra configuración del
+recompilador. Para continuar la partida, usa **Memory Card** dentro del juego.
+
+Por defecto se acelera el arranque hasta que el título acepta **Start**. Para
+ver la introducción a velocidad original, define la variable de entorno
+`BB_FULL_INTRO=1` antes de abrir el juego. Las partidas recuperadas y los
+turnos conservan su velocidad normal.
 
 ## Imagen y movimiento
 
-- La mesa amplía el campo de visión en **16:9** o **21:9**. Al elegir ultrawide
-  en una pantalla más estrecha aparecen franjas arriba y abajo. Los vídeos
-  y los menús dibujados del disco mantienen sus proporciones.
-- El juego arranca con PGXP, corrección de perspectiva, resolución interna
-  4×, filtro bilineal, mipmaps, anisotrópico 16× y FXAA HQ. Puedes elegir
-  desde 2× hasta 12× y probar bilineal estable o xBR. El aumento de resolución
-  mejora los bordes de la geometría. El detalle de las texturas sigue limitado
-  por las imágenes del disco.
-- La opción predeterminada sigue la frecuencia del monitor. **120 Hz** y
-  **Sin límite** vuelven a dibujar la mesa entre dos estados consecutivos del
-  juego. El reloj de la simulación continúa a la cadencia NTSC original.
-  Los cortes, los menús y los vídeos conservan su cadencia. El rendimiento
-  depende de la GPU y de la resolución interna.
+- Desde 0.2.0, un motor 3D propio de OpenGL dibuja la partida. Obtiene los modelos
+  antes de la proyección de PS1 y utiliza las texturas del disco. Dibuja las bolas,
+  la mesa, el taco, las sombras y el entorno en perspectiva. La precisión de la
+  geometría es independiente de PGXP.
+- **Display → View** permite ampliar el campo horizontal en **16:9** o **21:9**.
+  En pantallas más estrechas, la vista ultrapanorámica deja márgenes arriba y abajo.
+  Los vídeos mantienen sus proporciones.
+- La resolución interna **Automatic** parte de 4× y sigue el alto de la imagen hasta
+  un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye filtrado
+  **Enhanced** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12× y cuatro
+  filtros. La resolución aumenta el detalle
+  de los contornos. El detalle de las texturas depende del material del disco.
+- **Match display** sigue el monitor. **120 Hz** y **Unlimited** dibujan muestras
+  adicionales de la trayectoria calculada por el juego y de los giros de cámara.
+  La GPU determina la tasa efectiva. La lógica, el turno y la potencia conservan
+  el reloj original. El motor conserva la posición del juego en los tramos de
+  trayectoria que no puede verificar. Las repeticiones y los vídeos conservan
+  su cadencia.
+- El medidor usa la última muestra de potencia presentada que corresponda al
+  jugador y al modo de tiro. Si la muestra caduca o no coincide, se usa la lectura
+  original. En **Banking** se marca por separado la potencia confirmada de cada
+  jugador humano.
 
 ## Controles
 
@@ -44,19 +62,41 @@ Para usar los ajustes, el explorador y los avisos del port en español, elige
 | Números de las bolas | 1 | LT | L2 | ZL |
 | Cámara libre | 3 | RT | R2 | ZR |
 
-Apunta con las flechas, la cruceta o el stick izquierdo. **Controles** permite
-reasignar cada acción y elegir la familia del mando si falla la detección.
-Las indicaciones siguen el último dispositivo activo. Junto a **POWER CHANGE**
-solo cambia el icono. Si una tecla es demasiado larga, su nombre aparece debajo
-de la mesa. Los avisos usan letras extraídas del marcador durante la compilación
-y caracteres adaptados al mismo estilo.
+Apunta con las flechas, la cruceta o el stick izquierdo. Mueve el **stick derecho**
+para mirar alrededor de la blanca sin desviar el taco. Púlsalo para centrar la
+vista. Puedes hacerlo cuando apuntas desde detrás de la blanca y al elegir la
+potencia. La cámara del juego retoma el control al iniciar el tiro.
+
+Las indicaciones cambian con el último dispositivo activo. En **Controls** puedes
+reasignar las acciones, incluido **Center camera**, y seleccionar manualmente la
+familia del mando. Los menús, los avisos y la barra de potencia usan tipografía
+escalable. El juego conserva las fotografías y el logotipo del disco.
 
 ## Música local
 
 Durante la partida abre **Pause → Music**. Esta entrada ocupa el lugar de
-**CD Change**. Añade archivos o una carpeta y elige una pista en la lista de
-reproducción. Al volver a la mesa se siguen oyendo la lista y los efectos
-del juego. Detén la lista para recuperar la música original.
+**CD Change**. Recorre la lista con la cruceta o el stick izquierdo. Mantén arriba
+o abajo para avanzar más rápido. A izquierda y derecha ajustas el volumen.
+
+| Acción en Music Select | Teclado | Xbox | PlayStation | Switch |
+| --- | --- | --- | --- | --- |
+| Abrir carpeta o reproducir ahora | Z | A | Cruz | B |
+| Regresar | X | Y | Triángulo | X |
+| Añadir archivo o carpeta | V | X | Cuadrado | Y |
+| Opciones | C | B | Círculo | A |
+| Alternar Files y Playlist | Q / E | LB / RB | L1 / R1 | L / R |
+| Pista anterior o siguiente | 1 / 3 | LT / RT | L2 / R2 | ZL / ZR |
+| Reproducir o pausar | Intro | Menu | Options | + |
+| Volver directamente a Pause | Tab | View | Share / Create | − |
+
+**Play now** añade el archivo y lo reproduce. **Add to playlist** lo pone en la
+cola sin interrumpir la pista actual. **Add folder** pide confirmación antes de
+incluir subcarpetas. **Options → Locations** da acceso a otras unidades y
+carpetas. Un archivo marcado ya está en la lista.
+
+Al regresar a la mesa se siguen oyendo la lista y los efectos del juego. En
+**Playlist**, el botón de añadir pasa a ser **Stop** y restaura la música
+del juego. Vaciar la lista conserva los archivos originales.
 
 Se admiten MP3, WAV, FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA y AIFF. Los cuatro
 primeros tienen decodificador integrado. El resto usan la copia de FFmpeg en
@@ -67,7 +107,7 @@ primeros tienen decodificador integrado. El resto usan la copia de FFmpeg en
 El proyecto usa [PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp)
 y [recomp-ui](https://github.com/RetroPortingToolKit/recomp-ui). El script fija
 las revisiones, aplica los parches, recompila el ejecutable de arranque y
-`CAROM2.EXE` y genera la tipografía desde el disco. La compilación inicial
+`CAROM2.EXE` y enlaza el motor gráfico del port. La compilación inicial
 necesita conexión a Internet para descargar dependencias.
 
 Coloca los tres archivos de tu copia en `game/Backstreet Billiards/`.
@@ -116,4 +156,4 @@ externos se incluyen en `licenses/` dentro de cada paquete.
 
 Consulta la [elección del toolkit](docs/seleccion-toolkit-ps1.md), la
 [validación de la versión](docs/validacion.md) y las notas sobre
-[la fuente de la mesa](src/scenes/HUD_FONT.md).
+[la presentación a alta frecuencia](patches/cadence/README.md).

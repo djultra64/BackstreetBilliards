@@ -1,0 +1,99 @@
+--- a/runtime/src/gpu_gl_renderer.c
++++ b/runtime/src/gpu_gl_renderer.c
+@@ -569,4 +569,6 @@
+ static uint64_t s_present_deadline_record, s_present_deadline_replay, s_native_shown_ns;
+ static _Atomic uint32_t s_native_hold_us;
++#include "native/display.h"
++static int bb_scene_composed; /* composing GL context only */
+ void gl_renderer_set_present_deadline(uint64_t deadline_ns) {
+     s_present_deadline_record = deadline_ns;
+@@ -7106,4 +7108,6 @@
+ void gl_renderer_shutdown(void) {
+     gl_renderer_render_thread_stop();   /* drains; the context comes back to this thread */
++    if (s_ctx) bb_native_shutdown_gl();
++    bb_scene_composed = 0;
+     presentation_gpu_shutdown();
+     fmv_hd_release();
+@@ -9729,4 +9733,5 @@
+ static _Atomic uint32_t s_plat_n;            /* samples started (render thread) */
+ static uint64_t s_pts_deadline[PT_MAX_SLOTS];
++static uint64_t bb_slot_power[PT_MAX_SLOTS];
+ static uint32_t s_pts_sample[PT_MAX_SLOTS];  /* sample index + 1, 0 = none */
+ static uint64_t s_present_record_replay, s_present_start_replay;
+@@ -10127,4 +10132,5 @@
+     void *done = p_glFenceSync(PT_SYNC_GPU_COMMANDS_COMPLETE, 0);
+     gl_window_swap();
++    bb_native_power_visible(bb_slot_power[slot]);
+     vblank_note_present(plat_sample != 0);
+     return done;
+@@ -10206,9 +10212,12 @@
+  * optional image the present thread shows at that time, see pt_submit_at). */
+ static void gl_present_swap_at(uint64_t at_ns, uint64_t expire_ns) {
+-    if (!s_pt_on) { gl_window_swap(); return; }
++    const uint64_t power = bb_scene_composed ? bb_native_power_stamp() : 0;
++    if (!s_pt_on) { gl_window_swap(); bb_native_power_visible(power); return; }
+     (void)pt_target_fbo();   /* a frame that never bound 0 still has its slot */
+     void *ready = p_glFenceSync(PT_SYNC_GPU_COMMANDS_COMPLETE, 0);
+     glFlush();
+     void *done = NULL;
++    const int bb_slot = pt_current();
++    if (bb_slot >= 0) bb_slot_power[bb_slot] = power;
+     (void)pt_submit_at(ready, &done, NULL, at_ns, expire_ns);
+     if (done) { p_glWaitSync(done, 0, PT_TIMEOUT_IGNORED); p_glDeleteSync(done); }
+@@ -10254,5 +10263,8 @@
+     if (s_pt_on && s_present_deadline_replay) {
+         const uint64_t now = rt_now_ns();
+-        at = native_present_at(s_present_deadline_replay, now);
++        /* A timed stroke uses the newest guest sample immediately. Never hold
++         * the game behind the moving percentile of the guest GPU's latency. */
++        if (bb_scene_composed) atomic_store(&s_native_hold_us, 0);
++        else at = native_present_at(s_present_deadline_replay, now);
+         s_native_shown_ns = at ? at : now;
+         const uint32_t i = atomic_load(&s_plat_n);
+@@ -10300,4 +10312,11 @@
+ static void gl_swap_with_osd(void) {
+     PSTAGE(3);
++    bb_scene_composed = 0;
++    if (s_ctx && bb_native_pending()) {
++        int w = 0, h = 0;
++        SDL_GL_GetDrawableSize(s_win, &w, &h);
++        p_glBindFramebuffer(PSXGL_DRAW_FRAMEBUFFER, 0);
++        bb_scene_composed = bb_native_draw(w, h, 0.0);
++    }
+     openxr_present_native(); /* Copy guest content before host-only overlays. */
+     s_native_surface_pending=0; /* Hold-last/resim cannot reuse a native source. */
+--- a/runtime/src/presentation_gpu.inc
++++ b/runtime/src/presentation_gpu.inc
+@@ -353,4 +353,32 @@
+      * time regardless of queued records: a quad and a present-thread hand-off. */
+ 
++    /* The title has its own depth buffer, materials and camera. A slot is
++     * a time since the current tick, never a blend of two display images. */
++    if (bb_scene_composed) {
++        int ww = 0, wh = 0;
++        SDL_GL_GetDrawableSize(s_win, &ww, &wh);
++        if (ww <= 0 || wh <= 0 || ww != s_display_sample.drawable_w ||
++            wh != s_display_sample.drawable_h || !bb_native_has_motion()) {
++            presentation_display_cancel();
++            return 0;
++        }
++        if (!pt_optional_room()) return now + 250000;
++        const double t = (double)(slot.target_ns - timing.midpoint_ns) /
++                         (double)(timing.native_ns - timing.midpoint_ns);
++        p_glBindFramebuffer(PSXGL_DRAW_FRAMEBUFFER, 0);
++        if (!bb_native_draw(ww, wh, t)) {
++            presentation_display_cancel();
++            return 0;
++        }
++        psx_host_hud_draw(ww, wh);
++        psx_host_overlay_draw(ww, wh);
++        now = rt_now_ns();
++        if (now >= slot.expires_ns || psx_host_ui_capture_active() ||
++            timing.epoch != atomic_load(&s_display_rate_epoch))
++            return presentation_display_skip(now, 0);
++        gl_present_swap_at(slot.target_ns, slot.expires_ns);
++        atomic_fetch_add(&s_display_rate_submitted, 1);
++        return presentation_display_skip(rt_now_ns(), 0);
++    }
+     if (!s_display_sample.version) {
+         const uint64_t estimate = s_display_prepare_ns;

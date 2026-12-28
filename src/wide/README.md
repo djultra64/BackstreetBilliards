@@ -1,8 +1,10 @@
 # Native widescreen
 
-Shows more of the pool hall at each side of the table view. The projection
-distance, camera, physics, AI and draw order stay stock. Menus, map, shop, demos
-and movies stay 4:3, and in-game panels stay in the centred 4:3 area.
+This module selects the aspect ratio for the native table and frontend. It also
+keeps the original guest draw and clipping state available for scenes that still
+use the console renderer. Starting with 0.2.0 the port projects its own table and
+room meshes and lays out the HUD and main menus in the full wide viewport.
+The guest renderer details and capture notes below describe the fallback path.
 
 The player has two choices: Wide (16:9, the default) and Ultrawide (21:9). There
 is no 4:3 option.
@@ -28,12 +30,13 @@ a wrong word in an overlay without an error.
 
 ## Wiring
 
-- `title.toml` needs `src/wide/mods` in `catalog_roots`, `bb_wide.c` in
-  `hook_sources`, and `pgxp = true`.
+- `title.toml` lists `src/wide/mods` in `catalog_roots` and `bb_wide.c` in
+  `hook_sources`. The native renderer projects its own coordinates. The build
+  sets `pgxp = false`.
 - `mod_function_entry_funcs` in `game.toml` needs `0x80081CE4` (fades) and
   `0x80083514` (cursor). The high-refresh plugin also uses the second.
-- `game.toml` keeps `[video] aspect_ratio = "4:3"`. That is the SDK's base picture,
-  not a view: the runtime resets any other value to 4:3, and the plugin widens it.
+- The SDK keeps the default console raster for fallback scenes. The plugin
+  selects a 16:9 or 21:9 viewport. The native scene and menus use that viewport.
 - The plugin reads the window through `bb_psx_input_window()`, which
   `patches/input/psxrecomp-controller.patch` exports. It needs no other patch.
 - Use the OpenGL renderer. Its projection recovery and camera-plane clipping are

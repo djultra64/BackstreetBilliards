@@ -1,5 +1,6 @@
 // Backstreet Billiards PC port by djultra64
 #include "bridge.hpp"
+#include "native/display.h"
 #include "music_bus.h"
 #include "audio/local_music.h"
 #include "input/input.hpp"
@@ -7,12 +8,19 @@
 #include "scenes/music_menu.hpp"
 
 #include <atomic>
+#include <cstdlib>
 #include <utility>
 
 namespace {
 billiards::scenes::SceneDetector detector;
 std::atomic<std::shared_ptr<backstreet::audio::LocalMusic>> player;
 std::atomic<bool> browserRequested{false};
+
+// One cold boot only. The game normally accepts Start at VBlank 1970.
+// Stop early for unexpected modes or a restored state. The bound prevents
+// a missing disc, changed revision or stalled load from running unpaced.
+constexpr unsigned bootLimit = 2100;
+std::atomic<bool> firstLoad{true};
 }
 
 int bb_local_music_audible = 0;
@@ -25,16 +33,36 @@ void requestMusicBrowser() { browserRequested.store(true); }
 bool takeMusicRequest() { return browserRequested.exchange(false); }
 } // namespace billiards::port
 
-void bb_scene_reset() {
+bool bb_first_load_active() {
+    static const bool keepIntro = [] {
+        const char* value = std::getenv("BB_FULL_INTRO");
+        return value && value[0]=='1' && value[1]==0;
+    }();
+    return !keepIntro && firstLoad.load(std::memory_order_relaxed);
+}
+
+void billiards::port::clearScenePrompts() {
     detector.reset();
     billiards::scenes::resetMusicMenu();
     browserRequested.store(false);
     billiards::input::publishGameplayPrompts({});
 }
 
+void bb_scene_reset() {
+    // Loading a state must never fast-forward the saved match.
+    firstLoad.store(false, std::memory_order_relaxed);
+    billiards::port::clearScenePrompts();
+}
+
 extern "C" void bb_port_vblank() {
+    bb_native_vblank();
     if (billiards::scenes::updateMusicMenu()) billiards::port::requestMusicBrowser();
     auto state = detector.update();
+    if (bb_first_load_active()) {
+        static unsigned bootFrames = 0;
+        if (++bootFrames >= bootLimit || billiards::scenes::pastFirstLoad())
+            firstLoad.store(false, std::memory_order_relaxed);
+    }
     state.prompts.cueBallInHand = state.cueBallInHand;
     billiards::input::publishGameplayPrompts(state.prompts);
     const auto music = player.load();

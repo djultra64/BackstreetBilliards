@@ -1,7 +1,6 @@
 #pragma once
 
 #include "music_ffmpeg.h"
-#include "music_text.h"
 
 #include <atomic>
 #include <condition_variable>
@@ -16,6 +15,7 @@
 namespace backstreet::audio::detail {
 
 std::string pathText(const std::filesystem::path& path);
+std::string displayPath(const std::filesystem::path& path);
 
 class MusicBrowser {
 public:
@@ -25,7 +25,6 @@ public:
         std::filesystem::path path;
         bool folder;
         std::string label;
-        MusicText location;
     };
 
     struct Result {
@@ -33,7 +32,8 @@ public:
         std::filesystem::path directory;
         std::vector<Entry> entries;
         std::vector<std::filesystem::path> tracks;
-        MusicNotice message;
+        std::string message;
+        unsigned formats;
     };
 
     MusicBrowser();

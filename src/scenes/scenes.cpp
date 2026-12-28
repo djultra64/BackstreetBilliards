@@ -42,6 +42,7 @@ constexpr std::uint32_t kBallsMoving = 0x1F800000;
 constexpr std::uint32_t kTurnEvent = 0x800E153C;
 constexpr std::uint32_t kNotice = 0x800E1CC8, kNotice2 = 0x800E1CCC;
 constexpr std::uint32_t kScriptedShot = 0x800E1538;
+constexpr std::uint32_t kBankCamera = 0x800E1C18;
 constexpr std::uint32_t kCameraMove = 0x800E1CF8;
 
 constexpr std::uint32_t kPlayer = 0x800E1544;
@@ -110,6 +111,16 @@ SceneState readPause(std::uint32_t page) {
 SceneState readMatch() {
     if (!allZero(kReplay, kIris)) return {};
     if (const auto page = word(kPause)) return readPause(page);
+    // The two lag shots are independent. Their meter is already accepting
+    // input while the BANKING notice is fading (0x800721F8).
+    if (word(kPhase) == 0 && allZero(kCameraMove, kBankCamera)) {
+        for (unsigned i=0; i<2; ++i) {
+            if (!allZero(kPowerStep+i*4, kPlayerIsCpu+i*4)) continue;
+            const int seat = seatForPad(word(kPlayerPad+i*4));
+            if (seat>=0) return show(GameplayScene::ShotPower,seat);
+        }
+        return {};
+    }
     if (!allZero(kBallsMoving, kTurnEvent, kNotice, kNotice2, kScriptedShot, kCameraMove))
         return {};
 
@@ -142,6 +153,15 @@ bool sameScene(const SceneState& a, const SceneState& b) {
 
 } // namespace
 
+bool pastFirstLoad() {
+    // Only CAROM2.EXE owns these mode variables. The tail of SLUS_006.59
+    // overlaps its code while the game is loading.
+    if (word(kModeCode)!=0x3C02800Bu || word(kModeTables)!=0x800271E0u) return false;
+    const auto mode = word(kMode);
+    return mode>1 || (mode==1 && word(kModeFrames) && word(kTitleStep)==1 &&
+                      !word(kTitleLeaving) && fadeSettled());
+}
+
 SceneState readScene() {
     if (hashWords(kModeCode, kModeCodeEnd) != kModeCodeHash ||
         hashWords(kModeTables, kModeTablesEnd) != kModeTablesHash || word(kModeFrames) == 0)
@@ -150,6 +170,9 @@ SceneState readScene() {
     case 1: return readTitle();
     case 2: return readMenu();
     case 5: return readMatch();
+    // Trick Shot shares the player loop after leaving the setup screen.
+    // Its guided examples are filtered by readMatch's scripted-shot check.
+    case 10: return word(0x800E1C04) != 0 ? readMatch() : SceneState{};
     default: return {};
     }
 }
