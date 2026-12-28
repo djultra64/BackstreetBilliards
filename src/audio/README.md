@@ -53,6 +53,34 @@ Pass an absolute path to a trusted, locally installed or bundled FFmpeg executab
 
 For an audio-only FFmpeg build, include the `fd` input and `pipe` output protocols, the desired `mov`, `aac`, `ogg`, `asf`, and `aiff` demuxers and matching decoders, and the `f32le` muxer with `pcm_f32le` encoding for the current Linux and Windows targets. The game passes a checked, open regular file to FFmpeg as seekable standard input through `fd:`. The path never becomes a command argument. MOV external references are disabled, and Windows UNC paths and mapped network drives are excluded from the fallback. The only output is PCM over a private stdout pipe. If distributing FFmpeg, include the notices and fulfill the terms of the specific build being distributed.
 
+## Music Assistant speaker (Sendspin)
+
+`SendspinPlayer` is the facade `src/port` uses. It exposes a value snapshot and
+a few requests and keeps the library headers out of the port. One worker thread
+owns a [sendspin-cpp](https://github.com/Sendspin/sendspin-cpp) client with the
+player, controller, metadata and artwork roles. While the feature is off the
+thread sleeps and nothing touches the network.
+
+The connection is client-initiated. `sendspin_discovery.cpp` sends a one-shot
+mDNS query for `_sendspin-server._tcp.local.` on every IPv4 interface and the
+client dials the answer, so the game listens on no port. Pairing uses the
+dynamic six-digit code. `sendspin_store.cpp` keeps `music-assistant.ini` and
+`music-assistant.keys` (mode 0600 on Linux) in the port's preference folder.
+
+`sendspin_output.cpp` owns a separate SDL3 stream. It reports when each block
+will be heard, which is what keeps grouped speakers together, and feeds the VU
+meters. FLAC and PCM are offered. Opus is left out. When a local track starts,
+the client sends `client/leave`; when a stream starts, the local playlist is
+paused.
+
+Configure fetches the pinned sources listed in `sendspin.cmake`. For an offline
+configure set `-DBACKSTREET_SENDSPIN_SOURCE_DIR=/path` to a directory holding
+`sendspin-cpp`, `ArduinoJson`, `micro-flac` (with its submodule),
+`IXWebSocket` and `noise-c` at those revisions.
+
+For development only, `BB_SENDSPIN_URL=ws://host:port/sendspin` replaces the
+search, so a throwaway server can be tested without touching a real one.
+
 ## HTPC smoke check
 
 With the BGM hook wired, use the gamepad to add a folder containing short files you own in MP3, WAV, FLAC, and Ogg Vorbis. Start playback, close the menu, and take a shot. The local track should continue, the game BGM should be suppressed, and the ball sounds should remain audible. Reopen the menu and verify that Pause, zero music volume, Stop, and the final track ending each restore game BGM. Resume or restart between steps and verify the queue advances through the four formats.

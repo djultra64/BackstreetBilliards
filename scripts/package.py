@@ -37,7 +37,7 @@ def notices(stage, build):
     for group in ("fonts", "assets", "static", "windows"):
         if group != "windows" or build.name == "windows":
             shutil.copytree(ENGINE / "tools/release/licenses" / group, folder / group)
-    copy(ROOT / "src/audio/THIRD_PARTY_NOTICES.txt", folder / "Miniaudio-stb-NOTICES.txt")
+    copy(ROOT / "src/audio/THIRD_PARTY_NOTICES.txt", folder / "Audio-NOTICES.txt")
     sdl = build / "_deps/sdl3-src"
     if (sdl / "LICENSE.txt").is_file():
         copy(sdl / "LICENSE.txt", folder / "SDL3-LICENSE.txt")

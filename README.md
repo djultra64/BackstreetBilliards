@@ -84,7 +84,7 @@ o abajo para avanzar más rápido. A izquierda y derecha ajustas el volumen.
 | Regresar | X | Y | Triángulo | X |
 | Añadir archivo o carpeta | V | X | Cuadrado | Y |
 | Opciones | C | B | Círculo | A |
-| Alternar Files y Playlist | Q / E | LB / RB | L1 / R1 | L / R |
+| Cambiar de pestaña | Q / E | LB / RB | L1 / R1 | L / R |
 | Pista anterior o siguiente | 1 / 3 | LT / RT | L2 / R2 | ZL / ZR |
 | Reproducir o pausar | Intro | Menu | Options | + |
 | Volver directamente a Pause | Tab | View | Share / Create | − |
@@ -101,6 +101,33 @@ del juego. Vaciar la lista conserva los archivos originales.
 Se admiten MP3, WAV, FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA y AIFF. Los cuatro
 primeros tienen decodificador integrado. El resto usan la copia de FFmpeg en
 `tools`. La lista y su volumen duran la sesión.
+
+## Music Assistant
+
+La tercera pestaña de Music Select convierte el juego en un altavoz de
+[Music Assistant](https://www.music-assistant.io/) con el protocolo Sendspin.
+Le envías música desde el teléfono, la música del juego se apaga y la pantalla
+muestra carátula, título, artista, avance y las agujas VU. El juego y el
+servidor deben estar en la misma red. Es el juego el que se conecta al
+servidor, así que no abre puertos. Viene apagado y apagado no usa la red.
+
+1. Abre **Pause → Music**, ve a **Music Assistant** y elige **Turn on**. Si hay
+   varios servidores, elige uno.
+2. En Music Assistant entra en **Settings → Players**, busca **Backstreet
+   Billiards** e inicia su configuración. Escribe allí el código de seis cifras
+   que aparece en el juego. Si el juego muestra **Show pairing code**,
+   confírmalo para ver el código.
+3. Elige **Backstreet Billiards** como reproductor y manda lo que quieras.
+
+Confirmar o Menu reproduce y pausa, LT y RT cambian de pista y la izquierda y la
+derecha ajustan el volumen, que es el mismo que muestra Music Assistant.
+**Options** permite elegir servidor, olvidar el emparejamiento o apagarlo. Una
+vez emparejado vuelve a conectarse solo al abrir el juego. Solo suena una fuente. Al reproducir un
+archivo local el juego sale de lo que esté sonando en Music Assistant (los
+demás altavoces de un grupo siguen), y al enviar música desde él la lista local
+se pausa. El emparejamiento se guarda en
+`music-assistant.keys`, junto a las demás preferencias del port. No compartas
+ese archivo.
 
 ## Compilar desde el disco
 

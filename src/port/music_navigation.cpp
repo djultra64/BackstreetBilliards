@@ -22,7 +22,7 @@ void MusicScreen::Cursor::move(int delta,int count,bool wrap) {
 }
 
 int MusicScreen::count(const Music& m) const {
-    return int(queue ? m.playlist().size() : m.entries().size());
+    return int(queue() ? m.playlist().size() : m.entries().size());
 }
 
 void MusicScreen::enter(Mask down) {
@@ -89,9 +89,9 @@ void MusicScreen::previousFolder(Music& m) {
     m.open(restore->directory);
 }
 
-void MusicScreen::changeTab(Music& m,bool playlist) {
-    if (playlist==queue) return;
-    queue = playlist;
+void MusicScreen::changeTab(Music& m,Tab next) {
+    if (next==tab) return;
+    tab = next;
     cursor().keepVisible(count(m));
     message.clear();
     focusTime = ImGui::GetTime();
@@ -101,9 +101,12 @@ void MusicScreen::move(Music& m,int delta,bool wrap) {
     if (popup!=Popup::None) {
         const int n = popup==Popup::Options ? int(options.size()) : 2;
         choice = wrap ? (choice+delta+n)%n : std::clamp(choice+delta,0,n-1);
-    } else if (queue || !m.busy()) {
+    } else if (tab==Tab::Speaker) {
+        servers.move(delta,int(remote.servers.size()),wrap);
+        focusTime = ImGui::GetTime();
+    } else if (queue() || !m.busy()) {
         cursor().move(delta,count(m),wrap);
-        if (!queue && !m.entries().empty()) focusedFile = m.entries()[files.index].path;
+        if (!queue() && !m.entries().empty()) focusedFile = m.entries()[files.index].path;
         focusTime = ImGui::GetTime();
     }
 }
@@ -117,23 +120,34 @@ const char* MusicScreen::optionName(Option option) const {
     case Option::Stop: return "Stop Music";
     case Option::Clear: return "Clear Playlist";
     case Option::Exit: return "Back to Pause";
+    case Option::ChooseServer: return "Choose Server";
+    case Option::Forget: return "Forget Pairing";
+    case Option::TurnOff: return "Turn Off";
     }
     return "";
 }
 
 void MusicScreen::openOptions(const Music& m) {
     options.clear();
-    if (!m.directory().empty()) {
-        options.push_back(Option::Locations);
-        if (!queue) {
-            options.push_back(Option::Parent);
-            options.push_back(Option::Add);
+    if (tab==Tab::Speaker) {
+        if (remote.state!=Speaker::State::Off) {
+            options.push_back(Option::ChooseServer);
+            options.push_back(Option::Forget);
+            options.push_back(Option::TurnOff);
         }
-    }
-    if (!queue) options.push_back(Option::Refresh);
-    if (!m.playlist().empty()) {
-        options.push_back(Option::Stop);
-        options.push_back(Option::Clear);
+    } else {
+        if (!m.directory().empty()) {
+            options.push_back(Option::Locations);
+            if (!queue()) {
+                options.push_back(Option::Parent);
+                options.push_back(Option::Add);
+            }
+        }
+        if (!queue()) options.push_back(Option::Refresh);
+        if (!m.playlist().empty()) {
+            options.push_back(Option::Stop);
+            options.push_back(Option::Clear);
+        }
     }
     options.push_back(Option::Exit);
     popup = Popup::Options;
@@ -147,11 +161,13 @@ void MusicScreen::choose(Music& m) {
             m.clear();
             tracks = {};
         }
+    } else if (mode==Popup::Forget) {
+        if (!choice) speaker->forgetPairing();
     } else if (mode==Popup::AddFolder) {
         if (!choice) m.addFolder(folderToAdd);
     } else if (mode==Popup::Options) {
         switch (options[choice]) {
-        case Option::Locations: changeTab(m,false); navigate(m,{}); break;
+        case Option::Locations: changeTab(m,Tab::Files); navigate(m,{}); break;
         case Option::Parent: {
             const auto parent = m.directory().parent_path();
             navigate(m,parent==m.directory() ? Path{} : parent);
@@ -166,9 +182,14 @@ void MusicScreen::choose(Music& m) {
         case Option::Stop: m.stop(); break;
         case Option::Clear: popup = Popup::Clear; choice = 1; break;
         case Option::Exit: closing = true; break;
+        case Option::ChooseServer: speaker->chooseServer(); servers = {}; break;
+        case Option::Forget: popup = Popup::Forget; choice = 1; break;
+        case Option::TurnOff: speaker->setEnabled(false); break;
         }
-    } else if (queue) {
-        if (m.playlist().empty()) changeTab(m,false);
+    } else if (tab==Tab::Speaker) {
+        speakerConfirm();
+    } else if (queue()) {
+        if (m.playlist().empty()) changeTab(m,Tab::Files);
         else m.play(tracks.index);
     } else if (!m.busy() && !m.entries().empty()) {
         const auto& entry = m.entries()[files.index];
@@ -177,8 +198,39 @@ void MusicScreen::choose(Music& m) {
     }
 }
 
+const char* MusicScreen::speakerConfirmLabel() const {
+    using State = Speaker::State;
+    switch (remote.state) {
+    case State::Off: return "Turn on";
+    case State::Choosing: return "Connect";
+    case State::PairingRequest: return "Show pairing code";
+    case State::Error: return "Try again";
+    case State::Ready:
+    case State::Paused: return "Play";
+    case State::Playing: return "Pause";
+    default: return nullptr;
+    }
+}
+
+void MusicScreen::speakerConfirm() {
+    using State = Speaker::State;
+    switch (remote.state) {
+    case State::Off: speaker->setEnabled(true); break;
+    case State::Choosing:
+        servers.keepVisible(int(remote.servers.size()));
+        speaker->useServer(std::size_t(servers.index));
+        break;
+    case State::PairingRequest: speaker->allowPairing(); break;
+    case State::Error: speaker->retry(); break;
+    case State::Ready:
+    case State::Paused:
+    case State::Playing: speaker->playPause(); break;
+    default: break;
+    }
+}
+
 void MusicScreen::extra(Music& m) {
-    if (queue) {
+    if (queue()) {
         if (!m.playlist().empty()) m.stop();
     } else if (!m.busy() && !m.entries().empty()) {
         const auto& item = m.entries()[files.index];
@@ -190,7 +242,7 @@ void MusicScreen::extra(Music& m) {
             const auto& list = m.playlist();
             const auto it = std::find(list.begin(),list.end(),item.path.lexically_normal());
             if (it!=list.end()) tracks.index = int(it-list.begin());
-            changeTab(m,true);
+            changeTab(m,Tab::Playlist);
         } else {
             m.add(item.path,false);
         }
@@ -200,13 +252,13 @@ void MusicScreen::extra(Music& m) {
 void MusicScreen::cancel(Music& m) {
     if (popup!=Popup::None) {
         popup = Popup::None;
-    } else if (m.busy()) {
+    } else if (tab!=Tab::Speaker && m.busy()) {
         m.cancelScan();
         if (restore) history.push_back(std::move(*restore));
         else if (opening && !history.empty()) history.pop_back();
         opening = false;
         restore.reset();
-    } else if (!queue && !history.empty()) {
+    } else if (tab==Tab::Files && !history.empty()) {
         previousFolder(m);
     } else {
         closing = true;
@@ -221,8 +273,19 @@ void MusicScreen::command(Music& m,Action action,bool repeated) {
     else if (popup!=Popup::None) {
         if (action==more) popup = Popup::None;
     } else if (action==exitMusic) closing = true;
-    else if (action==prevView || action==nextView) changeTab(m,!queue);
-    else if (action==more && !m.busy()) openOptions(m);
+    else if (action==prevView || action==nextView)
+        changeTab(m,Tab((int(tab)+(action==prevView ? 2 : 1))%3));
+    else if (tab==Tab::Speaker) {
+        const bool listening = remote.state==Speaker::State::Ready
+                            || remote.state==Speaker::State::Paused
+                            || remote.state==Speaker::State::Playing;
+        if (action==more) openOptions(m);
+        else if (action==Action::Left || action==Action::Right)
+            speaker->setVolume(remote.volume+(action==Action::Left ? -5 : 5));
+        else if (action==playPause && listening) speaker->playPause();
+        else if (action==prevTrack && listening) speaker->previous();
+        else if (action==nextTrack && listening) speaker->next();
+    } else if (action==more && !m.busy()) openOptions(m);
     else if (action==addOrStop) extra(m);
     else if (action==Action::Left || action==Action::Right)
         m.setVolume(m.volume()+(action==Action::Left ? -5 : 5));

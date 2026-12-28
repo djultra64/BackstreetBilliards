@@ -17,6 +17,8 @@ endif()
 
 include(src/audio/local_music.cmake)
 backstreet_target_local_music(psx-runtime SDL3::SDL3)
+include(src/audio/sendspin.cmake)
+backstreet_target_sendspin(psx-runtime SDL3::SDL3)
 target_include_directories(psx-runtime BEFORE PRIVATE "${RECOMP_UI_ROOT}/src/third_party/imgui")
 
 # Bake each font once into the executable. The runtime builds glyph atlases
@@ -55,6 +57,8 @@ target_sources(psx-runtime PRIVATE
     src/port/music_navigation.cpp
     src/port/music_screen.cpp
     src/port/music_deck.cpp
+    src/port/music_remote.cpp
+    src/port/music_widgets.cpp
     src/port/frontend_hud.cpp
     src/native/menu_frame.cpp
     src/native/title_art.cpp

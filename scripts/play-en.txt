@@ -64,7 +64,7 @@ Open folder or play now        Z          A         Cross         B
 Back                           X          Y         Triangle      X
 Add file or folder             V          X         Square        Y
 Options                        C          B         Circle        A
-Files / Playlist               Q / E      LB / RB   L1 / R1       L / R
+Previous / next tab            Q / E      LB / RB   L1 / R1       L / R
 Previous / next track          1 / 3      LT / RT   L2 / R2       ZL / ZR
 Play or pause                  Enter      Menu      Options       +
 Return to Pause                Tab        View      Share/Create  -
@@ -79,3 +79,28 @@ the Add button becomes Stop. Stop restores the game's music. The playlist
 and its volume last for this session. Clearing the playlist leaves files
 on disk. Supported formats include MP3, WAV, FLAC, Ogg Vorbis, AAC, M4A,
 Opus, WMA and AIFF.
+
+Music Assistant
+---------------
+The third tab of Music Select turns the game into a speaker for Music
+Assistant. The game and your server must be on the same network. It is off
+until you turn it on.
+
+1. Open Pause > Music, go to Music Assistant and choose Turn on. If more
+   than one server answers, pick yours.
+2. In Music Assistant, open Settings > Players, find Backstreet Billiards
+   and start its setup. Type the six-digit code shown by the game. If the
+   game offers Show pairing code, confirm it to see the code.
+3. Pick Backstreet Billiards as the player and send it music.
+
+Confirm or Menu plays and pauses. LT / RT change track. Left and right set
+the player volume, the same one Music Assistant shows. Options lets you
+choose another server, forget the pairing or turn the speaker off. Once
+paired, the game reconnects by itself at every start.
+
+Only one source plays at a time. Playing a local file takes the game out
+of the Music Assistant stream (other speakers in a group keep playing), and
+sending music from Music Assistant pauses the local playlist. The game's own music fades out while either one is audible.
+
+If the game cannot find your server, check that both are on the same network
+and that your router lets multicast (mDNS) through.

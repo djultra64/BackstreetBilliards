@@ -3,11 +3,11 @@
 
 #include <cmath>
 #include <cstdio>
+#include <string>
 
 namespace billiards::port {
 namespace {
 using namespace ui;
-using Phase = backstreet::audio::detail::Playback::Phase;
 constexpr auto dark = IM_COL32(35,19,12,255);
 constexpr auto hot = IM_COL32(163,27,11,255);
 constexpr auto phosphor = IM_COL32(255,181,84,255);
@@ -88,8 +88,7 @@ void digits(const Canvas& c,float x,float y,int seconds) {
 }
 } // namespace
 
-void drawDeck(const ui::Canvas& c,float center,float y,
-              const backstreet::audio::detail::Playback::Status& status,
+void drawDeck(const ui::Canvas& c,float center,float y,const DeckView& view,
               float left,float right) {
     const float x = center-238;
     c.rect(x-4,y+6,484,220,IM_COL32(0,0,0,120),10);
@@ -119,22 +118,14 @@ void drawDeck(const ui::Canvas& c,float center,float y,
     c.rect(center-207,y+149,414,46,IM_COL32(109,100,79,175),2);
     c.rect(center-207,y+148,414,46,IM_COL32(7,8,6,255),2);
     c.shade(center-205,y+150,410,14,IM_COL32(56,54,47,161),IM_COL32(40,31,14,0));
-    const char* state = "STOPPED";
-    const auto led = status.phase==Phase::Playing ? IM_COL32(152,243,126,255) : phosphor;
-    switch (status.phase) {
-    case Phase::Opening: state="OPENING"; break;
-    case Phase::Playing: state="PLAYING"; break;
-    case Phase::Paused: state="PAUSED"; break;
-    case Phase::Error: state="ERROR"; break;
-    case Phase::Stopped: break;
-    }
+    const auto led = view.playing ? IM_COL32(152,243,126,255) : phosphor;
     c.dot(center-183,y+171,10,opacity(led,0.1f));
     c.dot(center-183,y+171,5,led);
-    c.text(center-166,y+171,state,14,phosphor,0,Face::Menu);
-    if (status.track) {
-        const auto number = "TRACK  "+std::to_string(*status.track+1);
+    c.text(center-166,y+171,view.state,14,phosphor,0,Face::Menu,view.track ? 100.f : 200.f);
+    if (view.track) {
+        const auto number = "TRACK  "+std::to_string(*view.track+1);
         c.text(center+7,y+171,number.c_str(),13,phosphor,0.5f,Face::Menu,117);
     }
-    digits(c,center+112,y+160,int(status.elapsed));
+    digits(c,center+112,y+160,view.seconds);
 }
 } // namespace billiards::port

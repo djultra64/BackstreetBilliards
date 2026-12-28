@@ -6,6 +6,7 @@
 #include "music_screen.hpp"
 #include "frontend_hud.hpp"
 #include "audio/local_music.h"
+#include "audio/sendspin_player.h"
 #include "input/input_detail.hpp"
 #include "input/hud_font.hpp"
 #include "wide/bb_wide.h"
@@ -32,6 +33,7 @@ namespace billiards::port {
 namespace {
 namespace fs = std::filesystem;
 using backstreet::audio::LocalMusic;
+using backstreet::audio::SendspinPlayer;
 using input::Action;
 using input::actionBit;
 
@@ -143,6 +145,9 @@ class Menu {
     bool hadCursor = false;
     Uint64 lastFrame = 0;
     std::shared_ptr<LocalMusic> music;
+    std::shared_ptr<SendspinPlayer> speaker;
+    std::uint64_t speakerSerial = 0;
+    bool speakerOwns = false, localActive = false;
     MusicScreen musicScreen;
     Page page = Page::Closed;
     Page pending = Page::Closed;
@@ -157,6 +162,23 @@ class Menu {
     Uint64 hintUntil = 0;
     int fontHeight = 0;
     input::ActionMask previous = 0;
+
+    // One source of music at a time: whichever started last silences the other.
+    void arbitrateMusic() {
+        using Phase = backstreet::audio::detail::Playback::Phase;
+        const auto phase = music ? music->status().phase : Phase::Stopped;
+        const bool local = phase==Phase::Opening || phase==Phase::Playing;
+        const auto serial = speaker->streamSerial();
+        if (serial != speakerSerial) {
+            speakerSerial = serial;
+            speakerOwns = true;
+        } else if (local && !localActive) {
+            speakerOwns = false;
+            speaker->yield();
+        }
+        localActive = local;
+        if (speakerOwns && phase==Phase::Playing && speaker->streaming()) music->pause();
+    }
 
     std::string setting(const char *key) const {
         char value[96]{};
@@ -488,17 +510,26 @@ public:
         ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
         ImGui::SetCurrentContext(old);
         load();
+        // Created now so that a speaker left on is back as soon as the game starts.
+        char *preferences = SDL_GetPrefPath("djultra64", "Backstreet Billiards");
+        speaker = std::make_shared<SendspinPlayer>(
+            preferences ? pathFromUtf8(preferences) : fs::path(), BB_VERSION);
+        SDL_free(preferences);
+        connectSpeaker(speaker);
         hintUntil = SDL_GetTicks() + 5500;
         clearScenePrompts();
         return 1;
     }
     void detach() {
         input::setOrbitUiCaptured(false);
+        connectSpeaker({});
+        speaker.reset();
         connectMusic({});
         music.reset();
         auto *old = ImGui::GetCurrentContext();
         ImGui::SetCurrentContext(context);
         closeFrontend();
+        closeMusicCover();
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext(context);
@@ -534,6 +565,7 @@ public:
     void service() {
         if (!context) return;
         Context ctx(context);
+        arbitrateMusic();
         if (takeMusicRequest()) show(Page::Music);
         if (visible()) {
             ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
@@ -567,7 +599,7 @@ public:
         ImGui_ImplOpenGL3_NewFrame();
         ImGui::NewFrame();
         if (page==Page::Music && music) {
-            if (musicScreen.draw(*music,*ImGui::GetForegroundDrawList(),size,back))
+            if (musicScreen.draw(*music,*speaker,*ImGui::GetForegroundDrawList(),size,back))
                 request(Page::Closed);
             back = false;
         } else if (visible()) {

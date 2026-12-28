@@ -37,10 +37,12 @@ void build(ImFontAtlas& atlas, float pixels) {
         return atlas.AddFontFromMemoryTTF(const_cast<unsigned char*>(source.data()),
                                           int(source.size()),pixels*factor,&config,range);
     };
+    // Track and server names: Latin-1, Latin Extended-A and typographic punctuation.
+    static constexpr ImWchar latin[] = {0x20, 0x17F, 0x2013, 0x2026, 0x20AC, 0x20AC, 0};
     auto* body = add(data::lato,1.f);
     const std::array<ImFont*,types.size()> loaded{
-        add(data::latoBold,1.85f),
-        add(data::bree,2.7f),
+        add(data::latoBold,1.85f,latin),
+        add(data::bree,2.7f,latin),
         add(data::stix,7.25f,headings),
         add(data::liberation,3.15f,english),
         add(data::risque,3.8f,english),

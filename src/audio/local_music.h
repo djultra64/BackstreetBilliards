@@ -54,6 +54,7 @@ public:
     void add(const std::filesystem::path& path, bool playNow);
     void play(std::size_t index);
     void toggle();
+    void pause(); // does nothing unless a track is playing
     void skip(int direction);
     void clear();
     void stop();

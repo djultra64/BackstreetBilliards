@@ -3,6 +3,7 @@
 #include "native/display.h"
 #include "music_bus.h"
 #include "audio/local_music.h"
+#include "audio/sendspin_player.h"
 #include "input/input.hpp"
 #include "scenes/scenes.hpp"
 #include "scenes/music_menu.hpp"
@@ -14,6 +15,7 @@
 namespace {
 billiards::scenes::SceneDetector detector;
 std::atomic<std::shared_ptr<backstreet::audio::LocalMusic>> player;
+std::atomic<std::shared_ptr<backstreet::audio::SendspinPlayer>> speaker;
 std::atomic<bool> browserRequested{false};
 
 // One cold boot only. The game normally accepts Start at VBlank 1970.
@@ -28,6 +30,9 @@ int bb_local_music_audible = 0;
 namespace billiards::port {
 void connectMusic(std::shared_ptr<backstreet::audio::LocalMusic> music) {
     player.store(std::move(music));
+}
+void connectSpeaker(std::shared_ptr<backstreet::audio::SendspinPlayer> network) {
+    speaker.store(std::move(network));
 }
 void requestMusicBrowser() { browserRequested.store(true); }
 bool takeMusicRequest() { return browserRequested.exchange(false); }
@@ -66,5 +71,6 @@ extern "C" void bb_port_vblank() {
     state.prompts.cueBallInHand = state.cueBallInHand;
     billiards::input::publishGameplayPrompts(state.prompts);
     const auto music = player.load();
-    bb_local_music_audible = music && music->isPlaying();
+    const auto network = speaker.load();
+    bb_local_music_audible = (music && music->isPlaying()) || (network && network->isPlaying());
 }

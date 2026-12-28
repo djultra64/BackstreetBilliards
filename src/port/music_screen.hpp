@@ -2,6 +2,7 @@
 #pragma once
 
 #include "audio/local_music.h"
+#include "audio/sendspin_player.h"
 #include "input/input.hpp"
 
 #include <cstdint>
@@ -11,10 +12,16 @@
 
 namespace billiards::port {
 
+struct MusicLayout;
+
+// Release the cover picture while the menu's GL context is still current.
+void closeMusicCover();
+
 // The host keeps this view between visits. The music worker keeps playing
 // when the user leaves the screen. No widget ever owns the controller focus.
 class MusicScreen {
     using Music = backstreet::audio::LocalMusic;
+    using Speaker = backstreet::audio::SendspinPlayer;
     using Path = std::filesystem::path;
     using Mask = input::ActionMask;
     using Action = input::Action;
@@ -25,8 +32,10 @@ class MusicScreen {
     static constexpr Action prevView = Action::ZoomIn, nextView = Action::ZoomOut;
     static constexpr Action prevTrack = Action::BallNumbers, nextTrack = Action::FreeCamera;
     static constexpr Action playPause = Action::Start, exitMusic = Action::TopView;
-    enum class Popup { None, Options, AddFolder, Clear };
-    enum class Option { Locations, Parent, Add, Refresh, Stop, Clear, Exit };
+    enum class Tab { Files, Playlist, Speaker };
+    enum class Popup { None, Options, AddFolder, Clear, Forget };
+    enum class Option { Locations, Parent, Add, Refresh, Stop, Clear, Exit,
+                        ChooseServer, Forget, TurnOff };
     struct Cursor {
         int index = 0, first = 0;
         void move(int delta, int count, bool wrap);
@@ -34,8 +43,8 @@ class MusicScreen {
     };
     struct Place { Path directory, file; Cursor cursor; };
     static constexpr int visibleRows = 7;
-    bool queue = false;
-    Cursor files, tracks;
+    Tab tab = Tab::Files;
+    Cursor files, tracks, servers;
     std::vector<Place> history;
     std::optional<Place> restore;
     Path focusedFile, folderToAdd;
@@ -50,25 +59,35 @@ class MusicScreen {
     float leftLevel = 0, rightLevel = 0;
     std::string message;
     bool closing = false;
+    // The network player for this frame.
+    Speaker* speaker = nullptr;
+    Speaker::Snapshot remote;
 
-    Cursor& cursor() { return queue ? tracks : files; }
+    bool queue() const { return tab==Tab::Playlist; }
+    Cursor& cursor() { return queue() ? tracks : files; }
     int count(const Music& m) const;
     void update(Music& m);
     void navigate(Music& m, const Path& to);
     void previousFolder(Music& m);
-    void changeTab(Music& m, bool playlist);
+    void changeTab(Music& m, Tab next);
     void move(Music& m, int delta, bool wrap);
     void openOptions(const Music& m);
     void choose(Music& m);
     void extra(Music& m);
     void cancel(Music& m);
     void command(Music& m, Action action, bool repeated = false);
+    void speakerConfirm();
+    const char* speakerConfirmLabel() const;
     const char* optionName(Option option) const;
+    void updateLevels(float left, float right);
+    void drawLibrary(Music& m, const MusicLayout& view);
+    void drawSpeaker(Music& m, const MusicLayout& view);
+    void drawPopup(Music& m, const MusicLayout& view, bool pointer);
 
 public:
     void enter(Mask down);
     void observe(Mask down);
     // Return true to leave the browser and resume the game's pause menu.
-    bool draw(Music& m, ImDrawList& list, ImVec2 size, bool escape);
+    bool draw(Music& m, Speaker& s, ImDrawList& list, ImVec2 size, bool escape);
 };
 } // namespace billiards::port

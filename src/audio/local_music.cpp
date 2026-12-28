@@ -118,6 +118,11 @@ int LocalMusic::volume() const
     return impl_->volume;
 }
 
+void LocalMusic::pause()
+{
+    impl_->playback.request(detail::Playback::Action::Pause);
+}
+
 void LocalMusic::setVolume(int value)
 {
     const int volume = std::clamp(value, 0, 100);

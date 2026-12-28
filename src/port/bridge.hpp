@@ -3,10 +3,14 @@
 
 #include <memory>
 
-namespace backstreet::audio { class LocalMusic; }
+namespace backstreet::audio {
+class LocalMusic;
+class SendspinPlayer;
+}
 
 namespace billiards::port {
 void connectMusic(std::shared_ptr<backstreet::audio::LocalMusic> music);
+void connectSpeaker(std::shared_ptr<backstreet::audio::SendspinPlayer> speaker);
 void requestMusicBrowser();
 bool takeMusicRequest();
 void clearScenePrompts();

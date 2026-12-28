@@ -1,6 +1,7 @@
 // Backstreet Billiards PC port by djultra64.
 #include "music_screen.hpp"
 #include "music_deck.hpp"
+#include "music_widgets.hpp"
 #include "frontend_hud.hpp"
 #include "wide/bb_wide.h"
 
@@ -18,77 +19,10 @@ using A = input::Action;
 using backstreet::audio::detail::pathText;
 using backstreet::audio::detail::displayPath;
 using Phase = backstreet::audio::detail::Playback::Phase;
-constexpr ImU32 white = IM_COL32_WHITE;
-constexpr ImU32 grey = IM_COL32(183,180,176,255);
-constexpr ImU32 amber = IM_COL32(255,200,119,255);
-constexpr ImU32 red = IM_COL32(224,23,20,255);
-constexpr ImU32 black = IM_COL32(0,0,0,255);
-
-struct Pointer {
-    float x, y;
-    bool moved, pressed, active;
-    explicit Pointer(const Canvas& c,bool enabled) {
-        const auto& io = ImGui::GetIO();
-        x = (io.MousePos.x-c.x0)/c.scale;
-        y = (io.MousePos.y-c.y0)/c.scale;
-        pressed = ImGui::IsMouseClicked(0);
-        moved = std::abs(io.MouseDelta.x)+std::abs(io.MouseDelta.y)>0.1f;
-        active = enabled;
-    }
-    bool hit(float u,float v,float w,float h) const {
-        return active && x>=u && y>=v && x<u+w && y<v+h;
-    }
-    bool click(float u,float v,float w,float h) const { return pressed && hit(u,v,w,h); }
-};
-
-void scratch(const Canvas& c,float x,float y,float w) {
-    c.shade(x,y-4,w,5,opacity(red,0),opacity(red,0.75f));
-    c.shade(x,y+1,w,4,opacity(red,0.75f),opacity(red,0));
-    c.line(x+1,y+1,x+w-3,y,red,2.4f);
-    // A second dry-brush edge, like the selection stroke in MODE SELECT.
-    for (int i=0; i<21; ++i) {
-        const float left = x+w*i/21;
-        const float h = 1.f+float(i*31%5);
-        c.line(left,y+h-3,left+w/21,y+h-3,IM_COL32(245,20,19,70+(17*i)%100),1.4f);
-    }
-}
-
-void icon(const Canvas& c,float x,float y,bool folder,bool playing,ImU32 tint) {
-    if (playing) {
-        c.d.AddTriangleFilled(c.p(x-7,y-10),c.p(x+10,y),c.p(x-7,y+10),amber);
-    } else if (folder) {
-        c.rect(x-12,y-8,10,6,tint,1.4f);
-        c.outline(x-12,y-5,25,15,tint,1.2f,2.4f);
-        c.line(x-10,y-1,x+10,y-1,tint,1.6f);
-    } else {
-        c.line(x-4,y+6,x-4,y-8,tint,2.1f);
-        c.line(x+10,y+3,x+10,y-11,tint,2.1f);
-        c.line(x-4,y-7,x+10,y-10,tint,4.5f);
-        c.dot(x-7,y+6,4.2f,tint);
-        c.dot(x+7,y+3,4.2f,tint);
-    }
-}
-
-// A focused filename scrolls at reading speed. Short ones are never scaled
-// down and both ends remain still long enough to read without a tooltip.
-void scrolling(const Canvas& c,float x,float y,float width,const std::string& str,
-               float cap,ImU32 colour,double seconds,bool center=false,Face face=Face::Text) {
-    if (str.empty() || width<=1) return;
-    if (seconds<0) {
-        auto elided = hud::elide(str,cap*c.scale,width*c.scale,face);
-        c.text(x,y,elided.c_str(),cap,colour,0,face,0,true);
-        return;
-    }
-    const float excess = c.width(str.c_str(),cap,face)-width;
-    float offset = center && excess<0 ? excess/2 : 0;
-    if (seconds>1.1 && excess>0) {
-        const double span = 1.1+excess/54.f;
-        offset = std::clamp(float(span-std::abs(std::fmod(seconds,2*span)-span)-1.1)*54.f,0.f,excess);
-    }
-    c.d.PushClipRect(c.p(x,y-cap),c.p(x+width,y+cap),true);
-    c.text(x-offset,y,str.c_str(),cap,colour,0,face,0,true);
-    c.d.PopClipRect();
-}
+constexpr auto white = musicWhite;
+constexpr auto grey = musicGrey;
+constexpr auto amber = musicAmber;
+constexpr auto black = musicBlack;
 
 std::string itemName(const std::filesystem::path& path) {
     return pathText(path.has_stem() ? path.stem() : path.filename());
@@ -111,53 +45,24 @@ std::string locationName(const std::filesystem::path& path) {
     return pathText(parent)+"  /  "+pathText(path.filename());
 }
 
-struct Hint {
-    A action;
-    const char* label;
-    bool enabled = true;
-};
-
-// Keep the entire key and its label clickable, including the shoulder prompts.
-// Measure the active physical binding before centring the group.
-A hints(const Canvas& c,const Binding& keys,const Pointer& mouse,float cx,float y,
-        float maxWidth,float cap,float gap,std::initializer_list<Hint> items) {
-    float width = 0;
-    for (const auto& item : items) {
-        if (!item.label) continue;
-        if (width) width += gap;
-        width += c.keyWidth(button(keys,item.action),cap*1.95f)+10+c.width(item.label,cap);
-    }
-    const float factor = std::min(1.f,maxWidth/std::max(1.f,width));
-    float x = cx-width*factor/2;
-    for (const auto& item : items) {
-        if (!item.label) continue;
-        const auto& key = button(keys,item.action);
-        const float h = cap*1.95f*factor;
-        const float w = c.keyWidth(key,h)+10*factor+c.width(item.label,cap*factor);
-        const bool hover = mouse.hit(x-6,y-h*.68f,w+12,h*1.36f) && item.enabled;
-        const auto start = c.d.VtxBuffer.Size;
-        const float right = x+c.key(x,y,key,keys.style,h);
-        c.text(right+10*factor,y,item.label,cap*factor,hover ? amber : white,0,Face::Text,0,true);
-        if (!item.enabled) {
-            for (int i=start; i<c.d.VtxBuffer.Size; ++i)
-                c.d.VtxBuffer[i].col = opacity(c.d.VtxBuffer[i].col,0.43f);
-        }
-        if (hover && mouse.pressed) return item.action;
-        x += w+gap*factor;
-    }
-    return A::Count;
-}
-
 void viewTitle(const Canvas& c,const char* title,float left) {
     hud::draw(c.d,c.p(left,50),title,56*c.scale,white,false,Face::Display,0.645f);
 }
-
-void gradient(const Canvas& c,float x,float y,float w,float height,ImU32 a,ImU32 b) {
-    c.d.AddRectFilledMultiColor(c.p(x,y),c.p(x+w,y+height),a,b,b,a);
-}
 } // namespace
 
-bool MusicScreen::draw(Music& m,ImDrawList& list,ImVec2 size,bool escape) {
+void MusicScreen::updateLevels(float left,float right) {
+    const auto needle = [](float old,float rms) {
+        const float target = std::clamp(rms*2.81838f,0.f,1.f);
+        const float speed = target>old ? 19.f : 7.f;
+        return std::lerp(old,target,1.f-std::exp(-ImGui::GetIO().DeltaTime*speed));
+    };
+    leftLevel = needle(leftLevel,left);
+    rightLevel = needle(rightLevel,right);
+}
+
+bool MusicScreen::draw(Music& m,Speaker& s,ImDrawList& list,ImVec2 size,bool escape) {
+    speaker = &s;
+    remote = s.snapshot();
     update(m);
     const double now = ImGui::GetTime();
     const auto& io = ImGui::GetIO();
@@ -208,8 +113,7 @@ bool MusicScreen::draw(Music& m,ImDrawList& list,ImVec2 size,bool escape) {
     const float deck = c.w-margin-238;
     const float begin = margin+12;
     const float end = deck-305;
-    const float mid = (begin+end)/2;
-    const float span = end-begin;
+    const MusicLayout view{c,keys,mouse,now,margin,deck,begin,end,(begin+end)/2,end-begin};
     const auto backdrop = opacity(black,street ? 0.72f : 0.78f);
     c.rect(0,144,end+20,338,backdrop);
     gradient(c,end+20,144,86,338,backdrop,opacity(black,0));
@@ -217,25 +121,54 @@ bool MusicScreen::draw(Music& m,ImDrawList& list,ImVec2 size,bool escape) {
     c.shade(0,401,c.w,111,opacity(black,.67f),opacity(black,.94f));
 
     viewTitle(c,"MUSIC SELECT",margin);
+    // The tabs sit at the right, between the shoulder keys, and shrink to stay clear of the title.
     const auto& prev = button(keys,prevView);
     const auto& next = button(keys,nextView);
     const float keyHeight = 33*std::min(1.f,132.f/std::max(c.keyWidth(prev,33),c.keyWidth(next,33)));
     const float leftKey = c.keyWidth(prev,keyHeight);
     const float rightKey = c.keyWidth(next,keyHeight);
-    const float tabMid = std::min(deck,c.w-212-rightKey);
-    c.key(tabMid-190-leftKey,76,prev,keys.style,keyHeight);
-    c.key(tabMid+190,76,next,keys.style,keyHeight);
     const std::string total = std::to_string(m.playlist().size());
-    c.text(tabMid-112,76,"FILES",21,queue ? grey : white,0.5f,Face::Menu);
-    c.text(tabMid+30,76,"PLAYLIST",21,queue ? white : grey,0.5f,Face::Menu);
-    c.line(tabMid+117,66,tabMid+117,87,IM_COL32(167,152,129,150),1.3f);
-    c.text(tabMid+148,76,total.c_str(),15,queue ? white : grey,0.5f,Face::Menu,44);
-    scratch(c,tabMid+(queue ? -51 : -162),94,queue ? 162 : 100);
-    if (mouse.click(tabMid-190-leftKey,49,leftKey+17,54) || mouse.click(tabMid+175,49,rightKey+17,54))
-        changeTab(m,!queue);
-    else if (mouse.click(tabMid-173,49,119,54)) changeTab(m,false);
-    else if (mouse.click(tabMid-54,49,229,54)) changeTab(m,true);
+    constexpr float spacing = 34, separator = 20;
+    constexpr const char* names[]{"FILES","PLAYLIST","MUSIC ASSISTANT"};
+    float widths[3];
+    for (int i=0; i<3; ++i) widths[i] = c.width(names[i],21,Face::Menu);
+    widths[1] += separator+c.width(total.c_str(),15,Face::Menu);
+    const float words = widths[0]+widths[1]+widths[2]+2*spacing;
+    const float titleEnd = margin+c.width("MUSIC SELECT",56,Face::Display)*0.645f;
+    const float right = c.w-margin+14;
+    const float room = right-titleEnd-28-leftKey-rightKey-44;
+    const float fit = std::min(1.f,room/words);
+    const float tabsRight = right-rightKey-22;
+    float x = tabsRight-words*fit;
+    c.key(x-22-leftKey,76,prev,keys.style,keyHeight);
+    c.key(tabsRight+22,76,next,keys.style,keyHeight);
+    if (mouse.click(x-30-leftKey,49,leftKey+16,54)) changeTab(m,Tab((int(tab)+2)%3));
+    if (mouse.click(tabsRight+14,49,rightKey+16,54)) changeTab(m,Tab((int(tab)+1)%3));
+    for (int i=0; i<3; ++i) {
+        const bool current = int(tab)==i;
+        const float width = widths[i]*fit;
+        const float word = c.width(names[i],21,Face::Menu)*fit;
+        c.text(x,76,names[i],21*fit,current ? white : grey,0,Face::Menu);
+        if (i==1) {
+            c.line(x+word+separator*fit*0.5f,66,x+word+separator*fit*0.5f,87,
+                   IM_COL32(167,152,129,150),1.3f);
+            c.text(x+word+separator*fit,76,total.c_str(),15*fit,current ? white : grey,0,Face::Menu);
+        }
+        if (current) scratch(c,x-6,94,width+12);
+        if (mouse.click(x-spacing*fit/2,49,width+spacing*fit,54)) changeTab(m,Tab(i));
+        x += width+spacing*fit;
+    }
 
+    if (tab==Tab::Speaker) drawSpeaker(m,view);
+    else drawLibrary(m,view);
+    if (popup!=Popup::None) drawPopup(m,view,pointerEnabled && priorPopup==popup);
+    c.d.PopClipRect();
+    return closing;
+}
+
+void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
+    const auto& [c,keys,mouse,now,margin,deck,begin,end,mid,span] = view;
+    const bool queue = this->queue();
     const auto status = m.status();
     const bool listed = status.track && *status.track<m.playlist().size();
     const bool playing = status.phase==Phase::Playing;
@@ -300,35 +233,19 @@ bool MusicScreen::draw(Music& m,ImDrawList& list,ImVec2 size,bool escape) {
         }
     }
 
-    const auto needle = [&](float old,float rms) {
-        const float target = std::clamp(rms*2.81838f,0.f,1.f);
-        const float speed = target>old ? 19.f : 7.f;
-        return std::lerp(old,target,1.f-std::exp(-io.DeltaTime*speed));
-    };
-    leftLevel = needle(leftLevel,status.leftLevel);
-    rightLevel = needle(rightLevel,status.rightLevel);
-    drawDeck(c,deck,160,status,leftLevel,rightLevel);
+    updateLevels(status.leftLevel,status.rightLevel);
+    const char* state = "STOPPED";
+    switch (status.phase) {
+    case Phase::Opening: state="OPENING"; break;
+    case Phase::Playing: state="PLAYING"; break;
+    case Phase::Paused: state="PAUSED"; break;
+    case Phase::Error: state="ERROR"; break;
+    case Phase::Stopped: break;
+    }
+    drawDeck(c,deck,160,{state,playing,status.track,int(status.elapsed)},leftLevel,rightLevel);
     const auto nowPlaying = listed ? itemName(m.playlist()[*status.track]) : "No track selected";
     scrolling(c,deck-234,410,468,nowPlaying,21,listed ? white : grey,now,true,Face::Title);
-    // Volume uses the remapped horizontal actions, not hard-wired pad keys.
-    const auto& quieter = button(keys,A::Left);
-    const auto& louder = button(keys,A::Right);
-    const float vh = 32*std::min(1.f,230.f/(c.keyWidth(quieter,32)+c.keyWidth(louder,32)));
-    const float l = c.keyWidth(quieter,vh), r = c.keyWidth(louder,vh);
-    const float bar = 296-l-r;
-    const float start = deck-231;
-    c.key(start,464,quieter,keys.style,vh);
-    c.key(deck+231-r,464,louder,keys.style,vh);
-    c.text(start+l+11,464,"Volume",14,white,0,Face::Text,81,true);
-    const float bx = start+l+90;
-    for (int i=0; i<20; ++i)
-        c.rect(bx+i*bar/20,457,bar/20-1.7f,14,i*5<m.volume() ? amber : IM_COL32(80,75,71,255),1);
-    const auto volume = std::to_string(m.volume())+"%";
-    c.text(deck+222-r,464,volume.c_str(),15,white,1,Face::Menu,56,true);
-    if (mouse.hit(bx-1,445,bar+2,39) && ImGui::IsMouseDown(0))
-        m.setVolume(int(std::round((mouse.x-bx)*20/bar))*5);
-    if (mouse.click(start-6,445,l+12,39)) command(m,A::Left);
-    if (mouse.click(deck+225-r,445,r+12,39)) command(m,A::Right);
+    if (const auto volume = volumeBar(view,m.volume(),false)) m.setVolume(*volume);
 
     // The lower strip belongs to the actual device, including a remapped
     // keyboard or the swapped face buttons on a Nintendo controller.
@@ -360,43 +277,47 @@ bool MusicScreen::draw(Music& m,ImDrawList& list,ImVec2 size,bool escape) {
     if (transport!=A::Count) command(m,transport);
     if (footer!=A::Count) command(m,footer);
 
-    if (popup!=Popup::None) {
-        const Pointer dialogMouse(c,pointerEnabled && priorPopup==popup);
-        c.rect(0,0,c.w,720,IM_COL32(0,0,0,182));
-        const bool actions = popup==Popup::Options;
-        const bool addFolder = popup==Popup::AddFolder;
-        const int rows = actions ? int(options.size()) : 2;
-        const float height = 40.f+rows*48.f;
-        const float top = 360-height/2+(actions ? 0.f : 28.f);
-        const float cx = c.w/2;
-        const char* title = actions ? "Music Options" : addFolder ? "Add Folder?" : "Clear Playlist?";
-        c.text(cx,top-(actions ? 42.f : 79.f),title,35,white,0.5f,Face::Dialog,605,true);
-        if (!actions) {
-            if (addFolder) {
-                scrolling(c,cx-307,top-35,614,displayPath(folderToAdd),17,white,now-focusTime,true);
-            } else {
-                c.text(cx,top-36,"Your files will stay on this device.",18,white,0.5f);
-            }
+}
+
+void MusicScreen::drawPopup(Music& m,const MusicLayout& view,bool pointer) {
+    const auto& [c,keys,mouse,now,margin,deck,begin,end,mid,span] = view;
+    const Pointer dialogMouse(c,pointer);
+    c.rect(0,0,c.w,720,IM_COL32(0,0,0,182));
+    const bool actions = popup==Popup::Options;
+    const bool addFolder = popup==Popup::AddFolder;
+    const bool forget = popup==Popup::Forget;
+    const int rows = actions ? int(options.size()) : 2;
+    const float height = 40.f+rows*48.f;
+    const float top = 360-height/2+(actions ? 0.f : 28.f);
+    const float cx = c.w/2;
+    const char* title = actions ? "Music Options" : addFolder ? "Add Folder?"
+                        : forget ? "Forget Pairing?" : "Clear Playlist?";
+    c.text(cx,top-(actions ? 42.f : 79.f),title,35,white,0.5f,Face::Dialog,605,true);
+    if (!actions) {
+        if (addFolder) {
+            scrolling(c,cx-307,top-35,614,displayPath(folderToAdd),17,white,now-focusTime,true);
+        } else {
+            c.text(cx,top-36,forget ? "The server will ask you to pair again."
+                                    : "Your files will stay on this device.",18,white,0.5f);
         }
-        c.rect(cx-240,top,480,height,IM_COL32(0,0,0,211));
-        c.outline(cx-240,top,480,height,white,0,2);
-        bool select = false;
-        for (int i=0; i<rows; ++i) {
-            const float y = top+44+48*i;
-            if (dialogMouse.hit(cx-235,y-24,470,48) && (dialogMouse.moved || dialogMouse.pressed)) {
-                choice = i;
-                select = dialogMouse.pressed;
-            }
-            const char* label = actions ? optionName(options[i]) :
-                                i ? "Cancel" : addFolder ? "Include Subfolders" : "Clear Playlist";
-            c.text(cx,y,label,26,i==choice ? white : grey,0.5f,Face::Dialog,440,true);
-        }
-        const auto response = hints(c,keys,dialogMouse,cx,top+height+46,620,17,55,
-                                    {{openOrPlay,"Select"},{goBack,"Back"}});
-        if (select || response==openOrPlay) choose(m);
-        else if (response==goBack) cancel(m);
     }
-    c.d.PopClipRect();
-    return closing;
+    c.rect(cx-240,top,480,height,IM_COL32(0,0,0,211));
+    c.outline(cx-240,top,480,height,white,0,2);
+    bool select = false;
+    for (int i=0; i<rows; ++i) {
+        const float y = top+44+48*i;
+        if (dialogMouse.hit(cx-235,y-24,470,48) && (dialogMouse.moved || dialogMouse.pressed)) {
+            choice = i;
+            select = dialogMouse.pressed;
+        }
+        const char* label = actions ? optionName(options[i]) :
+                            i ? "Cancel" : addFolder ? "Include Subfolders"
+                            : forget ? "Forget Pairing" : "Clear Playlist";
+        c.text(cx,y,label,26,i==choice ? white : grey,0.5f,Face::Dialog,440,true);
+    }
+    const auto response = hints(c,keys,dialogMouse,cx,top+height+46,620,17,55,
+                                {{openOrPlay,"Select"},{goBack,"Back"}});
+    if (select || response==openOrPlay) choose(m);
+    else if (response==goBack) cancel(m);
 }
 } // namespace billiards::port
