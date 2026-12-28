@@ -53,7 +53,7 @@ constexpr int kAutoCount = 4; // loading, and the three ways it ends
 
 // The rows of the three lists, by sprite.
 constexpr std::pair<int, const char *> kLabels[]{
-    {72, "DATA SELECT"}, {73, "NEW GAME"}, {74, "CONTINUE"}, {75, "MEMORY CARD"},
+    {72, "DATA SELECT"}, {73, "NEW GAME"}, {74, "CONTINUE"}, {75, "LOAD GAME"},
     {76, "DATA 1"}, {77, "DATA 2"}, {78, "DATA 3"},
     {26, "OPTION"}, {150, "SAVE"}, {151, "LOAD"},
 };
@@ -266,7 +266,7 @@ bool decode(MenuDialog &out) {
     Menu menu{};
     switch (page.screen) {
     case kStoryScreen:
-    case kDataMenuScreen: // readFrontend has it until MEMORY CARD starts to load
+    case kDataMenuScreen: // readFrontend has it until LOAD GAME starts to load
         if (page.active)
             return false;
         menu = {0x800BD524u, 0x800E14C0u, 3};

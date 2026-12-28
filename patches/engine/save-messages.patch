@@ -1,0 +1,49 @@
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -3477,15 +3477,15 @@
+             reason = "The file could not be opened. Another program may be using it. "
+                      "It has not been changed."; break;
+         case MEMCARD_PROBLEM_SIZE:
+-            reason = "The file is not a complete memory card. It has not been changed."; break;
++            reason = "The file is not a complete save file. It has not been changed."; break;
+         case MEMCARD_PROBLEM_NOT_CREATED:
+             reason = "The file could not be created. The game may not be allowed to write "
+                      "in this folder."; break;
+         case MEMCARD_PROBLEM_PATH_TOO_LONG:
+             reason = "The name of the folder is too long."; break;
+         }
+-        text += "The game starts without memory card " + std::to_string(slot + 1) +
+-                " and cannot save on it.\n";
++        text += "The game starts without save file " + std::to_string(slot + 1) +
++                " and cannot save to it.\n";
+         if (path[0]) text += std::filesystem::path(path).make_preferred().string() + "\n";
+         text += std::string(reason) + "\n\n";
+     }
+@@ -22376,7 +22376,7 @@
+                 "psxrecomp: cannot create --memcard-dir %s: %s\n",
+                 memcard_dir.string().c_str(), memcard_ec.message().c_str());
+             return refuse_start("memcard_dir", "Save folder could not be created",
+-                "The folder for memory cards could not be created, so the game cannot start.\n\n" +
++                "The folder for saved games could not be created, so the game cannot start.\n\n" +
+                 memcard_dir.string() + "\n\n" + memcard_ec.message());
+         }
+         std::fprintf(stdout, "psxrecomp: CLI writable-state directory = %s\n",
+@@ -24419,15 +24419,15 @@
+     if (!g_program_discs.empty()) {
+         const int lock_result=psx_program_set_lock_acquire(memcard_dir_str.c_str());
+         if (lock_result < 0)
+-            return refuse_start("program_set_lock", "Memory cards unavailable",
+-                "Exclusive access to this game's shared memory cards could not be "
++            return refuse_start("program_set_lock", "Saved games unavailable",
++                "Exclusive access to this game's saved games could not be "
+                 "established. Check the saves folder's permissions and try again.",
+                 s_player_message_seq);
+         if (lock_result == 0) {
+             const unsigned lock_messages = s_player_message_seq;
+             launcher_warning("Already running",
+                 "Another program of this game is running from this folder. They "
+-                "share the same memory cards, so only one can run at a time.\n\n"
++                "share the same saved games, so only one can run at a time.\n\n"
+                 "Close the other one, then start this one again.");
+             return refuse_start("already_running", "Already running", "",
+                                 lock_messages);

@@ -83,6 +83,7 @@ target_sources(psx-runtime PRIVATE
     src/native/game.cpp
     src/native/frontend.cpp
     src/native/menu_dialogs.cpp
+    src/native/save_texts.cpp
     src/native/gauge.cpp
     src/native/gl.cpp
     src/native/interface.cpp

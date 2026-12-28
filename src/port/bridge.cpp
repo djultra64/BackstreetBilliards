@@ -2,6 +2,7 @@
 #include "bridge.hpp"
 #include "story_sides.hpp"
 #include "native/display.h"
+#include "native/save_texts.hpp"
 #include "music_bus.h"
 #include "audio/local_music.h"
 #include "audio/sendspin_player.h"
@@ -63,6 +64,7 @@ void bb_scene_reset() {
 extern "C" void bb_port_vblank() {
     bb_native_vblank();
     billiards::port::updateStoryScreen();
+    billiards::native::updateSaveTexts();
     if (billiards::scenes::updateMusicMenu()) billiards::port::requestMusicBrowser();
     auto state = detector.update();
     if (bb_first_load_active()) {

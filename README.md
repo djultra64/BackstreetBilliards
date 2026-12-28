@@ -14,9 +14,10 @@ El juego y los menús del port están en inglés. Abre los ajustes con **F10** o
 o − en Switch, y pulsa el stick izquierdo. Guarda los cambios con **Apply**.
 
 Para actualizar desde 0.1.0, cierra ambas versiones y guarda una copia de las dos
-carpetas de partidas. Conserva las tarjetas de memoria `saves/card1.mcd` y
-`saves/card2.mcd`. Los estados instantáneos de 0.1.0 usan otra configuración del
-recompilador. Para continuar la partida, usa **Memory Card** dentro del juego.
+carpetas de partidas. Conserva las partidas guardadas, que están en los archivos
+`saves/card1.mcd` y `saves/card2.mcd`. Los estados instantáneos de 0.1.0 usan otra
+configuración del recompilador. Para cargar una partida guardada, usa
+**Option → Save Data → Load** dentro del juego.
 
 Por defecto se acelera el arranque hasta que el título acepta **Start**. Para
 ver la introducción a velocidad original, define la variable de entorno
