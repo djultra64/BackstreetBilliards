@@ -33,6 +33,10 @@ turnos conservan su velocidad normal.
 - **Display → View** permite ampliar el campo horizontal en **16:9** o **21:9**.
   En pantallas más estrechas, la vista ultrapanorámica deja márgenes arriba y abajo.
   Los vídeos mantienen sus proporciones.
+- El modo **Story** se presenta a la resolución de la pantalla y a todo lo ancho de
+  la vista. Las imágenes salen del disco y se amplían al momento. Los textos, los
+  recuadros, los comandos y el panel del taco se redibujan, y los avisos muestran
+  los botones del dispositivo activo. En 16:9 y 21:9 el mapa enseña más ciudad.
 - **Display → Story picture** decide qué ocupa los lados de las imágenes y vídeos
   4:3 del modo historia: **Extended** (por defecto) continúa la propia imagen y
   **Pool hall frame** la enmarca con paneles de sala de billar. Los logotipos y

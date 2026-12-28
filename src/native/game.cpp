@@ -5,6 +5,7 @@
 #include "display_options.hpp"
 #include "snapshot.hpp"
 #include "menu_frame.hpp"
+#include "story.hpp"
 #include "world.hpp"
 #include "input/input_detail.hpp"
 #include "scenes/scenes.hpp"
@@ -101,6 +102,7 @@ bool inTable = false;
 
 void leaveTable() {
     closeMenu();
+    closeStory();
     active = false;
     release(ready.exchange(nullptr));
     ++session;
@@ -124,6 +126,14 @@ void checkTable() {
 
 void onDrawOt(CPUState* cpu, std::uint32_t) {
     if (!enabled) return;
+    if (isStoryDraw(cpu->gpr[31])) {
+        if (inTable) leaveTable();
+        closeMenu();
+        building = false;
+        captureStory(cpu->gpr[4]);
+        return;
+    }
+    closeStory();
     if (cpu->gpr[31] == kFrontendDrawReturn || cpu->gpr[31] == kTitleDrawReturn) {
         if (inTable) leaveTable();
         building = false;
@@ -345,7 +355,7 @@ PSX_MOD_CONSTRUCTOR(bb_register_table_renderer) {
 
 TableOptions tableOptions() { return settings.load(); }
 extern "C" BBCadence bb_cadence_get() { return BBCadence(rate.load()); }
-extern "C" void bb_native_vblank() { checkTable(); checkMenu(); }
+extern "C" void bb_native_vblank() { checkTable(); checkMenu(); checkStory(); }
 extern "C" int bb_native_pending() { return active; }
 
 extern "C" int bb_native_has_motion() {

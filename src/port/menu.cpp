@@ -5,6 +5,7 @@
 #include "canvas.hpp"
 #include "music_screen.hpp"
 #include "frontend_hud.hpp"
+#include "story_hud.hpp"
 #include "story_sides.hpp"
 #include "audio/local_music.h"
 #include "audio/sendspin_player.h"
@@ -479,6 +480,7 @@ class Menu {
         auto *draw = ImGui::GetForegroundDrawList();
         if (drawGameHud(*draw,size) || drawFrontend(*draw,size)) return;
         drawStorySides(*ImGui::GetBackgroundDrawList(),size);
+        if (drawStory(*draw,size)) return;
         input::drawGameplayPrompts(*draw, {cx-half, cy-0.75f*half}, {cx+half, cy+0.75f*half});
         if (SDL_GetTicks() < hintUntil) {
             const std::string shortcut = input::menuShortcut() + "  Settings";
@@ -546,6 +548,7 @@ public:
         auto *old = ImGui::GetCurrentContext();
         ImGui::SetCurrentContext(context);
         closeFrontend();
+        closeStoryHud();
         closeMusicCover();
         closeStorySides();
         ImGui_ImplOpenGL3_Shutdown();
@@ -622,7 +625,10 @@ public:
             back = false;
         } else if (visible()) {
             auto* under = ImGui::GetBackgroundDrawList();
-            if (!drawFrontend(*under,size)) drawStorySides(*under,size);
+            if (!drawFrontend(*under,size)) {
+                drawStorySides(*under,size);
+                drawStory(*under,size);
+            }
             const auto current = input::menuActionsDown();
             if ((current & ~previous) & actionBit(Action::Cancel)) back = true;
             previous = current;

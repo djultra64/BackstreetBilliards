@@ -46,7 +46,8 @@ void build(ImFontAtlas& atlas, float pixels) {
         add(data::stix,7.25f,headings),
         add(data::liberation,3.15f,english),
         add(data::risque,3.8f,english),
-        add(data::stix,3.25f,english)
+        add(data::stix,3.25f,english),
+        add(data::amarante,2.9f,headings)
     };
     atlas.Build();
     for (size_t i=0; i<types.size(); ++i) types[i].set(loaded[i] ? loaded[i] : body);

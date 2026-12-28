@@ -35,6 +35,7 @@ set(BB_FONT_FILES
     "stix=${BB_FONTS}/STIXTwoText-Medium.otf"
     "liberation=${BB_FONTS}/LiberationSans-Bold.ttf"
     "risque=${BB_FONTS}/Risque-Regular.ttf"
+    "amarante=${BB_FONTS}/Amarante-Regular.ttf"
 )
 list(TRANSFORM BB_FONT_FILES REPLACE "^[a-zA-Z]+=" "" OUTPUT_VARIABLE BB_FONT_DEPS)
 add_custom_command(OUTPUT "${BB_FONT_SOURCE}"
@@ -51,7 +52,9 @@ add_custom_command(OUTPUT "${BB_ART_SOURCE}"
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_fonts.py"
             "${BB_ART_SOURCE}" port/art_data.hpp billiards::port::art
             "panelLeft=${BB_ART}/panel-left.jpg" "panelRight=${BB_ART}/panel-right.jpg"
+            "storyTextbox=${BB_ART}/story-textbox.jpg"
     DEPENDS scripts/embed_fonts.py "${BB_ART}/panel-left.jpg" "${BB_ART}/panel-right.jpg"
+            "${BB_ART}/story-textbox.jpg"
     VERBATIM
 )
 target_sources(psx-runtime PRIVATE "${BB_ART_SOURCE}")
@@ -73,6 +76,8 @@ target_sources(psx-runtime PRIVATE
     src/port/music_remote.cpp
     src/port/music_widgets.cpp
     src/port/frontend_hud.cpp
+    src/port/story_hud.cpp
+    src/native/story.cpp
     src/port/story_sides.cpp
     src/native/picture.cpp
     src/native/menu_frame.cpp

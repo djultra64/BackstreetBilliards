@@ -379,12 +379,10 @@ void drawStorySides(ImDrawList& list, ImVec2 size) {
     const float side = (view - width) / 2;
     if (aspect < 1.34f || side < 1) return;
     const bool panelled = storySides() == StorySides::PoolHall;
-    if (now == Screen::Story) {
-        // Pictures are placed in the view, like everything else the port draws.
-        if (panelled) drawSidePanels(ui::Canvas(list, size, aspect));
-    } else if (now == Screen::StoryMovie && panelled) {
+    if (panelled && now != Screen::Movie) {
+        // As high as the picture, also in a window that is narrower than the view.
         drawSidePanels(ui::Canvas(list, size, view / height));
-    } else {
+    } else if (now != Screen::Story) {
         extendMovie(size, width, height, side);
     }
 }

@@ -6,7 +6,7 @@
 
 namespace billiards::hud {
 
-enum class Face { Text, Title, Display, Menu, Dialog, Credits, Count };
+enum class Face { Text, Title, Display, Menu, Dialog, Credits, Plaque, Count };
 // Called after clearing the GL atlas.
 void build(ImFontAtlas& atlas, float pixels);
 

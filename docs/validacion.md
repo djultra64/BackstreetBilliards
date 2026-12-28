@@ -87,6 +87,16 @@ la pausa y el volumen. También se canceló el vaciado de una lista y se volvió
 a la misma fila de Pause. Una señal estéreo de prueba mostró niveles distintos
 en los dos medidores. Las comprobaciones se hicieron con audio virtual.
 
+## Modo Story
+
+Se compararon con el dibujo original la apertura, el mapa, las escenas con sus
+comandos (Look, Talk, Cue, Item, Move y Save), los retratos, las opciones, los
+mensajes de guardado, la tienda y el texto previo al jefe. Las
+capturas se hicieron a 1920×1080, 2560×1080 y 1440×1080 en la HTPC, con las
+dos opciones de **Story picture**. Si una pantalla usa una primitiva que el port
+no representa, se mantiene el dibujo del juego. No se terminó una partida de la
+historia para ver el final, la derrota ni las pantallas de técnica superada.
+
 No se recorrió cada combinación de mesa y modalidad ni se probaron las tres
 familias de mando físicas. La frecuencia y la latencia de la pantalla de la
 ROG Ally X quedan fuera de estas mediciones.

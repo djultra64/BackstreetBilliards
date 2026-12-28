@@ -5,5 +5,5 @@
 
 namespace billiards::hud::data {
 using Font = std::span<const unsigned char>;
-extern const Font lato, latoBold, bree, stix, liberation, risque;
+extern const Font lato, latoBold, bree, stix, liberation, risque, amarante;
 } // namespace billiards::hud::data
