@@ -1,0 +1,225 @@
+[game]
+name = "Backstreet Billiards"
+id = "SLUS-00659"
+players = 2
+exe = "disc/SLUS_006.59"
+disc = "disc/Backstreet Billiards.cue"
+load_address = "0x80010000"
+entry_pc = "0x8001D60C"
+text_size = "0x0002A000"
+stack_base = "0x801FFFF0"
+
+# Digests are for data Track 01 (first BINARY FILE / TRACK 01).
+[prepare_disc]
+out_dir = "disc"
+bin_name = "Backstreet Billiards.bin"
+cue_name = "Backstreet Billiards.cue"
+boot_exe = "SLUS_006.59"
+known_sizes = [456553776]
+known_md5 = [
+  "c7c7bf8809812f529e2d2df9af578110",
+]
+known_sha1 = [
+  "72a832ed33211fe08b3b8f8db94d1b14bd07edc7",
+]
+known_crc32 = [
+  "9c7177e7",
+]
+
+[recompiler]
+mod_function_entry_funcs = [
+  "0x80081CE4", # Full-screen table fades
+  "0x80083514", "0x8007DB30", "0x80085DA4", "0x8007B98C", "0x80084074",
+  "0x80084344", "0x80082A10", "0x80089994", "0x800899F4",
+]
+mod_instruction_sites = ["0x8006DCD4"]
+seeds = "seeds/ghidra_funcs.txt"
+out_dir = "build/generated/game"
+strict = true
+
+[runtime]
+openbios = true
+hide_hidden_mod_features = true
+window_title = "Backstreet Billiards Recompiled"
+memcard_dir = "saves"
+overlay_cache = true
+overlay_region_floor = "0x10000"
+
+[video]
+renderer = "opengl"
+window_width = 1280
+dynamic_resolution = false
+render_thread = true
+present_thread = true
+vsync = "off"
+internal_resolution = "4x"
+antialiasing = true
+antialiasing_mode = "fxaa_hq"
+geometry_correction = true
+perspective_texturing = true
+texture_filtering = "bilinear"
+texture_lod = "mipmap"
+anisotropic_filtering = 16
+
+[controller]
+default_mode = "digital"
+
+[widescreen]
+native_wide = true
+precise_nclip = true
+# HUD coordinates are centred on (0, 0). The SDK's layout heuristics assume a
+# top-left origin, so they would misplace the panels.
+nw_hud_corners = false
+nw_backdrop = false
+auto_ui_squash = false
+hud_sprt_squash = false
+
+[widescreen.cull]
+# "slti v0, v0, 257": right edge. First four: room sectors; rest: mesh faces.
+slti_sites = [
+  "0x80078308", "0x8007831C", "0x80078330", "0x80078344", "0x8007DE0C", "0x8007DE20",
+  "0x8007DE34", "0x8007E0B4", "0x8007E0C8", "0x8007E0DC", "0x8007E37C", "0x8007E390",
+  "0x8007E3A4", "0x8007E63C", "0x8007E650", "0x8007E664", "0x8007E8E8", "0x8007E8FC",
+  "0x8007E910", "0x8007EBA8", "0x8007EBBC", "0x8007EBD0", "0x8007EE64", "0x8007EE78",
+  "0x8007EE8C", "0x8007F0CC", "0x8007F0E0", "0x8007F0F4", "0x8007F32C", "0x8007F340",
+  "0x8007F354", "0x8007F58C", "0x8007F5A0", "0x8007F5B4", "0x8007F82C", "0x8007F840",
+  "0x8007F854", "0x8007F868", "0x8007FB1C", "0x8007FB30", "0x8007FB44", "0x8007FB58",
+  "0x8007FE0C", "0x8007FE20", "0x8007FE34", "0x8007FE48", "0x80080104", "0x80080118",
+  "0x8008012C", "0x80080140", "0x800803F4", "0x80080408", "0x8008041C", "0x80080430",
+  "0x80080724", "0x80080738", "0x8008074C", "0x80080760", "0x80080AA0", "0x80080AB4",
+  "0x80080AC8", "0x80080ADC", "0x80080E34", "0x80080E48", "0x80080E5C", "0x80080E70",
+  "0x80081224", "0x80081238", "0x8008124C", "0x80081260", "0x80081560", "0x80081574",
+  "0x80081588", "0x8008159C",
+]
+# "slti v0, v0, -256": left edge, same tests.
+slti_lower_sites = [
+  "0x80078358", "0x8007836C", "0x80078380", "0x80078394", "0x8007DE48", "0x8007DE5C",
+  "0x8007DE70", "0x8007E0F0", "0x8007E104", "0x8007E118", "0x8007E3B8", "0x8007E3CC",
+  "0x8007E3E0", "0x8007E678", "0x8007E68C", "0x8007E6A0", "0x8007E924", "0x8007E938",
+  "0x8007E94C", "0x8007EBE4", "0x8007EBF8", "0x8007EC0C", "0x8007EEA0", "0x8007EEB4",
+  "0x8007EEC8", "0x8007F108", "0x8007F11C", "0x8007F130", "0x8007F368", "0x8007F37C",
+  "0x8007F390", "0x8007F5C8", "0x8007F5DC", "0x8007F5F0", "0x8007F87C", "0x8007F890",
+  "0x8007F8A4", "0x8007F8B8", "0x8007FB6C", "0x8007FB80", "0x8007FB94", "0x8007FBA8",
+  "0x8007FE5C", "0x8007FE70", "0x8007FE84", "0x8007FE98", "0x80080154", "0x80080168",
+  "0x8008017C", "0x80080190", "0x80080444", "0x80080458", "0x8008046C", "0x80080480",
+  "0x80080774", "0x80080788", "0x8008079C", "0x800807B0", "0x80080AF0", "0x80080B04",
+  "0x80080B18", "0x80080B2C", "0x80080E84", "0x80080E98", "0x80080EAC", "0x80080EC0",
+  "0x80081274", "0x80081288", "0x8008129C", "0x800812B0", "0x800815B0", "0x800815C4",
+  "0x800815D8", "0x800815EC",
+]
+# Facing tests: the room sector gate, then the 20 mesh primitive types.
+nclip_exact_sites = [
+  "0x80078270", "0x8007DDD8", "0x8007E080", "0x8007E348", "0x8007E608", "0x8007E8B4",
+  "0x8007EB74", "0x8007EE30", "0x8007F098", "0x8007F2F8", "0x8007F558", "0x8007F7C0",
+  "0x8007FAB0", "0x8007FDA0", "0x80080098", "0x80080388", "0x800806B8", "0x80080A34",
+  "0x80080DC8", "0x800811B8", "0x800814F4",
+]
+
+# Mesh faces are dropped when any GTE error bit is set. In the wide view, keep the
+# faces whose only error is a saturated screen X/Y or a negative area.
+[[widescreen.cull.masked_reject]]
+address = "0x8007DDAC"
+expected = "0x14400080"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007E054"
+expected = "0x14400088"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007E31C"
+expected = "0x14400088"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007E5DC"
+expected = "0x14400081"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007E888"
+expected = "0x14400086"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007EB48"
+expected = "0x14400085"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007EE04"
+expected = "0x14400070"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007F06C"
+expected = "0x14400070"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007F2CC"
+expected = "0x14400070"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007F52C"
+expected = "0x14400070"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007F794"
+expected = "0x14400092"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007FA84"
+expected = "0x14400092"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8007FD74"
+expected = "0x14400092"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8008006C"
+expected = "0x14400092"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8008035C"
+expected = "0x144000A2"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8008068C"
+expected = "0x144000B5"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x80080A08"
+expected = "0x144000BB"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x80080D9C"
+expected = "0x144000D2"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x8008118C"
+expected = "0x144000A3"
+reject_mask = "0x7F870000"
+
+[[widescreen.cull.masked_reject]]
+address = "0x800814C8"
+expected = "0x144000B6"
+reject_mask = "0x7F870000"
+
+# The mesh renderer keeps only FLAG bit 31. The wide view also needs the bits it
+# summarizes. The result is nonzero in the same cases, so 4:3 is unaffected.
+[mod_immediate]
+sites = [
+  { address = "0x8007DBA0", expected = "0x3C088000", group = 20, values = [0xFF87] }, # lui t0, 0x8000
+]

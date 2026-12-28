@@ -1,0 +1,16 @@
+diff --git a/tools/aot_overlay_spike/extract_generic.py b/tools/aot_overlay_spike/extract_generic.py
+--- a/tools/aot_overlay_spike/extract_generic.py
++++ b/tools/aot_overlay_spike/extract_generic.py
+@@ -1055,6 +1055,12 @@
+     load_addr=int(str(game.get('load_address','0x80010000')),16)
+     text_size=int(str(game.get('text_size','0x00080000')),16)
+     floor = (load_addr + text_size) & 0x1FFFFFFF
++    # Match runtime.overlay_region_floor. A second EXE can replace the
++    # *entire* loader. Splitting it at the old end cuts through functions
++    # and loses the single-image contract needed for declared entries.
++    override = doc.get('runtime', {}).get('overlay_region_floor')
++    if override is not None:
++        floor = (int(override, 16) if isinstance(override, str) else override) & 0x1FFFFFFF
+     floor_page = (floor // 0x1000) * 0x1000        # page-align down
+     disc=os.path.abspath(a.disc) if a.disc else os.path.join(root, disc_rel)
+     print(f"game={game.get('id')} disc={os.path.basename(disc)} load=0x{load_addr:08X} floor=0x{floor_page:08X}")

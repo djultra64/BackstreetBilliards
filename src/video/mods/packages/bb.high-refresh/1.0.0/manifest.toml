@@ -1,0 +1,46 @@
+format_version = 11
+id = "bb.high-refresh"
+version = "1.0.0"
+name = "High Refresh Rate"
+author = "djultra64"
+description = "Smoother camera and ball movement on fast displays."
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "SLUS-00659"
+
+[[feature]]
+id = "high-refresh"
+name = "High refresh rate"
+description = "Draws extra images of the table between the game's own, with the camera and balls at their true positions in between. Game speed, physics and controls do not change."
+group = "Visual"
+default_enabled = true
+hidden = true
+
+[[option]]
+feature = "high-refresh"
+id = "cadence"
+label = "Frame rate"
+type = "choice"
+default = "auto"
+
+[[option.choice]]
+value = "original"
+label = "Original (60)"
+
+[[option.choice]]
+value = "auto"
+label = "Match display"
+
+[[option.choice]]
+value = "120"
+label = "120"
+
+[[option.choice]]
+value = "uncapped"
+label = "Unlimited"
+
+[[plugin]]
+feature = "high-refresh"
+id = "bb.high-refresh"

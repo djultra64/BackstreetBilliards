@@ -1,0 +1,16 @@
+[title]
+launcher = "recomp-ui"
+executable = "BackstreetBilliards"
+target = "psx-runtime"
+preloaded_mods = "src/wide/mods"
+
+[build]
+catalog_output = "@BUILD@/mods-catalog"
+catalog_roots = ["src/wide/mods", "src/scenes/mods", "src/video/mods"]
+hook_sources = ["src/wide/bb_wide.c"]
+bios_stems = ["OpenBIOS"]
+pgxp = true
+netplay = false
+playtest_diagnostics = false
+static_overlays = true
+include_directories = ["src"]

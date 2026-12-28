@@ -1,0 +1,41 @@
+Apply FXAA to display-rate images, and capture native wide images in present_seq.
+
+--- a/runtime/src/gpu_gl_renderer.c
++++ b/runtime/src/gpu_gl_renderer.c
+@@ -10765,8 +10765,16 @@
+     return (float)units * (float)as / (float)scale;
+ }
+ 
++/* Display-rate images run the built-in FXAA themselves (presentation_gpu.inc).
++ * The other effects read marks, depth or history of the native picture. */
++static int presentation_postfx_repeatable(void) {
++    for (int i = 0; i < PFX_NSTAGES; i++)
++        if (pfx_stage_on(i) && i != PFX_STAGE_AA && i != PFX_STAGE_HQ) return 0;
++    return 1;
++}
++
+ static int presentation_display_unobstructed(void) {
+-    return !postfx_active() && !psx_host_ui_capture_active() &&
++    return presentation_postfx_repeatable() && !psx_host_ui_capture_active() &&
+         !ov_needs_present() && !s_rth_ov.px[0] && !s_rth_ov.px[1] &&
+         !s_rth_ov.px[2] && !s_rth_ov.px[3];
+ }
+@@ -11093,6 +11101,7 @@
+                            ? (float)wide_as / (float)s_out_scale : 1.0f;
+     present_target_quad(tex, (float)g_wide_w * wext, (float)VRAM_H * wext,
+                         0, disp_y, g_wide_w, disp_h, linear, lx, ly, lw, lh, 1, 1, s_out_scale);
++    if (rth_replaying()) seq_grab(fbo, 0, disp_y, g_wide_w, disp_h, s_out_scale, 0);
+     postfx_note_source(fbo, tex, (float)g_wide_w * wext, (float)VRAM_H * wext,
+                       0, disp_y, g_wide_w, disp_h);
+     if (!s_hiw && wide_surface_center_is_canonical(fbo) && g_wide_w > 2 * g_wide_off)
+--- a/runtime/src/presentation_gpu.inc
++++ b/runtime/src/presentation_gpu.inc
+@@ -415,6 +415,8 @@
+     present_target_quad(s_pgpu_color, VRAM_W, VRAM_H, crop[0], crop[1], crop[2],
+                         crop[3], s_display_sample.linear, lx, ly, lw, lh, 1, 1,
+                         s_pgpu_scale);
++    /* Same place as on a native image: after the picture, before bars and HUD. */
++    if (postfx_active()) postfx_present(0, 1, lx, ly, lw, lh);
+     if (s_display_sample.shutter < WS_SHUTTER_OPEN_FULL && !s_display_sample.force_4_3)
+         present_shutter_bars(s_display_sample.shutter, lx, ly, lw, lh,
+                              s_display_sample.shutter_reveal, s_display_sample.shutter_total);

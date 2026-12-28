@@ -1,0 +1,111 @@
+diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -571,6 +571,16 @@
+ }
+ #endif
+ static PlayerInput g_players[PSX_MAX_PLAYERS];
++/* Backstreet Billiards title input. SDL event routing and SIO seat ownership
++ * stay in the runtime; the title observes input and replaces pad words. */
++extern "C" int bb_input_activate(int enabled);
++extern "C" void bb_input_shutdown();
++extern "C" int bb_input_event(const SDL_Event* event);
++extern "C" int bb_input_menu_chord();
++extern "C" SDL_Window* bb_psx_input_window() { return sdl_window; }
++extern "C" SDL_Gamepad* bb_psx_assigned_gamepad(unsigned seat) {
++    return seat < PSX_MAX_PLAYERS ? g_players[seat].handle : nullptr;
++}
+ static double g_mouse_sensitivity = 1.0;
+ static bool   g_mouse_sensitivity_set = false;
+ static bool   g_mouse_capture_wanted = true;   /* mouse_capture; MouseCapture hotkey toggles */
+@@ -4850,6 +4860,7 @@
+ }
+ 
+ static void shutdown_runtime(void) {
++    bb_input_shutdown();
+     input_replay_shutdown();
+ #if PSX_BOARD_EXTERNAL
+     if (!psx_board_flush_saves())
+@@ -4891,6 +4902,7 @@
+ /* Tear down the game window/GL/audio after a lobby soft-return. Leaves SDL
+  * subsystems and the lobby WebSocket intact for the next launcher session. */
+ static void teardown_game_session_keep_lobby(void) {
++    bb_input_shutdown();
+ #if PSX_BOARD_EXTERNAL
+     if (!psx_board_flush_saves())
+         std::fprintf(stderr, "psxrecomp: board native saves could not be written; prior files preserved\n");
+@@ -7603,6 +7615,8 @@
+     return steam_desktop_echo_guard();
+ }
+ 
++extern "C" int bb_psx_keyboard_usable() { return !steam_desktop_echo_guard(); }
++
+ static PadSources pad_sources_for(const PlayerInput& p, bool dev_here) {
+     PadSources s;
+     s.device   = (p.kind != 0);
+@@ -10103,6 +10117,8 @@
+ 
+ /* Menu actions execute at a VBlank boundary without resetting the guest. */
+ static int runtime_menu_chord_down(void) {
++    if (const int title_chord = bb_input_menu_chord(); title_chord >= 0)
++        return title_chord;
+     return p1_host_button_down(nullptr, SDL_CONTROLLER_BUTTON_BACK) &&
+            p1_host_button_down(nullptr, SDL_CONTROLLER_BUTTON_LEFTSTICK);
+ }
+@@ -10313,6 +10329,7 @@
+ #endif
+         SDL_Event ev;
+         while (!g_headless && SDL_PollEvent(&ev)) {
++            if (!steam_desktop_echo_event(ev)) (void)bb_input_event(&ev);
+             if (ev.type == SDL_QUIT) {
+                 psx_runtime_menu_close();
+                 psx_crash_trace_set_exit_origin("sdl_window_close");
+@@ -10392,6 +10409,7 @@
+         }
+         SDL_Event ev;
+         while (SDL_PollEvent(&ev)) {
++            if (!steam_desktop_echo_event(ev)) (void)bb_input_event(&ev);
+             (void)psx_local_mouse_event(ev);
+             host_pause_forward_pad_release(ev);
+             if (ev.type == SDL_QUIT) {
+@@ -10441,6 +10459,7 @@
+ static bool host_pause_event(const SDL_Event& ev);  /* P3: input sink */
+ static bool host_pause_event(const SDL_Event& ev) {
+     if (steam_desktop_echo_event(ev)) return true;
++    if (bb_input_event(&ev)) return true;
+     return psx_host_input_sink_dispatch(&ev) != 0;
+ }
+ 
+@@ -10581,6 +10600,7 @@
+ #endif
+         SDL_Event ev;
+         while (SDL_PollEvent(&ev)) {
++            if (!steam_desktop_echo_event(ev)) (void)bb_input_event(&ev);
+             (void)psx_local_mouse_event(ev);
+             host_pause_forward_pad_release(ev);
+             if (ev.type == SDL_QUIT) {
+@@ -10779,6 +10799,7 @@
+     SDL_Event ev;
+     while (SDL_PollEvent(&ev)) {
+         if (steam_desktop_echo_event(ev)) continue;
++        if (bb_input_event(&ev)) continue;
+         if (psx_local_mouse_event(ev)) continue;
+         /* In-game overlay provider sees events first (host_overlay.h P3). */
+         if (psx_host_input_sink_dispatch(&ev)) continue;
+@@ -23504,6 +23525,7 @@
+         return false;
+     };
+     auto start_mod_session = [&](bool netplay) -> bool {
++        bb_input_shutdown();
+         mod_runtime_set_progress_hook(starvation_watchdog_heartbeat);
+         /* Clear game-owned controller overrides/policies and load/disc-speed
+          * choices first so disabling a package cannot leave its prior state
+@@ -23565,6 +23587,8 @@
+         if (const char* error = mod_runtime_activation_error()) {
+             return mod_session_failed(error);
+         }
++        if (!bb_input_activate(!netplay && !g_headless))
++            return mod_session_failed("The title controller input could not be started.");
+         resolved_audio_buffer_ms = psx_audio_sync_target(configured_audio_buffer_ms);
+         func_override_install();
+         if (!psx_mod_immediate_session_valid()) {

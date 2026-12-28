@@ -1,0 +1,14 @@
+diff --git a/cmake/PsxTitle.cmake b/cmake/PsxTitle.cmake
+--- a/cmake/PsxTitle.cmake
++++ b/cmake/PsxTitle.cmake
+@@ -316,8 +316,8 @@
+     if(DEFINED PSXT_DIAGNOSTICS_OSD AND NOT PSXT_DIAGNOSTICS_OSD)
+         list(APPEND _diagnostic_options NO_OSD)
+     endif()
+-    if(_mods STREQUAL "NONE")
+-        # A deliberate reference build may omit the title's product catalog.
++    if(_mods STREQUAL "NONE" OR (DEFINED PSXT_PLAYTEST_DIAGNOSTICS AND NOT PSXT_PLAYTEST_DIAGNOSTICS))
++        # A title can have presentation plugins without a session recorder.
+     elseif(PSXT_DIAGNOSTICS_CUSTOM)
+         psxrecomp_playtest_diagnostics_defaults(${_target} MOD_ID "${PSXT_DIAGNOSTICS_ID}"
+             RECORDING_FEATURE "${PSXT_DIAGNOSTICS_RECORDING_FEATURE}")

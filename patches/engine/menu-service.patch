@@ -1,0 +1,12 @@
+diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -20433,6 +20433,8 @@
+ static void host_pause_service(void) {
+     if (!g_ovl_on) return;
+     mh_refresh_snapshot();
++    extern void bb_menu_service();
++    bb_menu_service();
+     ovl_session_service();
+     if (const int disc = g_ovl_disc_req.exchange(0)) {
+         const int rc = disc_cycle_now(disc);

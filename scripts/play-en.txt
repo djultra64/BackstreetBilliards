@@ -1,0 +1,35 @@
+Backstreet Billiards Recompiled
+PC port by djultra64
+
+Extract the entire folder to a writable location. Run BackstreetBilliards
+on Linux or BackstreetBilliards.exe on Windows. Keep the executable, folders
+and CHD of your own disc together. This is a private build.
+
+Press F10 or Ctrl+L for port settings. Hold View or Back on Xbox, Share or
+Create on PlayStation, or − on Switch and click the left stick. Choose Apply
+to save changes. The language setting covers the port menus, the music
+browser and the new on-screen prompts.
+
+Action                         Keyboard  Xbox    PlayStation    Switch
+Confirm or shoot               Z         A       Cross          B
+Cancel or move cue ball        X         Y       Triangle       X
+Cue angle                      C         B       Circle         A
+Cue contact or power mode      V         X       Square         Y
+Start or pause                 Enter     Menu    Options        +
+Overhead view                  Tab       View    Share/Create   −
+
+Use the arrow keys, D-pad or left stick to aim. Use Q and E to zoom in and
+out, 1 for ball numbers and 3 for the free camera. In Controls you can remap
+actions or select a controller family if automatic detection is incorrect.
+The icon beside POWER CHANGE shows the current binding for the power mode.
+
+Pause a game and select Music. Add a folder or local files, open Playlist and
+select a track. Playback continues when you return to the table. Stopping
+playback restores the original music. Supported formats include MP3, WAV,
+FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA and AIFF.
+
+In Display, choose 16:9 or 21:9, internal resolution and filtering. The game
+follows your monitor's refresh rate by default. The 120 Hz and Unlimited modes
+render extra table images at normal game speed.
+Original movies and menus keep their original timing. On narrower screens
+21:9 adds bars above and below the picture.

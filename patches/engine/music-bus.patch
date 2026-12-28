@@ -1,0 +1,93 @@
+diff --git a/runtime/src/cdrom.c b/runtime/src/cdrom.c
+--- a/runtime/src/cdrom.c
++++ b/runtime/src/cdrom.c
+@@ -1458,7 +1458,9 @@
+      * cdc.cpp GetCDAudio comment). */
+     cd_apply_decode_volume(pcm_44100, out_frames);
+     xa_zero_scan(pcm_44100, out_frames, lba, 1);
+-    spu_cd_audio_push(pcm_44100, out_frames);
++    /* The disc distinguishes BGM from XA movie sound by sector range. */
++    extern void bb_spu_push_xa(const int16_t*, int, int);
++    bb_spu_push_xa(pcm_44100, out_frames, lba);
+     trace_cdrom('A', 0,
+                 ((uint32_t)file << 24) | ((uint32_t)channel << 16) |
+                 ((uint32_t)coding << 8) | ((uint32_t)(out_frames / 32) & 0xFFu),
+diff --git a/runtime/src/spu.c b/runtime/src/spu.c
+--- a/runtime/src/spu.c
++++ b/runtime/src/spu.c
+@@ -461,7 +461,14 @@
+     return (int16_t)raw;
+ }
+ 
++/* This per-sample annotation belongs to presentation only. It never
++ * changes CD decoder timing, SPU input samples or the guest capture bus. */
++#include "port/music_bus.h"
++static uint8_t bb_cd_music[SPU_CD_RING_FRAMES];
++static int bb_mix_level = BB_BGM_UNITY;
++
+ static void cd_audio_reset_queue(void) {
++    bb_mix_level = BB_BGM_UNITY;
+     memset(cd_ring, 0, sizeof(cd_ring));
+     cd_read_pos = 0;
+     cd_write_pos = 0;
+@@ -480,6 +487,11 @@
+ }
+ 
+ void spu_cd_audio_push(const int16_t* stereo, int frames) {
++    bb_spu_push_xa(stereo, frames, -1);
++}
++
++void bb_spu_push_xa(const int16_t* stereo, int frames, int lba) {
++    const int bgm = bb_bgm_sector(lba);
+     spu_catch_up();   /* samples owed so far consume the CD data queued before this push */
+     if (!stereo || frames <= 0) return;
+ 
+@@ -499,6 +511,7 @@
+     }
+ 
+     for (uint32_t i = 0; i < in_frames; i++) {
++        bb_cd_music[cd_write_pos] = (uint8_t)bgm;
+         cd_ring[cd_write_pos * 2u + 0u] = stereo[i * 2u + 0u];
+         cd_ring[cd_write_pos * 2u + 1u] = stereo[i * 2u + 1u];
+         cd_write_pos = (cd_write_pos + 1u) % SPU_CD_RING_FRAMES;
+@@ -544,6 +557,8 @@
+         cd_ring[i * 2u + 1u] = (int16_t)(uint16_t)(p[2] | (p[3] << 8));
+     }
+     cd_read_pos = 0;
++    memset(bb_cd_music, 0, sizeof(bb_cd_music));
++    bb_mix_level = BB_BGM_UNITY;
+     cd_write_pos = n % SPU_CD_RING_FRAMES;
+     cd_frame_count = n;
+     g_spu_cd_restored = 1;
+@@ -1304,6 +1319,7 @@
+ 
+             int16_t cd_l = 0;
+             int16_t cd_r = 0;
++            const int bgm = cd_frame_count && bb_cd_music[cd_read_pos];
+             if (cd_audio_pop(&cd_l, &cd_r)) {
+                 /* got a frame */
+             } else if (cd_on && cd_push_frames != 0) {
+@@ -1312,6 +1328,7 @@
+             if (cd_on) {
+                 int32_t ccl = ((int32_t)cd_l * cd_vol_l) >> 15;
+                 int32_t ccr = ((int32_t)cd_r * cd_vol_r) >> 15;
++                if (bgm) bb_bgm_gain(&bb_mix_level, &ccl, &ccr);
+                 mix_l += ccl;
+                 mix_r += ccr;
+                 if (cd_rev) {
+@@ -1453,6 +1470,7 @@
+              * bit 2 (with bit 0) its reverb send. */
+             int16_t cd_l = 0;
+             int16_t cd_r = 0;
++            const int bgm = cd_frame_count && bb_cd_music[cd_read_pos];
+             if (cd_audio_pop(&cd_l, &cd_r)) {
+                 /* got a frame */
+             } else if (cd_on && cd_push_frames != 0) {
+@@ -1461,6 +1479,7 @@
+             if (cd_on) {
+                 int32_t ccl = ((int32_t)cd_l * cd_vol_l) >> 15;
+                 int32_t ccr = ((int32_t)cd_r * cd_vol_r) >> 15;
++                if (bgm) bb_bgm_gain(&bb_mix_level, &ccl, &ccr);
+                 mix_l += ccl;
+                 mix_r += ccr;
+                 if (cd_rev) {

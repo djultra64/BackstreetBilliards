@@ -1,0 +1,119 @@
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -265,6 +265,10 @@
+ static uint32_t ws_last_tag_stamp = (uint32_t)-1000; /* frame of newest tag */
+ static uint32_t ws_last_3d_stamp  = (uint32_t)-1000; /* frame of newest shaded prim (diagnostic) */
+ extern uint64_t s_frame_count;               /* defined in debug_server.c */
++extern void bb_input_clear_prompt_pages(void);
++extern void bb_input_clear_prompt_page(int x, int y, int w, int h);
++extern void bb_input_note_prompt_sprite(const uint32_t *words, unsigned texpage,
++                                        int clip_y, int dx, int dy, uint32_t frame);
+ extern int      mdec_recently_active(uint32_t within_frames);  /* mdec.c */
+ 
+ static int ws_configured(void) { return ws_xnum != ws_xden; }
+@@ -4762,6 +4766,7 @@
+ /* ---- Initialization ---- */
+ 
+ static void gpu_reset_state(int clear_vram) {
++    bb_input_clear_prompt_pages();
+     ws_reset_scene_history();
+     if (clear_vram) {
+         memset(vram, 0, sizeof(vram));
+@@ -7024,6 +7029,11 @@
+     x0 += draw_offset_x; y0 += draw_offset_y;
+     const int dw = (ws_w && ws_w != w) ? ws_w : w;
+     if (draw_area_out_rect(x0, y0, dw, ws_h)) return;
++    /* Title presentation observes the original packet without changing VRAM. */
++    if (gp0_ot_rank == 1023 && gp0_cmd_source_addr != UINT32_MAX && !g_psx_render_pass_active)
++        bb_input_note_prompt_sprite(gp0_cmd_buf, current_texpage() & 0x1ffu,
++                                    (int)draw_area_top, draw_offset_x, draw_offset_y,
++                                    (uint32_t)s_frame_count);
+     setup_textured_draw(color24, semi_trans, raw_texture);
+     if (dw != w || ws_h != h)
+         gr_draw_textured_rect_scaled(x0, y0, dw, ws_h, u0, v0, u0 + w, v0 + h,
+@@ -7183,6 +7193,8 @@
+      * VRAM. Routed through the renderer so it also fills the hi-res
+      * supersampling mirror (no-op cost when supersampling is off). */
+     gr_fill_rect((int)dst_x, (int)dst_y, (int)width, (int)height, color16);
++    if (!g_psx_render_pass_active)
++        bb_input_clear_prompt_page((int)dst_x, (int)dst_y, (int)width, (int)height);
+     gpu_timeline_note(GTL_FILL, dst_x | (dst_y << 16), width | (height << 16));
+ 
+     /* Native-wide: when the game clears a display buffer, clear the full width
+@@ -9442,6 +9454,7 @@
+     if (len != gpu_snapshot_bytes()) return 0;
+     pst_r_init(&r, p, len);
+     if (!gpu_snap_parse(&r)) return 0;
++    bb_input_clear_prompt_pages();
+     (void)psx_video_timing_set_pal((int)video_mode);
+     (void)psx_video_timing_set_interlaced((int)vertical_interlace);
+     ws_reset_scene_history();
+diff --git a/runtime/src/gpu_gl_renderer.c b/runtime/src/gpu_gl_renderer.c
+--- a/runtime/src/gpu_gl_renderer.c
++++ b/runtime/src/gpu_gl_renderer.c
+@@ -75,6 +75,8 @@
+  * half-GL hybrid. */
+ 
+ #include "host_overlay.h"
+ #include "psx_diagnostics_policy.h"
+ #include "gpu.h"
++extern uint32_t bb_input_record_prompt_frame(int x, int y, int w, int h, uint32_t frame);
++extern void bb_input_select_prompt_frame(uint32_t frame);
+ #include "gpu_render.h"
+@@ -7258,6 +7260,7 @@
+                          uint64_t stream_generation, int stream_lba, int delivered_lba,
+                          uint32_t decode_serial) {
+     GL_RT_SYNC("present");
++    bb_input_select_prompt_frame(0);  /* CPU upload / FMV */
+     const uint32_t cpu_shutter = s_cpu_wide_shutter;
+     const int cpu_shutter_reveal = s_cpu_wide_shutter_reveal;
+     const int cpu_shutter_total = s_cpu_wide_shutter_total;
+@@ -10816,6 +10819,9 @@
+         gl_rth_acquire("present_oversize");
+     }
+     if (!s_ctx || !s_raster_ok) return;
++    if (!rt_on_render_thread())
++        bb_input_select_prompt_frame(bb_input_record_prompt_frame(disp_x, disp_y, w, h,
++                                                                  (uint32_t)s_frame_count));
+     PSTAGE(0);
+     flush_flat_batch();
+     flush_tex_batch();
+@@ -11019,6 +11025,9 @@
+         gl_rth_acquire("present_oversize");
+     }
+     if (!s_ctx || !s_raster_ok || g_wide_w <= 0) return 0;
++    if (!rt_on_render_thread())
++        bb_input_select_prompt_frame(bb_input_record_prompt_frame(disp_x, disp_y, 512, disp_h,
++                                                                  (uint32_t)s_frame_count));
+     GLuint fbo = 0, tex = 0;
+     int wide_as = 0;
+     for (int i = 0; i < WIDE_MAX_SURF; i++)
+@@ -11897,6 +11906,7 @@
+     int32_t needs_present, has, w[OVERLAY_COUNT], h[OVERLAY_COUNT];
+     float   slide;
+     int32_t args[8], nargs;
++    uint32_t bb_prompt_frame;
+ } RthOvHdr;
+ 
+ static int rth_record_present(uint16_t op, int n, const int32_t *v) {
+@@ -11906,6 +11916,11 @@
+     memset(&hd, 0, sizeof hd);
+     hd.latency_frame=latency_ring_current_frame();
+     hd.guest_cycle=psx_get_cycle_count();
++    /* Carry the title proof with this particular game image. Replay may
++     * run after the emulation thread has already drawn the next page. */
++    hd.bb_prompt_frame = bb_input_record_prompt_frame(v[0], v[1],
++        op == RTH_PRESENT_WIDE ? 512 : v[2], op == RTH_PRESENT_WIDE ? v[2] : v[3],
++        (uint32_t)s_frame_count);
+     hd.geometry_timing = s_geometry_record_timing;
+     s_geometry_record_timing = (GeometryTiming){0};
+     hd.present_deadline = s_present_deadline_record;
+@@ -11966,6 +11981,7 @@
+     presentation_display_cancel();
+     RthOvHdr hd;
+     memcpy(&hd, p, sizeof hd);
++    bb_input_select_prompt_frame(hd.bb_prompt_frame);
+     const uint8_t *q = p + sizeof hd;
+     memset(&s_rth_ov, 0, sizeof s_rth_ov);
+     s_rth_ov.valid = 1;

@@ -1,0 +1,46 @@
+diff --git a/runtime/src/main.cpp b/runtime/src/main.cpp
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -1180,8 +1180,11 @@
+     const int disp = slot + 1;
+     if (!is_load && ok)
+         psx_savestate_menu_note_slots_changed();
+-    if (is_load && ok)
++    if (is_load && ok) {
+         savestate_input_guard_arm();
++        extern void bb_scene_reset();
++        bb_scene_reset();
++    }
+     if (slot == SAVESTATE_QUICK_SLOT) {
+         snprintf(buf, sizeof(buf), "%s", is_load
+                  ? (ok ? "Quick loaded" : "Quick load failed")
+@@ -20331,6 +20334,8 @@
+ static void recomp_overlay_setup(const char* argv0, const std::string& title,
+                                  const std::string& disc, bool lock_mode, bool lock_device,
+                                  const int* locked_modes) {
++    extern void bb_install_port_menu();
++    bb_install_port_menu();
+     const char* e = std::getenv("PSX_OVERLAY");
+     const PsxMenuProvider* p = psx_menu_provider();
+     g_menu_host.default_selection = 0;
+@@ -21924,7 +21929,7 @@
+      * bundled game.toml. Any field present there overrides the config value;
+      * the command line (--bios/--disc) still wins over the file. Absent =>
+      * fall through to game.toml. The file is the launcher's persistence. */
+-    bool skip_launcher_setting = false;  /* [launcher] skip_launcher from settings.toml */
++    bool skip_launcher_setting = true;  /* This port has an in-game interface. */
+     std::string settings_bios_storage;  /* must outlive resolve_bios_for_runtime */
+     std::string netplay_player_name;     /* [netplay] player_name from settings.toml */
+     bool has_netplay_player_name = false;
+diff --git a/runtime/src/gpu.c b/runtime/src/gpu.c
+--- a/runtime/src/gpu.c
++++ b/runtime/src/gpu.c
+@@ -5188,6 +5188,8 @@
+     /* Trusted package-selected plugins run on guest VBlank, independent of
+      * host presentation, pacing, turbo, or skipped frames. */
+     mod_runtime_on_vblank();
++    extern void bb_port_vblank(void);
++    bb_port_vblank();
+     psx_irq_raise(0, 0); /* IRQ_VBLANK (gpu_vblank_tick) */
+     if (!vblank_callback)
+         return;

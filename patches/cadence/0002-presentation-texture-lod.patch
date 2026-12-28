@@ -1,0 +1,42 @@
+Let private images use the renderer's texture LOD and open-edge sampling.
+
+--- a/runtime/include/presentation_gpu.h
++++ b/runtime/include/presentation_gpu.h
+@@ -17,9 +17,16 @@
+     int16_t semi; /* -1 opaque, otherwise PS1 mode 0..3 */
+     int16_t clip[4]; /* inclusive native VRAM draw area */
+     uint16_t uv_limits[4];
+-    uint8_t filter; /* 0 nearest, 1 bilinear, 2 stable, 3 xBR */
++    uint8_t filter; /* 0 nearest, 1 bilinear, 2 stable, 3 xBR; plus the bits below */
+ } PsxPresentationMaterial;
+ 
++/* The renderer's own per-primitive sampling bits, so a private image can match
++ * the native one: mip/anisotropic filtering ([video] texture_lod) and a texture
++ * edge the primitive reaches but does not cross. */
++#define PSX_PRESENTATION_FILTER_LOD 16
++#define PSX_PRESENTATION_FILTER_OPEN_U 32
++#define PSX_PRESENTATION_FILTER_OPEN_V 64
++
+ /* Source-geometry integration for OpenGL and Vulkan. Calls serialize with
+  * the renderer owner. Vulkan records the copy inline in native command order.
+  * Unsupported backends return failure and keep ordinary presentation.
+--- a/runtime/src/presentation_gpu.inc
++++ b/runtime/src/presentation_gpu.inc
+@@ -659,7 +659,7 @@
+     for(uint32_t i=0;i<count;++i) {
+         if(tri[i].resource>=materials)return 0;
+         const PsxPresentationMaterial *m=&mat[tri[i].resource];
+-        if(m->semi< -1 || m->semi>3 || m->filter>3 || (m->flags&~31u) ||
++        if(m->semi< -1 || m->semi>3 || (m->filter&15)>3 || (m->filter&128) || (m->flags&~31u) ||
+             (m->texture_window&~0xFFFFFu) || m->clip[0]<0 || m->clip[1]<0 ||
+             m->clip[2]>=VRAM_W || m->clip[3]>=VRAM_H ||
+             ((m->flags&PSX_PRESENTATION_TEXTURED) && (!pgpu_version(m->texture_version) ||
+@@ -712,7 +712,7 @@
+     glClearColor(0,0,0,0);glClearStencil(0);glClear(GL_COLOR_BUFFER_BIT|GL_STENCIL_BUFFER_BIT);
+     pgpu_program_state(s_pgpu_geo_prog);pgpu_program_state(s_pgpu_tex_prog);
+     pgpu_uniform_i(s_pgpu_tex_prog,"u_vram",0);pgpu_uniform_i(s_pgpu_tex_prog,"u_palette",1);
+-    pgpu_uniform_i(s_pgpu_tex_prog,"u_hd_texture",2);pgpu_uniform_i(s_pgpu_tex_prog,"u_aniso",1);
++    pgpu_uniform_i(s_pgpu_tex_prog,"u_hd_texture",2);pgpu_uniform_i(s_pgpu_tex_prog,"u_aniso",s_tex_aniso);
+     int needs_stencil=strict;
+     for(uint32_t i=0;i<count && !needs_stencil;++i)
+         needs_stencil=(mat[tri[i].resource].flags&PSX_PRESENTATION_MASK_CHECK)!=0;

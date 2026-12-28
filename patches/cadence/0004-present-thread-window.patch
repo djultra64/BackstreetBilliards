@@ -1,0 +1,96 @@
+Give the composing context its own hidden window on Linux while the present
+thread runs: EGL refuses one window on two threads, and Mesa GLX can crash.
+
+--- a/runtime/src/gpu_gl_renderer.c
++++ b/runtime/src/gpu_gl_renderer.c
+@@ -9947,10 +9947,54 @@
+     return s_pts_fbo[i];
+ }
+ 
++/* One window must not be current on two threads on Linux. EGL (Wayland,
++ * offscreen) refuses it, and Mesa's GLX can crash while binding it, because it
++ * may first copy the window's previous back buffer. The composing context
++ * therefore moves to a small window that is never shown, and the real one
++ * belongs to the present thread alone. Nothing is drawn to the hidden window:
++ * framebuffer 0 already means the current slot there. (No window at all is not
++ * an option: SDL's Wayland driver then drops the context, and its X11 driver
++ * reads the window.) */
++static SDL_Window *s_pt_win = NULL;
++static SDL_Window *pt_compose_window(void) { return s_pt_win ? s_pt_win : s_win; }
++
++/* Composing context current, present thread stopped. */
++static void pt_close_compose_window(void) {
++    SDL_GL_MakeCurrent(s_win, s_ctx);
++    if (s_pt_win) SDL_DestroyWindow(s_pt_win);
++    s_pt_win = NULL;
++}
++
++/* Main thread, composing context current. On failure the context stays on the
++ * real window: the present thread then shares it on GLX and cannot start on EGL. */
++static void pt_open_compose_window(void) {
++#if defined(PSX_SDL3)
++    const char *driver = SDL_GetCurrentVideoDriver();
++    if (!driver || (strcmp(driver, "wayland") != 0 && strcmp(driver, "x11") != 0 &&
++                    strcmp(driver, "offscreen") != 0))
++        return;
++    if (!SDL_IsMainThread()) {
++        fprintf(stdout, "psxrecomp: present thread: not on the main thread; no hidden window\n");
++        return;
++    }
++    s_pt_win = SDL_CreateWindow("", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 16, 16,
++                                SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL);
++    if (s_pt_win && SDL_GL_MakeCurrent(s_pt_win, s_ctx) == 0) {
++        fprintf(stdout, "psxrecomp: present thread: composing on a hidden window (%s)\n", driver);
++        return;
++    }
++    fprintf(stdout, "psxrecomp: present thread: hidden window failed (%s)\n", SDL_GetError());
++    pt_close_compose_window();
++#endif
++}
++
+ static int pt_cb_ctx(void *user, int current) {
+     (void)user;
+     if (current) {
+-        if (SDL_GL_MakeCurrent(s_win, s_pt_ctx) != 0) return 0;
++        if (SDL_GL_MakeCurrent(s_win, s_pt_ctx) != 0) {
++            fprintf(stdout, "psxrecomp: present thread: MakeCurrent failed (%s)\n", SDL_GetError());
++            return 0;
++        }
+         s_ptp_interval_gen = -1;
+         return 1;
+     }
+@@ -10118,6 +10162,7 @@
+     }
+     SDL_GL_MakeCurrent(s_win, NULL);   /* creation made it current here */
+     SDL_GL_MakeCurrent(s_win, s_ctx);
++    pt_open_compose_window();
+     memset(s_pts_fbo, 0, sizeof s_pts_fbo);
+     memset(s_ptp_fbo, 0, sizeof s_ptp_fbo);
+     PtConfig c = { s_pt_slots, pt_cb_ctx, pt_cb_present, pt_cb_dispose, NULL };
+@@ -10125,7 +10170,7 @@
+         fprintf(stdout, "psxrecomp: present thread: start failed; swaps stay on the render thread\n");
+         SDL_GL_DeleteContext(s_pt_ctx);
+         s_pt_ctx = NULL;
+-        SDL_GL_MakeCurrent(s_win, s_ctx);
++        pt_close_compose_window();
+         return 0;
+     }
+     s_pt_on = 1;
+@@ -10150,7 +10195,7 @@
+     }
+     SDL_GL_DeleteContext(s_pt_ctx);
+     s_pt_ctx = NULL;
+-    SDL_GL_MakeCurrent(s_win, s_ctx);
++    pt_close_compose_window();
+     p_glBindFramebuffer(PSXGL_FRAMEBUFFER, 0);
+ }
+ 
+@@ -12627,7 +12672,7 @@
+ static void gl_rth_ctx(void *user, int current) {
+     (void)user;
+     if (current) {
+-        SDL_GL_MakeCurrent(s_win, s_ctx);
++        SDL_GL_MakeCurrent(pt_compose_window(), s_ctx);
+     } else {
+         glFlush();
+         SDL_GL_MakeCurrent(s_win, NULL);

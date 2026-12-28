@@ -1,0 +1,72 @@
+Keep display-rate samples running after one missed slot.
+
+--- a/runtime/src/presentation_gpu.inc
++++ b/runtime/src/presentation_gpu.inc
+@@ -318,20 +318,33 @@
+         (unsigned long long)atomic_load(&s_dr_cancel_prepare),
+         (unsigned long long)room[0], (unsigned long long)room[1], (unsigned long long)room[2]);
+ }
++/* A missed slot costs only itself: continue with the next one in the same
++ * native window that still leaves `budget`. Without this, one late sample at a
++ * high target rate ends every remaining sample until the next native image. */
++static uint64_t presentation_display_skip(uint64_t now, uint64_t budget) {
++    const GeometryTiming timing = s_display_sample.timing;
++    s_display_sample.version = 0;
++    while (psx_presentation_grid_slot(timing.midpoint_ns, timing.native_ns,
++               timing.interval_ns, ++s_display_sample.index, &s_display_sample.slot))
++        if (s_display_sample.slot.expires_ns > now + budget) return now;
++    presentation_display_cancel();
++    return 0;
++}
+ static uint64_t presentation_display_tick(void *user, uint64_t now) {
+     (void)user;
+     const GeometryTiming timing = s_display_sample.timing;
+     if (!timing.native_ns) return 0;
+     const PsxPresentationSlot slot = s_display_sample.slot;
+-    if (!s_pt_on || psx_host_ui_capture_active() || now >= slot.expires_ns ||
++    if (!s_pt_on || psx_host_ui_capture_active() ||
+         timing.epoch != atomic_load(&s_display_rate_epoch)) {
+-        if (now >= slot.expires_ns)
+-            atomic_fetch_add(s_display_sample.version ? &s_dr_expired_built : &s_dr_expired_unbuilt, 1);
+-        else
+-            atomic_fetch_add(&s_dr_cancel_epoch, 1);
++        atomic_fetch_add(&s_dr_cancel_epoch, 1);
+         presentation_display_cancel();
+         return 0;
+     }
++    if (now >= slot.expires_ns) {
++        atomic_fetch_add(s_display_sample.version ? &s_dr_expired_built : &s_dr_expired_unbuilt, 1);
++        return presentation_display_skip(now, s_display_prepare_ns);
++    }
+     /* Queued native records never hold back an in-between. Its build goes
+      * first, as soon as the slot is armed: the GPU runs commands in order, and
+      * an in-between submitted behind the next native frame's work (Tomba's
+@@ -350,8 +363,7 @@
+         if (now >= slot.expires_ns || slot.expires_ns - now < budget) {
+             atomic_fetch_add(&s_dr_budget, 1);
+             s_display_prepare_ns = estimate * 7 / 8;
+-            presentation_display_cancel();
+-            return 0;
++            return presentation_display_skip(now, budget);
+         }
+         s_display_sample.version = s_display_prepare(s_pgpu_provider_user, slot.alpha);
+         if (s_display_sample.version) glFlush();
+@@ -420,12 +432,16 @@
+                              s_display_sample.shutter_reveal, s_display_sample.shutter_total);
+     psx_host_hud_draw(ww, wh);
+     psx_host_overlay_draw(ww, wh);
+-    if (rt_now_ns() >= slot.expires_ns || psx_host_ui_capture_active() ||
++    if (psx_host_ui_capture_active() ||
+         timing.epoch != atomic_load(&s_display_rate_epoch)) {
+-        if (rt_now_ns() >= slot.expires_ns) atomic_fetch_add(&s_dr_late_expired, 1);
+         presentation_display_cancel();
+         return 0;
+     }
++    now = rt_now_ns();
++    if (now >= slot.expires_ns) {
++        atomic_fetch_add(&s_dr_late_expired, 1);
++        return presentation_display_skip(now, s_display_prepare_ns);
++    }
+     seq_grab(s_pgpu_fbo, crop[0], crop[1], crop[2], crop[3], s_pgpu_scale, 1);
+     gl_present_swap_at(slot.target_ns, slot.expires_ns);
+     atomic_fetch_add(&s_display_rate_submitted, 1);

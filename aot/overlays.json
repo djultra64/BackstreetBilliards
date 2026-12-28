@@ -1,0 +1,25 @@
+{
+  "schema": "psxrecomp AOT methods v1",
+  "game_id": "SLUS-00659",
+  "disc_hashes": {
+    "sha256": "226cc5953454710b12015ab3ffff1989e59ca10282a53dce5c44df23a30a8cc2"
+  },
+  "images": [
+    {
+      "method": "psx_exe",
+      "files": ["CAROM2.EXE"],
+      "entries": ["0x8001EAB8"],
+      "excluded_ranges": [
+        {
+          "start": "0x800B3128",
+          "end": "0x801F0800",
+          "sha256": "35614e0f4263e3788909273125702a353909f3ff162b54ad51508096954c2a7a",
+          "reason": "Data follows the final return and its delay slot at 0x800B3120 and 0x800B3124. It includes pointer tables, lookup tables and zero-filled storage."
+        }
+      ]
+    }
+  ],
+  "expected_records": 1,
+  "strict_bounds": true,
+  "static_output": "build/generated/game/overlays_static.c"
+}
