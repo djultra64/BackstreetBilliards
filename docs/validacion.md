@@ -1,6 +1,9 @@
-# Validación de Backstreet Billiards 0.2.0
+# Validación de Backstreet Billiards 0.3.0
 
 28 de diciembre de 2026 · Port para PC por djultra64
+
+Las secciones de arranque, mesa y menús se midieron con la 0.2.0. Las de Story,
+Music Assistant y partidas guardadas corresponden a la 0.3.0.
 
 ## Arranque
 
@@ -94,8 +97,23 @@ comandos (Look, Talk, Cue, Item, Move y Save), los retratos, las opciones, los
 mensajes de guardado, la tienda y el texto previo al jefe. Las
 capturas se hicieron a 1920×1080, 2560×1080 y 1440×1080 en la HTPC, con las
 dos opciones de **Story picture**. Si una pantalla usa una primitiva que el port
-no representa, se mantiene el dibujo del juego. No se terminó una partida de la
-historia para ver el final, la derrota ni las pantallas de técnica superada.
+no representa, se mantiene el dibujo del juego. La pantalla Game Over se abrió
+escribiendo el modo en la memoria. Las de técnica y Trick Shot superados usan la
+misma rutina y no se abrieron. No se recorrió la historia hasta el final.
+
+Con **Pool hall frame** se revisó también 1280×800. El guardado dentro de la
+historia se completó con los mensajes que ya no nombran la Memory Card.
+
+## Music Assistant y partidas guardadas
+
+Contra un servidor Sendspin de prueba se comprobaron el descubrimiento, el
+emparejamiento, la reconexión, la pista en curso, los controles, el volumen y el
+cambio entre fuentes, con audio virtual. No se probó con un servidor real de
+Music Assistant, ni el sonido, ni la sincronía con otros altavoces de un grupo.
+
+Se guardó desde la historia y desde **Save Data**, y se cargó la partida tras
+reiniciar. Los mensajes de error (datos dañados o falta de espacio) no se
+provocaron.
 
 No se recorrió cada combinación de mesa y modalidad ni se probaron las tres
 familias de mando físicas. La frecuencia y la latencia de la pantalla de la
