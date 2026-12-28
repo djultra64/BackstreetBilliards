@@ -38,6 +38,7 @@ def notices(stage, build):
         if group != "windows" or build.name == "windows":
             shutil.copytree(ENGINE / "tools/release/licenses" / group, folder / group)
     copy(ROOT / "src/audio/THIRD_PARTY_NOTICES.txt", folder / "Audio-NOTICES.txt")
+    copy(ROOT / "src/native/THIRD_PARTY_NOTICES.txt", folder / "FidelityFX-FSR-NOTICES.txt")
     sdl = build / "_deps/sdl3-src"
     if (sdl / "LICENSE.txt").is_file():
         copy(sdl / "LICENSE.txt", folder / "SDL3-LICENSE.txt")

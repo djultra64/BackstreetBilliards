@@ -5,6 +5,7 @@
 #include "canvas.hpp"
 #include "music_screen.hpp"
 #include "frontend_hud.hpp"
+#include "story_sides.hpp"
 #include "audio/local_music.h"
 #include "audio/sendspin_player.h"
 #include "input/input_detail.hpp"
@@ -46,6 +47,7 @@ struct Display {
     int filter = 2;
     int smoothing = 2;
     int rate = BB_CADENCE_AUTO;
+    StorySides sides = StorySides::Extended;
     bool operator==(const Display&) const = default;
 };
 
@@ -63,6 +65,9 @@ using native::smoothingOptions;
 constexpr std::array screens{
     Option{"16:9", "Wide  (16:9)"},
     Option{"21:9", "Ultrawide  (21:9)"}
+};
+constexpr std::array storyPictures{
+    Option{"extended", "Extended"}, Option{"pool-hall", "Pool hall frame"}
 };
 constexpr std::array rates{
     Option{"original", "Game clock"}, Option{"auto", "Match display"},
@@ -193,6 +198,7 @@ class Menu {
         saved.scale = quality.resolution;
         saved.filter = quality.filter;
         saved.smoothing = quality.smoothing;
+        saved.sides = storySides();
         draft = saved;
     }
 
@@ -226,6 +232,11 @@ class Menu {
                                       screens[draft.ultra].value);
             saved.ultra = draft.ultra;
         }
+        if (draft.sides != saved.sides) {
+            restart |= !host->mod_set("bb.native-widescreen", "widescreen", "story-picture",
+                                      storyPictures[static_cast<size_t>(draft.sides)].value);
+            saved.sides = draft.sides;
+        }
         return !error;
     }
 
@@ -244,6 +255,8 @@ class Menu {
             psx_host_set_ui_capture(1);
             load();
         }
+        // Leaving the page ends the preview of an unsaved choice.
+        if (page == Page::Display) setStorySides(saved.sides);
         confirm = error = back = false;
         focusFirst = true;
         if (target == Page::Quit || target == Page::Restart) {
@@ -327,7 +340,8 @@ class Menu {
         if (focusFirst) { ImGui::SetKeyboardFocusHere(); focusFirst = false; }
         // All choices fit on the target handheld display. Let ImGui shrink
         // and scroll the popup on a smaller window.
-        if (ImGui::BeginCombo("##choice", options[value].label, ImGuiComboFlags_HeightLarge)) {
+        if (ImGui::BeginCombo("##choice", options[static_cast<size_t>(value)].label,
+                              ImGuiComboFlags_HeightLarge)) {
             for (size_t i = 0; i < N; ++i) {
                 const bool active = static_cast<size_t>(value) == i;
                 if (ImGui::Selectable(options[i].label, active)) value = static_cast<T>(i);
@@ -342,6 +356,8 @@ class Menu {
             ImGui::TableSetupColumn("##label", ImGuiTableColumnFlags_WidthStretch, 0.45f);
             ImGui::TableSetupColumn("##value", ImGuiTableColumnFlags_WidthStretch, 0.55f);
             select("View", screens, draft.ultra);
+            select("Story picture", storyPictures, draft.sides);
+            setStorySides(draft.sides);
             static constexpr std::array modes{
                 Option{"0", "Windowed"}, Option{"1", "Borderless fullscreen"}
             };
@@ -462,6 +478,7 @@ class Menu {
         const float cx = size.x * 0.5f;
         auto *draw = ImGui::GetForegroundDrawList();
         if (drawGameHud(*draw,size) || drawFrontend(*draw,size)) return;
+        drawStorySides(*ImGui::GetBackgroundDrawList(),size);
         input::drawGameplayPrompts(*draw, {cx-half, cy-0.75f*half}, {cx+half, cy+0.75f*half});
         if (SDL_GetTicks() < hintUntil) {
             const std::string shortcut = input::menuShortcut() + "  Settings";
@@ -530,6 +547,7 @@ public:
         ImGui::SetCurrentContext(context);
         closeFrontend();
         closeMusicCover();
+        closeStorySides();
         ImGui_ImplOpenGL3_Shutdown();
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext(context);
@@ -604,7 +622,7 @@ public:
             back = false;
         } else if (visible()) {
             auto* under = ImGui::GetBackgroundDrawList();
-            drawFrontend(*under,size);
+            if (!drawFrontend(*under,size)) drawStorySides(*under,size);
             const auto current = input::menuActionsDown();
             if ((current & ~previous) & actionBit(Action::Cancel)) back = true;
             previous = current;

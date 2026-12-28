@@ -1,5 +1,6 @@
 // Backstreet Billiards PC port by djultra64
 #include "bridge.hpp"
+#include "story_sides.hpp"
 #include "native/display.h"
 #include "music_bus.h"
 #include "audio/local_music.h"
@@ -61,6 +62,7 @@ void bb_scene_reset() {
 
 extern "C" void bb_port_vblank() {
     bb_native_vblank();
+    billiards::port::updateStoryScreen();
     if (billiards::scenes::updateMusicMenu()) billiards::port::requestMusicBrowser();
     auto state = detector.update();
     if (bb_first_load_active()) {

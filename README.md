@@ -32,6 +32,10 @@ turnos conservan su velocidad normal.
 - **Display → View** permite ampliar el campo horizontal en **16:9** o **21:9**.
   En pantallas más estrechas, la vista ultrapanorámica deja márgenes arriba y abajo.
   Los vídeos mantienen sus proporciones.
+- **Display → Story picture** decide qué ocupa los lados de las imágenes y vídeos
+  4:3 del modo historia: **Extended** (por defecto) continúa la propia imagen y
+  **Pool hall frame** la enmarca con paneles de sala de billar. Los logotipos y
+  vídeos anteriores al título usan siempre la extensión.
 - La resolución interna **Automatic** parte de 4× y sigue el alto de la imagen hasta
   un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye filtrado
   **Enhanced** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12× y cuatro

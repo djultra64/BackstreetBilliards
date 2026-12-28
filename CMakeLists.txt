@@ -23,6 +23,7 @@ target_include_directories(psx-runtime BEFORE PRIVATE "${RECOMP_UI_ROOT}/src/thi
 
 # Bake each font once into the executable. The runtime builds glyph atlases
 # at the output resolution, independent of the user's installed fonts.
+# The port's own artwork is embedded the same way.
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 set(BB_FONTS "${CMAKE_CURRENT_SOURCE_DIR}/src/port/fonts")
 set(BB_UI_FONTS "${RECOMP_UI_ROOT}/assets/common/fonts")
@@ -38,11 +39,23 @@ set(BB_FONT_FILES
 list(TRANSFORM BB_FONT_FILES REPLACE "^[a-zA-Z]+=" "" OUTPUT_VARIABLE BB_FONT_DEPS)
 add_custom_command(OUTPUT "${BB_FONT_SOURCE}"
     COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_fonts.py"
-            "${BB_FONT_SOURCE}" ${BB_FONT_FILES}
+            "${BB_FONT_SOURCE}" input/font_data.hpp billiards::hud::data ${BB_FONT_FILES}
     DEPENDS scripts/embed_fonts.py ${BB_FONT_DEPS}
     VERBATIM
 )
 target_sources(psx-runtime PRIVATE "${BB_FONT_SOURCE}")
+
+set(BB_ART "${CMAKE_CURRENT_SOURCE_DIR}/src/port/art")
+set(BB_ART_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/bb_art.cpp")
+add_custom_command(OUTPUT "${BB_ART_SOURCE}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_fonts.py"
+            "${BB_ART_SOURCE}" port/art_data.hpp billiards::port::art
+            "panelLeft=${BB_ART}/panel-left.jpg" "panelRight=${BB_ART}/panel-right.jpg"
+    DEPENDS scripts/embed_fonts.py "${BB_ART}/panel-left.jpg" "${BB_ART}/panel-right.jpg"
+    VERBATIM
+)
+target_sources(psx-runtime PRIVATE "${BB_ART_SOURCE}")
+target_include_directories(psx-runtime PRIVATE "${PSXRECOMP_ROOT}/runtime/third_party")
 target_sources(psx-runtime PRIVATE
     src/input/hud_font.cpp
     src/input/runtime.cpp
@@ -60,6 +73,8 @@ target_sources(psx-runtime PRIVATE
     src/port/music_remote.cpp
     src/port/music_widgets.cpp
     src/port/frontend_hud.cpp
+    src/port/story_sides.cpp
+    src/native/picture.cpp
     src/native/menu_frame.cpp
     src/native/title_art.cpp
     src/native/cue_detail.cpp

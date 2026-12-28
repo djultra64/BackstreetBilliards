@@ -65,6 +65,8 @@ internal_resolution = "2x"
 antialiasing = false
 antialiasing_mode = "off"
 geometry_correction = false
+# This game's movies fill all 320 columns; the runtime blanks 8 by default.
+depth24_trailing_margin = 0
 perspective_texturing = false
 texture_filtering = "stable"
 texture_lod = "mipmap"

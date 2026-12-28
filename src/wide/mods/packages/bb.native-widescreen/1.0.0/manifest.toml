@@ -33,6 +33,25 @@ label = "Wide"
 value = "21:9"
 label = "Ultrawide"
 
+[[option]]
+feature = "widescreen"
+id = "story-picture"
+label = "Story picture"
+type = "choice"
+default = "extended"
+
+[[option.choice]]
+value = "extended"
+label = "Extended"
+
+[[option.choice]]
+value = "pool-hall"
+label = "Pool hall frame"
+
 [[plugin]]
 feature = "widescreen"
 id = "bb.native-widescreen"
+
+[[plugin]]
+feature = "widescreen"
+id = "bb.story-picture"

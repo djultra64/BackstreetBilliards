@@ -36,7 +36,8 @@ namespace billiards::native {
     F(BlitFramebuffer, BLITFRAMEBUFFER) F(GenRenderbuffers, GENRENDERBUFFERS) \
     F(BindRenderbuffer, BINDRENDERBUFFER) F(DeleteRenderbuffers, DELETERENDERBUFFERS) \
     F(FramebufferRenderbuffer, FRAMEBUFFERRENDERBUFFER) F(RenderbufferStorage, RENDERBUFFERSTORAGE) \
-    F(RenderbufferStorageMultisample, RENDERBUFFERSTORAGEMULTISAMPLE)
+    F(RenderbufferStorageMultisample, RENDERBUFFERSTORAGEMULTISAMPLE) \
+    F(FramebufferTexture2D, FRAMEBUFFERTEXTURE2D)
 
 struct GL {
 #define BB_BASIC(name) decltype(&gl##name) name = nullptr;
