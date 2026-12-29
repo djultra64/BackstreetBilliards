@@ -12,6 +12,8 @@ catalog_output = "@BUILD@/mods-catalog"
 catalog_roots = ["src/wide/mods", "src/scenes/mods", "src/video/mods"]
 hook_sources = ["src/wide/bb_wide.c"]
 bios_stems = ["OpenBIOS"]
+# The PNG beside it is staged for the window.
+icon = "packaging/icon/psxrecomp.ico"
 pgxp = false
 netplay = false
 playtest_diagnostics = false

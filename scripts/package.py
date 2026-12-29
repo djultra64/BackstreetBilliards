@@ -104,10 +104,11 @@ def appimage(stage):
     shutil.copytree(stage, folder / "usr/bin", ignore=shutil.ignore_patterns("recomplauncher.json"))
     copy(APPIMAGE / "runtime-LICENSE.txt", folder / "usr/bin/licenses/AppImage-runtime-LICENSE.txt")
     copy(stage / "recomplauncher.json", folder / "recomplauncher.json")
-    for name in ("AppRun", "backstreet-billiards.desktop", "backstreet-billiards.png"):
+    for name in ("AppRun", "backstreet-billiards.desktop"):
         copy(APPIMAGE / name, folder / name)
     (folder / "AppRun").chmod(0o755)
-    (folder / ".DirIcon").symlink_to("backstreet-billiards.png")
+    for name in ("backstreet-billiards.png", ".DirIcon"):
+        copy(ROOT / "packaging/icon/psxrecomp.png", folder / name)
     image = stage.parent / "payload.squashfs"
     subprocess.run(["mksquashfs", folder, image, "-root-owned", "-noappend", "-no-xattrs",
                     "-comp", "zstd", "-quiet", "-no-progress"], check=True)
