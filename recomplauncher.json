@@ -1,0 +1,89 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "Backstreet Billiards Recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Backstreet Billiards (USA, SLUS-00659) — .chd, .cue, .bin or .iso",
+      "help": "For BIN/CUE, select the .cue and keep its .bin beside it. Use a full disc dump for XA audio and movies.",
+      "formats": [{ "type": "file", "extensions": ["chd", "cue", "bin", "iso"] }],
+      "check": { "ids": ["SLUS-00659"] },
+      "dumps": [
+        { "name": "USA (Track 01, MODE2/2352)", "size": 456553776, "crc32": "9c7177e7" }
+      ]
+    }
+  ],
+  "start": {
+    "program": ["BackstreetBilliards.exe", "BackstreetBilliards"],
+    "args": ["--no-launcher", "--disc={input:game}", "--memcard-dir", "{data}/saves"],
+    "opens": "game"
+  },
+  "config": [
+    { "format": "toml", "file": [{ "path": "{install}/settings.toml" }], "new": { "settings_format": "2" } },
+    { "id": "locale", "format": "ini", "file": [{ "path": "{data}/language.ini" }] }
+  ],
+  "settings": [
+    {
+      "id": "language", "label": "Language", "group": "Game", "in": "locale",
+      "choices": [
+        { "label": "System", "set": { "language": "auto" } },
+        { "label": "English", "set": { "language": "en" } },
+        { "label": "Español (Latinoamérica)", "set": { "language": "es" } },
+        { "label": "Português (Brasil)", "set": { "language": "pt" } },
+        { "label": "Français", "set": { "language": "fr" } },
+        { "label": "Italiano", "set": { "language": "it" } },
+        { "label": "Deutsch", "set": { "language": "de" } }
+      ],
+      "defaults": { "language": "auto" }
+    },
+    {
+      "id": "fullscreen", "label": "Window mode", "group": "Display",
+      "help": "Big Picture starts in borderless fullscreen for that session.",
+      "choices": [
+        { "label": "Windowed", "set": { "video.fullscreen": "0" } },
+        { "label": "Borderless fullscreen", "set": { "video.fullscreen": "1" } }
+      ],
+      "defaults": { "video.fullscreen": "0" }
+    },
+    {
+      "id": "width", "label": "Window width", "group": "Display",
+      "when": { "video.fullscreen": "0" },
+      "choices": [
+        { "label": "960 px", "set": { "video.window_width": "960" } },
+        { "label": "1280 px", "set": { "video.window_width": "1280" } },
+        { "label": "1600 px", "set": { "video.window_width": "1600" } },
+        { "label": "1920 px", "set": { "video.window_width": "1920" } },
+        { "label": "2560 px", "set": { "video.window_width": "2560" } }
+      ],
+      "defaults": { "video.window_width": "1280" }
+    },
+    {
+      "id": "vsync", "label": "V-Sync", "group": "Display",
+      "choices": [
+        { "label": "Off", "set": { "video.vsync": "\"immediate\"" } },
+        { "label": "On", "set": { "video.vsync": "\"on\"" } },
+        { "label": "Adaptive", "set": { "video.vsync": "\"adaptive\"" } }
+      ],
+      "defaults": { "video.vsync": "\"immediate\"" }
+    },
+    {
+      "id": "volume", "label": "Master volume", "group": "Audio",
+      "choices": [
+        { "label": "Mute", "set": { "audio.volume": "0" } },
+        { "label": "25%", "set": { "audio.volume": "25" } },
+        { "label": "50%", "set": { "audio.volume": "50" } },
+        { "label": "75%", "set": { "audio.volume": "75" } },
+        { "label": "100%", "set": { "audio.volume": "100" } }
+      ],
+      "defaults": { "audio.volume": "100" }
+    }
+  ],
+  "saves": ["{data}/saves", "{data}/controls.ini", "{data}/orbit-controls.ini", "{data}/language.ini"],
+  "folders": { "mods": [{ "path": "{install}/mods" }], "saves": [{ "path": "{data}/saves" }] },
+  "actions": [
+    { "id": "mods", "label": "Open Mods Folder", "open": "mods" },
+    { "id": "saves", "label": "Open Saves Folder", "open": "saves" }
+  ]
+}
