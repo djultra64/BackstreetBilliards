@@ -8,9 +8,8 @@ the game folder and select your .chd or .cue in Easy Setup. Keep the BIN
 beside its CUE. Play starts the game directly. The disc is not included.
 
 On Linux you can also run the AppImage by itself. Your files go in
-~/.local/share/djultra64/Backstreet Billiards. Put your CHD there as
-"disc/Backstreet Billiards (USA).chd", or pass --disc followed by the path
-to your own image.
+~/.local/share/djultra64/Backstreet Billiards. The first time, choose your
+.chd or .cue in the window that opens. The game remembers it.
 
 To play from a folder, extract the archive somewhere writable. Put
 your CHD at "disc/Backstreet Billiards (USA).chd" there. Run

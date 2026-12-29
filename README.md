@@ -17,10 +17,9 @@ Puedes elegir idioma, modo de ventana, ancho, sincronización vertical y volumen
 desde el lanzador. Big Picture inicia en pantalla completa sin cambiar el modo
 de ventana guardado.
 
-**En Linux sin lanzador**, da permiso de ejecución al AppImage y ábrelo una vez para
-crear su carpeta. Coloca tu copia en
-`~/.local/share/djultra64/Backstreet Billiards/disc/Backstreet Billiards (USA).chd` y
-vuelve a abrirlo. También puedes usar `--disc "/ruta/Backstreet Billiards.cue"`. Necesita glibc 2.35 o posterior.
+**En Linux sin lanzador**, da permiso de ejecución al AppImage y ábrelo. La primera vez
+aparece una ventana para elegir tu CHD o CUE, y después el juego recuerda el archivo.
+También puedes usar `--disc "/ruta/Backstreet Billiards.cue"`. Necesita glibc 2.35 o posterior.
 El TAR.GZ contiene los mismos archivos para usarlos desde una carpeta.
 
 **En Windows sin lanzador, o con el TAR.GZ**, extrae el paquete en una carpeta con

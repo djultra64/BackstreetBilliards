@@ -1,4 +1,4 @@
-# Validación de Backstreet Billiards 0.5.0
+# Validación de Backstreet Billiards 0.5.1
 
 Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
 
@@ -9,8 +9,11 @@ Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
 - **AppImage.** Arrancó montado y desempaquetado, con el directorio de trabajo en otra
   carpeta y sin `APPIMAGE`. Las huellas de todos los archivos desempaquetados fueron
   iguales antes y después, y todo lo que escribió el juego quedó en la carpeta de datos.
-  Encontró el disco colocado en su carpeta de usuario. El ejecutable pide como máximo
+  El ejecutable pide como máximo
   glibc 2.35.
+- **Elegir el disco (0.5.1).** La 0.5.0 se cerraba sin avisar si no encontraba el disco.
+  Ahora abre una ventana de archivos. Con la de KDE se eligió el CHD y el juego
+  llegó al título. Con un Zenity simulado también arrancó, y al abrirlo otra vez no volvió a preguntar.
 - **Windows.** El paquete arrancó con Proton 10 hasta entrar al juego. Escribió los
   datos y el registro en una ruta con acentos y no cambió su propia carpeta. No se
   probó en Windows nativo.
