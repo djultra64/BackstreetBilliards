@@ -221,6 +221,11 @@ Se guardó desde la historia y desde **Save Data**, y se cargó la partida tras
 reiniciar. Los mensajes de error (datos dañados o falta de espacio) no se
 provocaron.
 
+En 0.5.4 se corrigió el reloj de reproducción de la música de Sendspin. Un
+programa de prueba, con el servidor de audio pidiendo bloques de 2048 muestras,
+midió 544 saltos de más de 5 ms antes del cambio y ninguno después, con un
+error máximo de 0.5 ms. La prueba usó silencio y no pasó por Music Assistant.
+
 No se recorrió cada combinación de mesa y modalidad ni se probaron las tres
 familias de mando físicas. La frecuencia y la latencia de la pantalla de la
 ROG Ally X quedan fuera de estas mediciones.

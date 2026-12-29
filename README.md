@@ -80,15 +80,17 @@ turnos conservan su velocidad normal.
   la vista. Las imágenes salen del disco y se amplían al momento. Los textos, los
   recuadros, los comandos y el panel del taco se redibujan, y los avisos muestran
   los botones del dispositivo activo. En 16:9 y 21:9 el mapa enseña más ciudad.
+  **Start** abre un menú con Pantalla, Controles, Idioma y Salir del juego, y vuelve
+  a la misma escena. En las narraciones, **Start** las salta.
 - **Pantalla → Imagen de historia** decide qué ocupa los lados de las imágenes y vídeos
   4:3 del modo historia: **Extendida** (por defecto) continúa la propia imagen y
   **Marco del billar** la enmarca con paneles de sala de billar. Los logotipos y
   vídeos anteriores al título usan siempre la extensión.
 - La resolución interna **Automática** parte de 4× y sigue el alto de la imagen hasta
   un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye el filtro
-  **Detalle fino** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12×.
+  **Más cercano** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12×.
 - **Filtro de texturas** cambia la mesa, la historia y el fondo de los menús al elegir
-  **Aplicar**. **Más cercano** deja los píxeles cuadrados y **Bilineal** los suaviza.
+  **Aplicar**. **Más cercano**, el predeterminado, deja los píxeles cuadrados y **Bilineal** los suaviza.
   **Mejorado** quita el grano del disco y marca los contornos. **Detalle fino** limpia
   los contornos y conserva parte del grano. La resolución aumenta el detalle
   de los contornos. El detalle de las texturas depende del material del disco.
@@ -122,6 +124,8 @@ turnos conservan su velocidad normal.
 | Acercar o alejar | Q / E | LB / RB | L1 / R1 | L / R |
 | Números de las bolas | 1 | LT | L2 | ZL |
 | Cámara libre | 3 | RT | R2 | ZR |
+
+Durante el tiro, el borde inferior muestra qué hace cada botón.
 
 Apunta con las flechas, la cruceta o el stick izquierdo. Mueve el **stick derecho**
 para mirar alrededor de la blanca sin desviar el taco. Púlsalo para centrar la

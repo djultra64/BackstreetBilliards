@@ -66,12 +66,15 @@ with Wide and Match display. Automatic uses at least 960 lines for the
 GPU cannot keep up. The interface stays at your screen resolution.
 
 Texture filter changes the table, the story pictures and the menu
-background once you choose Apply. Fine detail, the default, cleans up
-outlines and keeps some of the original grain. Enhanced removes the
-grain and sharpens the pictures.
+background once you choose Apply. Nearest, the default, keeps the square
+pixels. Bilinear softens them. Fine detail cleans up outlines and keeps
+some of the original grain. Enhanced removes the grain and sharpens the
+pictures.
 
 Story mode fills the same view. Story picture, also in Display, continues
 each picture to the sides (Extended) or frames it with pool hall panels.
+Press Start in a story scene to open Display, Controls, Language and Quit
+Game. During a narrated scene, Start skips it.
 
 The 3D renderer uses the game's own shot calculations. Match display,
 120 Hz and Unlimited draw intermediate views as the camera circles the
