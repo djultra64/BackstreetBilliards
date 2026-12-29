@@ -28,7 +28,6 @@
     {
       "id": "language", "label": "Language", "group": "Game", "in": "locale",
       "choices": [
-        { "label": "System", "set": { "language": "auto" } },
         { "label": "English", "set": { "language": "en" } },
         { "label": "Español (Latinoamérica)", "set": { "language": "es" } },
         { "label": "Português (Brasil)", "set": { "language": "pt" } },
@@ -36,7 +35,7 @@
         { "label": "Italiano", "set": { "language": "it" } },
         { "label": "Deutsch", "set": { "language": "de" } }
       ],
-      "defaults": { "language": "auto" }
+      "defaults": { "language": "en" }
     },
     {
       "id": "fullscreen", "label": "Window mode", "group": "Display",
