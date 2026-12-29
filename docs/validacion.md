@@ -1,6 +1,12 @@
-# Validación de Backstreet Billiards 0.5.4
+# Validación de Backstreet Billiards 0.5.5
 
 Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
+
+## Inicio desde RecompLauncher en 0.5.5
+
+El AppImage incluye `BackstreetBilliards` en la raíz, un enlace a `AppRun`. RecompLauncher lo
+busca con el nombre de su perfil. Se desempaquetó y se inició por ese enlace en Linux: el juego
+arrancó y escribió sus datos en la carpeta del lanzador. No se probó dentro de RecompLauncher.
 
 ## Windows nativo en 0.5.4
 

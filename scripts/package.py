@@ -107,6 +107,8 @@ def appimage(stage):
     for name in ("AppRun", "backstreet-billiards.desktop"):
         copy(APPIMAGE / name, folder / name)
     (folder / "AppRun").chmod(0o755)
+    # RecompLauncher unpacks the image and looks for a program named in recomplauncher.json.
+    (folder / PRODUCT).symlink_to("AppRun")
     for name in ("backstreet-billiards.png", ".DirIcon"):
         copy(ROOT / "packaging/icon/psxrecomp.png", folder / name)
     image = stage.parent / "payload.squashfs"
