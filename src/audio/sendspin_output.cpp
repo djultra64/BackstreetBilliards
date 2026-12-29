@@ -22,9 +22,10 @@ bool SendspinOutput::open(std::uint32_t rate, std::uint8_t channels) {
         std::lock_guard lock(mutex_);
         rate_ = rate;
         channels_ = channels;
-        ring_.assign(rate * channels * sizeof(std::int16_t) / 10, 0); // 100 ms
+        ring_.assign(rate * channels * sizeof(std::int16_t) / 5, 0); // 200 ms
         head_ = used_ = 0;
         measured_ = 0;
+        steadyPulls_ = 0;
         leftPower_ = rightPower_ = 0;
     }
     const SDL_AudioSpec spec{SDL_AUDIO_S16LE, channels, static_cast<int>(rate)};
@@ -97,7 +98,10 @@ void SDLCALL SendspinOutput::pull(void* self, SDL_AudioStream* stream, int wante
         const std::size_t frame = out.channels_ * sizeof(std::int16_t);
         std::size_t n = std::min(out.used_, static_cast<std::size_t>(std::max(wanted, 0)));
         n -= n % frame;
-        if (!n) return;
+        if (!n) {
+            out.steadyPulls_ = 0;
+            return;
+        }
         out.scratch_.resize(n);
         const std::size_t first = std::min(n, out.ring_.size() - out.head_);
         std::memcpy(out.scratch_.data(), out.ring_.data() + out.head_, first);
@@ -107,13 +111,33 @@ void SDLCALL SendspinOutput::pull(void* self, SDL_AudioStream* stream, int wante
         SDL_PutAudioStreamData(stream, out.scratch_.data(), static_cast<int>(n));
         frames = static_cast<std::uint32_t>(n / frame);
         // The device plays what it already holds, then this.
-        const std::int64_t start = out.now_() + out.periodUs_;
-        finish = start + std::int64_t{1000000} * frames / out.rate_;
+        const std::int64_t duration = std::int64_t{1000000} * frames / out.rate_;
+        const std::int64_t start = out.schedule(out.now_() + out.periodUs_, duration);
+        finish = start + duration;
+        if (static_cast<int>(n) < wanted) out.steadyPulls_ = 0; // silence follows
         out.measure(out.scratch_.data(), frames, start);
         if (out.gain_ > 0) out.audibleUntil_.store(finish + out.periodUs_);
     }
     out.room_.notify_one();
     out.played_(frames, finish);
+}
+
+// Sound servers ask in bursts, so a request says little about when its audio is heard. The audio
+// itself is continuous: count its frames and only lean on the average of the arrivals.
+std::int64_t SendspinOutput::schedule(std::int64_t arrival, std::int64_t duration) {
+    constexpr std::int64_t lost = 100000;
+    constexpr int memory = 256;
+    const std::int64_t error = arrival - playedUntil_;
+    if (!steadyPulls_ || error > lost || error < -lost) {
+        steadyPulls_ = 1;
+        playedUntil_ = arrival;
+    } else {
+        steadyPulls_ = std::min(steadyPulls_ + 1, memory);
+        playedUntil_ += error / steadyPulls_;
+    }
+    const std::int64_t start = playedUntil_;
+    playedUntil_ += duration;
+    return start;
 }
 
 void SendspinOutput::measure(const std::uint8_t* data, std::size_t frames, std::int64_t heard) {
@@ -160,6 +184,7 @@ void SendspinOutput::clear() {
     {
         std::lock_guard lock(mutex_);
         head_ = used_ = 0;
+        steadyPulls_ = 0;
         blockCount_ = 0;
     }
     audibleUntil_.store(0);

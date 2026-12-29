@@ -47,6 +47,7 @@ private:
 
     static void SDLCALL pull(void* self, SDL_AudioStream* stream, int wanted, int total);
     bool open(std::uint32_t rate, std::uint8_t channels);
+    std::int64_t schedule(std::int64_t arrival, std::int64_t duration);
     void measure(const std::uint8_t* data, std::size_t frames, std::int64_t heard);
 
     const Now now_;
@@ -61,6 +62,8 @@ private:
     std::uint32_t rate_ = 0;
     std::uint8_t channels_ = 0;
     std::int64_t periodUs_ = 20000;
+    std::int64_t playedUntil_ = 0;
+    int steadyPulls_ = 0; // 0: the next pull starts the clock again
     float gain_ = 1;
     std::array<Block, 64> blocks_{};
     std::size_t blockCount_ = 0;
