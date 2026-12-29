@@ -1,6 +1,11 @@
-# Validación de Backstreet Billiards 0.5.2
+# Validación de Backstreet Billiards 0.5.3
 
 Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
+
+## Indicaciones de los menús en 0.5.3
+
+Elegir y Atrás aparecen fijos, más chicos y abajo a la derecha. Se revisaron tres momentos
+del menú principal y la pantalla de Opciones en una sesión de Linux.
 
 ## Filtros, sonidos y botones en 0.5.2
 
