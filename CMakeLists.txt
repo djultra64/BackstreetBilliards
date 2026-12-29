@@ -90,6 +90,7 @@ target_sources(psx-runtime PRIVATE
     src/port/frontend_hud.cpp
     src/port/story_hud.cpp
     src/native/story.cpp
+    src/port/session_log.cpp
     src/port/story_sides.cpp
     src/native/picture.cpp
     src/native/menu_frame.cpp
@@ -118,5 +119,5 @@ target_sources(psx-runtime PRIVATE
     src/scenes/scenes.cpp
     src/scenes/music_menu.cpp
 )
-set_property(SOURCE src/port/menu.cpp APPEND PROPERTY
+set_property(SOURCE src/port/menu.cpp src/port/session_log.cpp APPEND PROPERTY
     COMPILE_DEFINITIONS "BB_VERSION=\"${BB_VERSION}\"")
