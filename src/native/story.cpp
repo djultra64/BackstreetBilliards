@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <cstdio>
 #include <map>
 #include <mutex>
 #include <optional>
@@ -24,7 +25,8 @@ constexpr std::uint32_t kMode = 0x800E1BD8u, kDisplayWidth = 0x8016FB00u,
                         kDisplayHeight = 0x80170008u, kDrawEnvironment = 0x801185F0u;
 // The pictures of the loaded file, 32 bytes each, in the order of their TIMs.
 constexpr std::uint32_t kPictureTable = 0x801736D0u;
-// The text tasks: their count, and 0x2C bytes each with the state at +0x28.
+// The text tasks: their count, and 0x2C bytes each with x, y, the advance of a space and the
+// line pitch, at +0x14 the whole text, at +0x18 the page it shows and at +0x28 its state.
 constexpr std::uint32_t kTextCount = 0x800E1AF8u, kTextTasks = 0x80109168u;
 constexpr int kCommandSheet = 2, kFontSheet = 3, kStatusSheet = 16, kPictureEntries = 32;
 // $ra of the GsDrawOt calls of the story screens.
@@ -64,15 +66,56 @@ struct Prim {
     int texelY() const { return ((tpage >> 4) & 1) * 256 + v; }
 };
 
-// States 2 to 8, 30 and 31 are the control codes that stop for a button.
-bool textWaits() {
-    const auto count = std::min(read32(kTextCount), 16u);
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const auto state = read32(kTextTasks + 0x2Cu * i + 0x28u);
-        if ((state >= 2 && state <= 8) || state == 30 || state == 31) return true;
+struct TextTask {
+    int x = 0, y = 0, space = 0, pitch = 0;
+    std::uint32_t text = 0, page = 0, state = 0;
+};
+
+std::vector<TextTask> textTasks() {
+    std::vector<TextTask> out(std::min(read32(kTextCount), 16u));
+    for (std::uint32_t i = 0; i < out.size(); ++i) {
+        const auto at = kTextTasks + 0x2Cu * i;
+        out[i] = {read16(at), read16(at + 4), (int(read32(at + 8)) + 3) >> 2,
+                  int(read32(at + 12)), read32(at + 20), read32(at + 24), read32(at + 40)};
     }
-    return false;
+    return out;
 }
+
+// States 2 to 8, 30 and 31 are the control codes that stop for a button.
+bool textWaits(const std::vector<TextTask> &tasks) {
+    return std::any_of(tasks.begin(), tasks.end(), [](const TextTask &t) {
+        return (t.state >= 2 && t.state <= 8) || t.state == 30 || t.state == 31;
+    });
+}
+
+// What one press of the button shows: the bytes up to the code that stops for it. Codes 9
+// and 18 only set flags, in the middle of a line, and cut the words into pieces.
+struct Page {
+    std::vector<std::string> parts;
+    std::uint32_t next = 0; // of the following page, 0 after the last
+};
+
+Page readPage(std::uint32_t at) {
+    Page page;
+    page.parts.emplace_back();
+    for (int i = 0; i < 1024 && at >= 0x80000000u && at < 0x801FFFFDu; ++i) {
+        const auto c = psx_mod_read_byte(at++);
+        if (c >= 32 || c == '\n') {
+            page.parts.back().push_back(char(c));
+        } else if (c == 9 || c == 18) {
+            at += c == 9 ? 2 : 1;
+            if (!page.parts.back().empty()) page.parts.emplace_back();
+        } else {
+            if (c == 3) page.next = at;
+            break;
+        }
+    }
+    if (page.parts.back().empty()) page.parts.pop_back();
+    return page;
+}
+
+// The cell of the font sheet a byte of the game's text is drawn with.
+unsigned char cellOf(unsigned char c) { return c >= 177 ? (c - 158) & 0x7F : c & 0x7F; }
 
 // GP0 words of one ordering table, back to front. False: something that cannot be drawn here.
 bool readList(std::uint32_t orderingTable, std::vector<Prim> &out) {
@@ -265,6 +308,32 @@ bool contentKey(const Composite &c, const std::uint16_t *vram, std::uint64_t &ke
     return true;
 }
 
+// Some small pictures are painted words. They are known by the texels of their TIM, and by
+// their place in it if it is a sheet of several.
+std::string paintOf(const Composite &c, const std::uint16_t *vram) {
+    const auto &box = c.picture.box;
+    if (c.picture.role != StoryPictureRole::Sprite || c.depth != 1 || box.w < 48 || box.h > 64)
+        return {};
+    const Piece &piece = c.pieces[0];
+    for (int i = 0; i < kPictureEntries; ++i) {
+        const Sheet s = sheet(i);
+        const int u = piece.x - s.x * 2, v = piece.y - s.y;
+        if (s.x < 0 || s.y < 0 || s.width < 1 || s.height < 1 || s.x + s.width > 1024 ||
+            s.y + s.height > 512 || u < 0 || v < 0 || u >= s.width * 2 || v >= s.height)
+            continue;
+        std::uint64_t key = 0xCBF29CE484222325ull;
+        for (int y = s.y; y < s.y + s.height; ++y)
+            for (int x = s.x; x < s.x + s.width; ++x)
+                key = mix(key, vram[y * 1024 + x]);
+        char out[48];
+        const int length = std::snprintf(out, sizeof out, "paint:%016llx",
+                                         static_cast<unsigned long long>(key));
+        if (u || v) std::snprintf(out + length, sizeof out - length, "@%d,%d", u, v);
+        return out;
+    }
+    return {};
+}
+
 std::shared_ptr<const MenuImage> decode(const Composite &c, const std::uint16_t *vram) {
     const int perWord = c.depth == 0 ? 4 : c.depth == 1 ? 2 : 1;
     const int bits = 16 / perWord;
@@ -383,6 +452,7 @@ struct Glyph {
     int x = 0, y = 0, w = 0;
     unsigned char code = 0;
     float light = 1;
+    std::size_t prim = 0;
 };
 
 // Sprites of one line, left to right. The pen moves a pixel less than the width of each
@@ -404,7 +474,7 @@ std::vector<StoryText> runs(std::vector<Glyph> line) {
 
 class Reader {
 public:
-    void read(const std::vector<Prim> &prims);
+    void read(const std::vector<Prim> &prims, const std::vector<TextTask> &tasks);
     bool finish(const std::uint16_t *vram, Draft &draft);
 
 private:
@@ -413,6 +483,8 @@ private:
     void findWindows(const std::vector<Prim> &prims);
     void findStatus(const std::vector<Prim> &prims);
     void findSprites(const std::vector<Prim> &prims);
+    void findPassages(const std::vector<TextTask> &tasks);
+    bool claim(const TextTask &task, const Page &page);
     void emit(const std::vector<Prim> &prims);
 
     std::vector<Role> roles_;
@@ -420,7 +492,8 @@ private:
     std::vector<Composite> pictures_;
     std::vector<bool> large_;
     std::vector<StoryWindow> windows_;
-    std::map<int, std::vector<Glyph>> lines_;
+    std::map<int, std::vector<Glyph>> lines_; // the glyphs no task has claimed, by row
+    std::vector<StoryPassage> passages_;
     std::optional<StoryStatus> status_;
     std::vector<std::pair<int, int>> digits_; // position key, digit
     // Elements in drawing order; pictures are indices until they are complete.
@@ -505,7 +578,7 @@ void Reader::findSprites(const std::vector<Prim> &prims) {
             roles_[i] = Role::Glyph;
             lines_[p.box.y].push_back({p.box.x, p.box.y, p.box.w,
                                        static_cast<unsigned char>(y + x / 16),
-                                       lightOf(p.rgb, 128)});
+                                       lightOf(p.rgb, 128), i});
         } else if (command(p, cmd)) {
             roles_[i] = Role::Plaque;
         } else if (p.box.w == 16 && p.box.h == 16 && cell(p, kCommandSheet, 32, 64, x, y) &&
@@ -541,7 +614,72 @@ void Reader::findSprites(const std::vector<Prim> &prims) {
             roles_[i] = Role::Picture;
             slot_[i] = pictures_.size();
             pictures_.push_back(std::move(next));
-            large_.push_back(p.box.h >= 128);
+            // A wide line of painted words comes in two slices as the backgrounds do.
+            large_.push_back(p.box.h >= 128 || (p.depth() == 1 && p.semi && p.box.h == 64));
+        }
+    }
+}
+
+// The game puts each glyph exactly where the pen is, so a page is on screen only if every
+// one of its characters is found at its place.
+bool Reader::claim(const TextTask &task, const Page &page) {
+    std::vector<std::pair<int, std::size_t>> found; // row, index in it
+    int x = task.x, y = task.y;
+    for (const std::string &part : page.parts) {
+        for (const unsigned char c : part) {
+            if (c == '\n') {
+                x = task.x;
+                y += task.pitch;
+            } else if (c == ' ') {
+                x += task.space;
+            } else {
+                const auto row = lines_.find(y);
+                if (row == lines_.end()) return false;
+                const auto &glyphs = row->second;
+                const auto at = std::find_if(glyphs.begin(), glyphs.end(), [&](const Glyph &g) {
+                    return g.x == x && g.code == cellOf(c);
+                });
+                if (at == glyphs.end()) return false;
+                found.emplace_back(y, std::size_t(at - glyphs.begin()));
+                x += at->w - 1;
+            }
+        }
+    }
+    if (found.empty()) return false;
+    // More glyphs right after it: a longer page that begins the same way.
+    if (const auto row = lines_.find(y); row != lines_.end())
+        for (const Glyph &g : row->second)
+            if (g.x == x) return false;
+
+    StoryPassage passage{task.x, task.y, task.pitch, page.parts, {}};
+    std::map<int, std::vector<Glyph>> claimed;
+    for (const auto &[row, index] : found) {
+        const Glyph &g = lines_[row][index];
+        claimed[row].push_back(g);
+        slot_[g.prim] = passages_.size() + 1;
+    }
+    for (auto &[row, glyphs] : claimed) {
+        std::erase_if(lines_[row], [&](const Glyph &g) { return slot_[g.prim] != 0; });
+        if (lines_[row].empty()) lines_.erase(row);
+        for (auto &run : runs(std::move(glyphs))) passage.runs.push_back(std::move(run));
+    }
+    passages_.push_back(std::move(passage));
+    return true;
+}
+
+// The task may already point at the next page while its last one is still on screen, so
+// the pages before it are tried as well.
+void Reader::findPassages(const std::vector<TextTask> &tasks) {
+    for (const bool closed : {false, true}) {
+        for (const TextTask &task : tasks) {
+            if ((task.state == 0) != closed || lines_.empty() || claim(task, readPage(task.page)))
+                continue;
+            std::uint32_t at = task.text;
+            for (int pages = 0; at && pages < 64; ++pages) {
+                const Page page = readPage(at);
+                if (claim(task, page)) break;
+                at = page.next;
+            }
         }
     }
 }
@@ -562,6 +700,11 @@ void Reader::emit(const std::vector<Prim> &prims) {
             if (!pictures_[slot_[i]].pieces.empty()) out_.push_back({slot_[i], {}});
             break;
         case Role::Glyph: {
+            if (slot_[i]) {
+                StoryPassage &passage = passages_[slot_[i] - 1];
+                if (!passage.runs.empty()) add(std::move(passage)); // once, at its first glyph
+                break;
+            }
             const auto line = lines_.find(p.box.y);
             if (line == lines_.end()) break;
             for (auto &run : runs(std::move(line->second))) add(std::move(run));
@@ -598,12 +741,13 @@ void Reader::emit(const std::vector<Prim> &prims) {
     }
 }
 
-void Reader::read(const std::vector<Prim> &prims) {
+void Reader::read(const std::vector<Prim> &prims, const std::vector<TextTask> &tasks) {
     roles_.assign(prims.size(), Role::Plain);
     slot_.assign(prims.size(), 0);
     findWindows(prims);
     findStatus(prims);
     findSprites(prims);
+    findPassages(tasks);
     joinSlices(pictures_, large_);
     emit(prims);
 }
@@ -640,6 +784,7 @@ bool Reader::finish(const std::uint16_t *vram, Draft &draft) {
         auto &image = decoded[source.key];
         if (!image) image = decode(c, vram);
         source.image = image;
+        c.picture.paint = paintOf(c, vram);
         draft.frame.elements.push_back(c.picture);
         draft.sources.push_back(std::move(source));
     }
@@ -769,12 +914,13 @@ void captureStory(std::uint32_t orderingTable) {
         closeStory();
         return;
     }
-    reader.read(prims);
+    const auto tasks = textTasks();
+    reader.read(prims, tasks);
     if (!reader.finish(vram, draft)) {
         closeStory();
         return;
     }
-    draft.frame.waiting = textWaits();
+    draft.frame.waiting = textWaits(tasks);
     draft.aspect = view.load();
     draft.blank = display().disabled;
     {

@@ -1,0 +1,598 @@
+MODE SELECT	ELIGE MODO	MODO DE JOGO	CHOIX DU MODE	MODALITÀ	MODUSWAHL
+STORY	HISTORIA	HISTÓRIA	HISTOIRE	STORIA	STORY
+POCKET GAME	POOL	POOL	BILLARD US	POOL	POOL
+CAROM GAME	CARAMBOLA	CARAMBOLA	CARAMBOLE	CARAMBOLA	KARAMBOLAGE
+PRACTICE	PRÁCTICA	TREINO	ENTRAÎNEMENT	ALLENAMENTO	TRAINING
+TRICK SHOT	TIROS DE FANTASÍA	TRUQUES	TRICK SHOT	TRICK SHOT	TRICKSTOSS
+SPEED	VELOCIDAD	VELOCIDADE	VITESSE	VELOCITÀ	TEMPO
+TECHNICAL	TÉCNICA	TÉCNICA	TECHNIQUE	TECNICA	TECHNIK
+OPTION	OPCIONES	OPÇÕES	OPTIONS	OPZIONI	OPTIONEN
+NINE BALL	BOLA NUEVE	BOLA 9	JEU DE LA 9	PALLA 9	9-BALL
+EIGHT BALL	BOLA OCHO	BOLA 8	JEU DE LA 8	PALLA 8	8-BALL
+ROTATION	ROTACIÓN	ROTAÇÃO	ROTATION	ROTAZIONE	ROTATION
+BASIC	BÁSICO	BÁSICO	BASIQUE	BASE	BASIS
+ONE POCKET	ONE POCKET	ONE POCKET	ONE POCKET	ONE POCKET	ONE POCKET
+14.1 CONTINUOUS	14.1 CONTINUO	14.1 CONTÍNUO	14.1 CONTINU	14.1 CONTINUO	14.1 ENDLOS
+BOWLLIARDS	BOWLLIARDS	BOWLLIARDS	BOWLLIARDS	BOWLLIARDS	BOWLLIARDS
+CUT THROAT	CUT THROAT	CUT THROAT	CUT THROAT	CUT THROAT	CUTTHROAT
+4 BALLS	4 BOLAS	4 BOLAS	4 BILLES	4 BILIE	4 KUGELN
+3 BALLS	3 BOLAS	3 BOLAS	3 BILLES	3 BILIE	3 KUGELN
+FREE	LIBRE	LIVRE	LIBRE	LIBERA	FREIE PARTIE
+1 CUSHION	1 BANDA	1 TABELA	1 BANDE	1 SPONDA	1-BAND
+3 CUSHION	3 BANDAS	3 TABELAS	3 BANDES	3 SPONDE	3-BAND
+SOUND	SONIDO	SOM	SON	AUDIO	SOUND
+BGM	MÚSICA	MÚSICA	MUSIQUE	MUSICA	MUSIK
+SE	EFECTOS	EFEITOS	EFFETS	EFFETTI	EFFEKTE
+RECORDS	RÉCORDS	RECORDES	RECORDS	RECORD	REKORDE
+SAVE DATA	PARTIDAS	DADOS SALVOS	SAUVEGARDES	SALVATAGGI	SPIELSTAND
+EXIT	SALIR	SAIR	QUITTER	ESCI	BEENDEN
+BGM VOLUME	VOL. MÚSICA	VOL. MÚSICA	VOLUME MUSIQUE	VOLUME MUSICA	MUSIKPEGEL
+SE VOLUME	VOL. EFECTOS	VOL. EFEITOS	VOLUME EFFETS	VOLUME EFFETTI	EFFEKTPEGEL
+NUMBER OF PLAYERS	NÚM. DE JUGADORES	NÚMERO DE JOGADORES	NOMBRE DE JOUEURS	NUMERO GIOCATORI	SPIELERZAHL
+EDIT	EDITAR	EDITAR	ÉDITER	MODIFICA	BEARBEITEN
+CONTROLLER OR CPU	CONTROL O CPU	CONTROLE OU CPU	MANETTE OU CPU	CONTROLLER O CPU	PAD ODER CPU
+CPU	CPU	CPU	CPU	CPU	CPU
+RACK SELECT	ELIGE ACOMODO	ESCOLHA O RACK	CHOIX DU RACK	CASTELLO	AUFBAU
+THREE	TRES	TRÊS	TROIS	TRE	DREI
+SIX	SEIS	SEIS	SIX	SEI	SECHS
+TEN	DIEZ	DEZ	DIX	DIECI	ZEHN
+TRICK No.	TIRO N.º	TRUQUE Nº	TRICK N°	TRICK N.	TRICK Nr.
+TABLE SELECT	ELIGE MESA	ESCOLHA A MESA	CHOIX DE LA TABLE	TAVOLO	TISCHWAHL
+POCKET TABLE	MESA DE POOL	MESA DE POOL	TABLE AMÉRICAINE	TAVOLO DA POOL	POOLTISCH
+CAROM TABLE MIDDLE	CARAMBOLA MEDIANA	MESA CARAMBOLA MÉDIA	CARAMBOLE MOYENNE	CARAMBOLA MEDIO	KARAMBOL MITTEL
+CAROM TABLE LARGE	CARAMBOLA GRANDE	MESA CARAMBOLA GRANDE	CARAMBOLE GRANDE	CARAMBOLA GRANDE	KARAMBOL GROSS
+DATA SELECT	ELIGE PARTIDA	ESCOLHA OS DADOS	CHOIX DU FICHIER	SCELTA DATI	DATENWAHL
+NEW GAME	NUEVA PARTIDA	NOVO JOGO	NOUVELLE PARTIE	NUOVA PARTITA	NEUES SPIEL
+CONTINUE	CONTINUAR	CONTINUAR	CONTINUER	CONTINUA	FORTSETZEN
+LOAD GAME	CARGAR PARTIDA	CARREGAR JOGO	CHARGER	CARICA PARTITA	SPIEL LADEN
+DATA 1	PARTIDA 1	DADOS 1	FICHIER 1	DATI 1	DATEN 1
+DATA 2	PARTIDA 2	DADOS 2	FICHIER 2	DATI 2	DATEN 2
+DATA 3	PARTIDA 3	DADOS 3	FICHIER 3	DATI 3	DATEN 3
+SAVE	GUARDAR	SALVAR	SAUVER	SALVA	SPEICHERN
+LOAD	CARGAR	CARREGAR	CHARGER	CARICA	LADEN
+GAME COUNT	NÚM. DE JUEGOS	Nº DE JOGOS	NB DE PARTIES	NUMERO PARTITE	SPIELANZAHL
+CPU SELECT	ELIGE CPU	ESCOLHA A CPU	CHOIX DU CPU	SCELTA CPU	CPU-WAHL
+RENALDO	RENALDO	RENALDO	RENALDO	RENALDO	RENALDO
+GINA	GINA	GINA	GINA	GINA	GINA
+BRYAN	BRYAN	BRYAN	BRYAN	BRYAN	BRYAN
+TERESA	TERESA	TERESA	TERESA	TERESA	TERESA
+CAROL	CAROL	CAROL	CAROL	CAROL	CAROL
+MAY	MAY	MAY	MAY	MAY	MAY
+WON	WON	WON	WON	WON	WON
+OSCAR	OSCAR	OSCAR	OSCAR	OSCAR	OSCAR
+DEAN	DEAN	DEAN	DEAN	DEAN	DEAN
+PLAYER 1	JUGADOR 1	JOGADOR 1	JOUEUR 1	GIOCATORE 1	SPIELER 1
+PLAYER 2	JUGADOR 2	JOGADOR 2	JOUEUR 2	GIOCATORE 2	SPIELER 2
+PLAYER 3	JUGADOR 3	JOGADOR 3	JOUEUR 3	GIOCATORE 3	SPIELER 3
+PLAYER 4	JUGADOR 4	JOGADOR 4	JOUEUR 4	GIOCATORE 4	SPIELER 4
+LOCATION SELECT	ELIGE LUGAR	ESCOLHA O LOCAL	CHOIX DU LIEU	SCELTA LUOGO	ORTSWAHL
+SPARKY'S	SPARKY'S	SPARKY'S	SPARKY'S	SPARKY'S	SPARKY'S
+LITTLE CHERRY	LITTLE CHERRY	LITTLE CHERRY	LITTLE CHERRY	LITTLE CHERRY	LITTLE CHERRY
+COCHABAMBA	COCHABAMBA	COCHABAMBA	COCHABAMBA	COCHABAMBA	COCHABAMBA
+GOLD DRAGON RESTAURANT	RESTAURANTE GOLD DRAGON	RESTAURANTE GOLD DRAGON	RESTAURANT GOLD DRAGON	RISTORANTE GOLD DRAGON	RESTAURANT GOLD DRAGON
+BASEMENT	SÓTANO	PORÃO	SOUS-SOL	SEMINTERRATO	KELLER
+BOSS	JEFE	CHEFE	BOSS	BOSS	BOSS
+STAGE SELECT	ELIGE ETAPA	ESCOLHA A FASE	CHOIX DU NIVEAU	SCELTA LIVELLO	STUFENWAHL
+COURSE A	CIRCUITO A	PERCURSO A	PARCOURS A	PERCORSO A	KURS A
+COURSE B	CIRCUITO B	PERCURSO B	PARCOURS B	PERCORSO B	KURS B
+COURSE C	CIRCUITO C	PERCURSO C	PARCOURS C	PERCORSO C	KURS C
+MATCH GAME	PARTIDO	PARTIDA	MATCH	SFIDA	MATCH
+1 SET	1 SET	1 SET	1 SET	1 SET	1 SATZ
+3 SET	3 SETS	3 SETS	3 SETS	3 SET	3 SÄTZE
+5 SET	5 SETS	5 SETS	5 SETS	5 SET	5 SÄTZE
+60 PTS.	60 PTS.	60 PTS.	60 PTS	60 PT.	60 PKT.
+120 PTS.	120 PTS.	120 PTS.	120 PTS	120 PT.	120 PKT.
+240 PTS.	240 PTS.	240 PTS.	240 PTS	240 PT.	240 PKT.
+15 PTS.	15 PTS.	15 PTS.	15 PTS	15 PT.	15 PKT.
+30 PTS.	30 PTS.	30 PTS.	30 PTS	30 PT.	30 PKT.
+45 PTS.	45 PTS.	45 PTS.	45 PTS	45 PT.	45 PKT.
+3 FRAME	3 CUADROS	3 FRAMES	3 MANCHES	3 FRAME	3 FRAMES
+5 FRAME	5 CUADROS	5 FRAMES	5 MANCHES	5 FRAME	5 FRAMES
+10 FRAME	10 CUADROS	10 FRAMES	10 MANCHES	10 FRAME	10 FRAMES
+1 INNING	1 ENTRADA	1 ENTRADA	1 REPRISE	1 RIPRESA	1 AUFNAHME
+3 INNING	3 ENTRADAS	3 ENTRADAS	3 REPRISES	3 RIPRESE	3 AUFNAHMEN
+5 INNING	5 ENTRADAS	5 ENTRADAS	5 REPRISES	5 RIPRESE	5 AUFNAHMEN
+HANDICAP	VENTAJA	HANDICAP	HANDICAP	HANDICAP	HANDICAP
+5 PTS.	5 PTS.	5 PTS.	5 PTS	5 PT.	5 PKT.
+50 PTS.	50 PTS.	50 PTS.	50 PTS	50 PT.	50 PKT.
+80 PTS.	80 PTS.	80 PTS.	80 PTS	80 PT.	80 PKT.
+MODIFY RULES	CAMBIAR REGLAS	MUDAR REGRAS	MODIFIER RÈGLES	MODIFICA REGOLE	REGELN ÄNDERN
+REGULATION	OFICIALES	OFICIAL	OFFICIELLES	UFFICIALI	OFFIZIELL
+SLOP	SIN CANTAR	SEM CANTAR	SANS ANNONCE	SENZA CHIAMATA	LOCKER
+HOUSE	DE LA CASA	DA CASA	MAISON	DELLA CASA	HAUSREGELN
+LOCAL	LOCALES	LOCAL	LOCALES	LOCALI	LOKAL
+CALL SHOT	TIRO CANTADO	CANTADA	AVEC ANNONCE	TIRO DICHIARATO	ANSAGE
+NOVICE	NOVATO	NOVATO	DÉBUTANT	PRINCIPIANTE	ANFÄNGER
+TEXAS	TEXAS	TEXAS	TEXAS	TEXAS	TEXAS
+STEREO	ESTÉREO	ESTÉREO	STÉRÉO	STEREO	STEREO
+MONAURAL	MONOAURAL	MONO	MONO	MONO	MONO
+FIELD SIDE	FIELD SIDE	FIELD SIDE	FIELD SIDE	FIELD SIDE	FIELD SIDE
+NO DATA	SIN DATOS	SEM DADOS	VIDE	NESSUN DATO	KEINE DATEN
+TOTAL	TOTAL	TOTAL	TOTAL	TOTALE	GESAMT
+ST.1	ET.1	F.1	NIV.1	LIV.1	ST.1
+ST.2	ET.2	F.2	NIV.2	LIV.2	ST.2
+ST.3	ET.3	F.3	NIV.3	LIV.3	ST.3
+ST.4	ET.4	F.4	NIV.4	LIV.4	ST.4
+ST.5	ET.5	F.5	NIV.5	LIV.5	ST.5
+PRESS ANY BUTTON	PRESIONA UN BOTÓN	APERTE QUALQUER BOTÃO	APPUYEZ SUR UN BOUTON	PREMI UN TASTO	BELIEBIGE TASTE DRÜCKEN
+Off	No	Não	Non	No	Aus
+On	Sí	Sim	Oui	Sì	An
+Ball	Bola	Bola	Bille	Bilia	Kugel
+Line	Línea	Linha	Ligne	Linea	Linie
+Replay	Repetición	Replay	Replay	Replay	Replay
+BG	Fondo	Fundo	Fond	Sfondo	HG
+Vibration	Vibración	Vibração	Vibration	Vibrazione	Vibration
+Camera	Cámara	Câmera	Caméra	Visuale	Kamera
+Guide	Guía	Guia	Guide	Guida	Zielhilfe
+Music	Música	Música	Musique	Musica	Musik
+BGM Volume	Vol. música	Volume da música	Volume musique	Volume musica	Musikpegel
+SE Volume	Vol. efectos	Volume dos efeitos	Volume effets	Volume effetti	Effektpegel
+Leave Match	Salir de la partida	Sair da partida	Quitter la partie	Lascia la partita	Partie verlassen
+Quit Game	Salir del juego	Sair do jogo	Quitter le jeu	Esci dal gioco	Spiel beenden
+Exit Menu	Cerrar menú	Fechar menu	Fermer le menu	Chiudi menu	Menü schließen
+Yes	Sí	Sim	Oui	Sì	Ja
+No	No	Não	Non	No	Nein
+Continue	Continuar	Continuar	Continuer	Continua	Weiter
+Settings	Ajustes	Ajustes	Réglages	Impostazioni	Optionen
+End	Terminar	Fim	Fin	Fine	Ende
+Example	Ejemplo	Exemplo	Exemple	Esempio	Beispiel
+Exit	Salir	Sair	Quitter	Esci	Zurück
+Move to head line	A línea de salida	Mover à linha de saída	Placer sur la ligne de tête	Sposta in linea di testa	Auf die Kopflinie
+Keep current position	Dejar donde está	Manter posição atual	Garder la position	Mantieni la posizione	Position behalten
+Move to center spot	Al punto central	Mover à marca central	Placer au centre	Sposta al centro	Auf den Mittelpunkt
+Move to foot spot	Al punto de pie	Mover à marca do rack	Placer sur la mouche	Sposta sul punto di piede	Auf den Fußpunkt
+Are You Sure?	¿Seguro?	Tem Certeza?	Êtes-vous sûr ?	Sei sicuro?	Bist du sicher?
+Pause	Pausa	Pausa	Pause	Pausa	Pause
+Target ball	Bola objetivo	Bola alvo	Bille visée	Bilia oggetto	Objektball
+Cue ball	Bola blanca	Bola branca	Bille blanche	Battente	Spielball
+FOUL\n- ball not hit -	FALTA\n- no tocó ninguna bola -	FALTA\n- nenhuma bola tocada -	FAUTE\n- aucune bille touchée -	FALLO\n- bilia mancata -	FOUL\n- keine Kugel getroffen -
+FOUL\n- own ball not hit first -	FALTA\n- su bola no fue primero -	FALTA\n- sua bola não foi a 1ª -	FAUTE\n- votre bille pas touchée d'abord -	FALLO\n- prima la bilia altrui -	FOUL\n- eigene Kugel nicht zuerst -
+FOUL\n- lowest ball not hit first -	FALTA\n- la menor no fue primero -	FALTA\n- menor bola não foi a 1ª -	FAUTE\n- plus petite bille pas touchée d'abord -	FALLO\n- non la più bassa -	FOUL\n- niedrigste nicht zuerst -
+FOUL\n- miscall -	FALTA\n- canto equivocado -	FALTA\n- cantada errada -	FAUTE\n- annonce manquée -	FALLO\n- chiamata errata -	FOUL\n- falsche Ansage -
+FOUL\n- out of bounds -	FALTA\n- bola fuera de la mesa -	FALTA\n- bola fora da mesa -	FAUTE\n- bille hors de la table -	FALLO\n- fuori dal tavolo -	FOUL\n- Kugel vom Tisch -
+FOUL\n- 8-ball not hit first -	FALTA\n- la 8 no fue primero -	FALTA\n- bola 8 não foi a 1ª -	FAUTE\n- la 8 pas touchée d'abord -	FALLO\n- non prima la 8 -	FOUL\n- 8 nicht zuerst -
+FOUL\n- illegal shot -	FALTA\n- tiro ilegal -	FALTA\n- tacada ilegal -	FAUTE\n- coup irrégulier -	FALLO\n- tiro irregolare -	FOUL\n- ungültiger Stoß -
+FOUL\n- 3 foul -	FALTA\n- 3 faltas -	FALTA\n- 3 faltas -	FAUTE\n- 3 fautes -	FALLO\n- 3 falli -	FOUL\n- 3 Fouls -
+FOUL\n- no cushion -	FALTA\n- sin banda -	FALTA\n- sem tabela -	FAUTE\n- aucune bande -	FALLO\n- nessuna sponda -	FOUL\n- keine Bande -
+FOUL\n- rail not hit -	FALTA\n- no tocó la banda -	FALTA\n- tabela não tocada -	FAUTE\n- bande non touchée -	FALLO\n- sponda non toccata -	FOUL\n- Bande nicht berührt -
+FOUL\n- 4 balls did not hit rails -	FALTA\n- 4 bolas sin tocar banda -	FALTA\n- 4 bolas sem tabela -	FAUTE\n- 4 billes n'ont pas touché de bande -	FALLO\n- 4 bilie senza sponda -	FOUL\n- 4 Kugeln ohne Bande -
+FOUL\n- 3 rails not hit -	FALTA\n- no tocó 3 bandas -	FALTA\n- faltaram 3 tabelas -	FAUTE\n- 3 bandes non touchées -	FALLO\n- 3 sponde mancate -	FOUL\n- 3 Banden verfehlt -
+FOUL\n- try again -	FALTA\n- intenta de nuevo -	FALTA\n- tente de novo -	FAUTE\n- recommencez -	FALLO\n- riprova -	FOUL\n- neuer Versuch -
+FOUL\n- 2 balls did not hit rails -	FALTA\n- 2 bolas sin tocar banda -	FALTA\n- 2 bolas sem tabela -	FAUTE\n- 2 billes n'ont pas touché de bande -	FALLO\n- 2 bilie senza sponda -	FOUL\n- 2 Kugeln ohne Bande -
+PLAYER 1 WINS	GANA JUGADOR 1	JOGADOR 1 VENCE	JOUEUR 1 GAGNE	VINCE GIOCATORE 1	SPIELER 1 GEWINNT
+PLAYER 2 WINS	GANA JUGADOR 2	JOGADOR 2 VENCE	JOUEUR 2 GAGNE	VINCE GIOCATORE 2	SPIELER 2 GEWINNT
+PLAYER 3 WINS	GANA JUGADOR 3	JOGADOR 3 VENCE	JOUEUR 3 GAGNE	VINCE GIOCATORE 3	SPIELER 3 GEWINNT
+PLAYER 4 WINS	GANA JUGADOR 4	JOGADOR 4 VENCE	JOUEUR 4 GAGNE	VINCE GIOCATORE 4	SPIELER 4 GEWINNT
+STAGE CLEAR	ETAPA SUPERADA	FASE COMPLETA	NIVEAU TERMINÉ	LIVELLO SUPERATO	STUFE GESCHAFFT
+Player 2	Jugador 2	Jogador 2	Joueur 2	Giocatore 2	Spieler 2
+Player 3	Jugador 3	Jogador 3	Joueur 3	Giocatore 3	Spieler 3
+Player 4	Jugador 4	Jogador 4	Joueur 4	Giocatore 4	Spieler 4
+Player 1	Jugador 1	Jogador 1	Joueur 1	Giocatore 1	Spieler 1
+Renaldo	Renaldo	Renaldo	Renaldo	Renaldo	Renaldo
+Gina	Gina	Gina	Gina	Gina	Gina
+Bryan	Bryan	Bryan	Bryan	Bryan	Bryan
+Teresa	Teresa	Teresa	Teresa	Teresa	Teresa
+Carol	Carol	Carol	Carol	Carol	Carol
+May	May	May	May	May	May
+Won	Won	Won	Won	Won	Won
+Oscar	Oscar	Oscar	Oscar	Oscar	Oscar
+Dean	Dean	Dean	Dean	Dean	Dean
+practice	práctica	treino	entraînement	allenamento	training
+nine ball	bola nueve	bola 9	jeu de la 9	palla 9	9-ball
+eight ball	bola ocho	bola 8	jeu de la 8	palla 8	8-ball
+rotation	rotación	rotação	rotation	rotazione	rotation
+cut throat	cut throat	cut throat	cut throat	cut throat	cutthroat
+14.1 continuous	14.1 continuo	14.1 contínuo	14.1 continu	14.1 continuo	14.1 endlos
+bowlliards	bowlliards	bowlliards	bowlliards	bowlliards	bowlliards
+one pocket	one pocket	one pocket	one pocket	one pocket	one pocket
+4 balls	4 bolas	4 bolas	4 billes	4 bilie	4 kugeln
+3 balls	3 bolas	3 bolas	3 billes	3 bilie	3 kugeln
+1 cushion	1 banda	1 tabela	1 bande	1 sponda	1-band
+3 cushion	3 bandas	3 tabelas	3 bandes	3 sponde	3-band
+basic	básico	básico	basique	base	basis
+free	libre	livre	libre	libera	freie partie
+trick shot	tiros de fantasía	truques	trick shot	trick shot	trickstoß
+technical	técnica	técnica	technique	tecnica	technik
+speed	velocidad	velocidade	vitesse	velocità	tempo
+demonstration	demostración	demonstração	démonstration	dimostrazione	vorführung
+SCRATCH	BLANCA ADENTRO	BRANCA CAIU	BLANCHE EMPOCHÉE	BIANCA IN BUCA	WEISSE VERSENKT
+Foul	Falta	Falta	Faute	Fallo	Foul
+Scratch	Blanca adentro	Branca caiu	Blanche empochée	Bianca in buca	Weiße versenkt
+PLAYER CHANGE	CAMBIO DE JUGADOR	TROCA DE JOGADOR	JOUEUR SUIVANT	CAMBIO GIOCATORE	SPIELERWECHSEL
+NEXT INNINGS	SIGUIENTE ENTRADA	PRÓXIMA ENTRADA	REPRISE SUIVANTE	PROSSIMA RIPRESA	NÄCHSTE AUFNAHME
+NEXT FRAME	SIGUIENTE CUADRO	PRÓXIMO FRAME	MANCHE SUIVANTE	PROSSIMO FRAME	NÄCHSTER FRAME
+SERVE	SAQUE	SAÍDA	SERVICE	BATTUTA	ANSPIEL
+BANKING	ARRIME	DISPUTA	TIRAGE À LA BANDE	ACCHITO	AUSSTOSSEN
+BREAK SHOT	TIRO DE SALIDA	TACADA DE SAÍDA	CASSE	SPACCATA	ANSTOSS
+Ball In Hand	Bola en mano	Bola na Mão	Bille en main	Bilia in mano	Lageverbesserung
+Call Your Shot	Canta tu tiro	Cante a Jogada	Annoncez votre coup	Dichiara il tiro	Stoß ansagen
+Call Your Pocket	Canta la tronera	Cante a Caçapa	Annoncez la poche	Dichiara la buca	Tasche ansagen
+SOLIDS	LISAS	LISAS	PLEINES	PIENE	VOLLE
+STRIPES	RAYADAS	LISTRADAS	RAYÉES	RIGATE	HALBE
+-first ball-	-primera bola-	-primeira bola-	-première bille-	-prima bilia-	-erste Kugel-
+-second ball-	-segunda bola-	-segunda bola-	-deuxième bille-	-seconda bilia-	-zweite Kugel-
+STRIKE	CHUZA	STRIKE	STRIKE	STRIKE	STRIKE
+SPARE	SPARE	SPARE	SPARE	SPARE	SPARE
+TURKEY	PAVO	TURKEY	TURKEY	TURKEY	TURKEY
+PUNCH OUT	REMATE	PUNCH OUT	PUNCH OUT	PUNCH OUT	PUNCH OUT
+YOU WIN	GANASTE	VOCÊ VENCEU	VICTOIRE	HAI VINTO	GEWONNEN
+YOU LOSE	PERDISTE	VOCÊ PERDEU	DÉFAITE	HAI PERSO	VERLOREN
+SET OVER	FIN DEL SET	FIM DO SET	SET TERMINÉ	SET FINITO	SATZ BEENDET
+DRAW	EMPATE	EMPATE	ÉGALITÉ	PAREGGIO	REMIS
+READY	LISTO	PREPARE-SE	PRÊT	PRONTI	BEREIT
+GO	YA	JÁ	PARTEZ	VIA	LOS
+FINISH	FIN	FIM	TERMINÉ	FINE	FERTIG
+FAILURE	FALLASTE	FALHOU	ÉCHEC	FALLITO	GESCHEITERT
+EXCELLENT	EXCELENTE	EXCELENTE	EXCELLENT	ECCELLENTE	EXZELLENT
+CAMERA	CÁMARA	CÂMERA	CAMÉRA	VISUALE	KAMERA
+REPLAY	REPETICIÓN	REPLAY	REPLAY	REPLAY	REPLAY
+DEMO PLAY	DEMOSTRACIÓN	DEMONSTRAÇÃO	DÉMO	DEMO	DEMO
+next	sigue	próxima	suivante	prossima	nächste
+call	canta	cantada	annonce	chiama	ansage
+stripe	rayada	listrada	rayée	rigata	halbe
+solid	lisa	lisa	pleine	piena	volle
+open table	mesa abierta	mesa aberta	table ouverte	tavolo aperto	offener tisch
+TIME	TIEMPO	TEMPO	TEMPS	TEMPO	ZEIT
+STAGE	ETAPA	FASE	NIVEAU	LIVELLO	STUFE
+-Ball Pocket	-Tronera de bola	-Caçapa da bola	-Poche bille	-Buca bilia	-Kugel-Treffer
+Do you want to save your game?	¿Quieres guardar tu partida?	Deseja salvar o jogo?	Voulez-vous sauvegarder la partie ?	Vuoi salvare la partita?	Möchtest du dein Spiel speichern?
+Adjust game functions, view records,\nsave and load games.	Ajusta el juego, ve récords,\nguarda y carga partidas.	Ajuste o jogo, veja recordes,\nsalve e carregue partidas.	Régler le jeu, voir les records,\nsauvegarder et charger des parties.	Regola il gioco, guarda i record,\nsalva e carica le partite.	Spielfunktionen anpassen, Rekorde\nansehen, speichern und laden.
+Load a saved game.	Cargar una partida guardada.	Carregar um jogo salvo.	Charger une partie sauvegardée.	Carica una partita salvata.	Einen Spielstand laden.
+Save your game.	Guardar tu partida.	Salve seu jogo.	Sauvegarder la partie.	Salva la tua partita.	Dein Spiel speichern.
+The save data is damaged.	Los datos guardados están dañados.	Os dados salvos estão danificados.	La sauvegarde est endommagée.	I dati di salvataggio sono danneggiati.	Die Speicherdaten sind beschädigt.
+Checking saved games.	Revisando partidas guardadas.	Verificando jogos salvos.	Vérification des sauvegardes.	Controllo salvataggi.	Spielstände werden geprüft.
+Loading game...	Cargando partida...	Carregando jogo...	Chargement de la partie...	Caricamento partita...	Spiel wird geladen...
+Saving game...	Guardando partida...	Salvando jogo...	Sauvegarde de la partie...	Salvataggio partita...	Spiel wird gespeichert...
+Preparing save data...	Preparando datos...	Preparando dados salvos...	Préparation de la sauvegarde...	Preparazione dei dati...	Speicherdaten werden vorbereitet...
+There is no space left for\nanother save.	No queda espacio para\notra partida.	Não há mais espaço para\noutro jogo salvo.	Plus assez de place pour\nune autre sauvegarde.	Non c'è più spazio per\naltri salvataggi.	Kein Platz mehr für einen\nweiteren Spielstand.
+Save data is not available.	No hay datos disponibles.	Dados salvos indisponíveis.	Sauvegarde indisponible.	Dati di salvataggio non disponibili.	Speicherdaten nicht verfügbar.
+Could not prepare the save data.	No se pudieron preparar los datos.	Falha ao preparar os dados salvos.	Impossible de préparer la sauvegarde.	Impossibile preparare i dati.	Speicherdaten nicht vorbereitet.
+The save data is not ready.	Los datos no están listos.	Os dados salvos não estão prontos.	La sauvegarde n'est pas prête.	I dati di salvataggio non sono pronti.	Speicherdaten sind nicht bereit.
+The save data is not ready.\nPrepare it now?	Los datos no están listos.\n¿Prepararlos ahora?	Os dados salvos não estão prontos.\nPreparar agora?	La sauvegarde n'est pas prête.\nLa préparer maintenant ?	I dati di salvataggio non sono pronti.\nPrepararli ora?	Speicherdaten sind nicht bereit.\nJetzt vorbereiten?
+No saved games.	No hay partidas guardadas.	Nenhum jogo salvo.	Aucune partie sauvegardée.	Nessuna partita salvata.	Keine Spielstände.
+Loading saved game.........	Cargando partida guardada...	Carregando jogo salvo...	Chargement de la partie...	Caricamento partita...	Spielstand wird geladen...
+Set aim	Fijar mira	Fixar mira	Valider la visée	Mira	Ziel festlegen
+Hold to place	Mantén para colocar	Segure para posicionar	Maintenir : placer	Tieni per piazzare	Halten zum Platzieren
+Release to aim	Suelta para apuntar	Solte para mirar	Relâcher : viser	Rilascia per mirare	Loslassen zum Zielen
+Exit camera	Salir de cámara	Sair da câmera	Quitter la caméra	Esci dalla visuale	Kamera verlassen
+Confirm power	Fijar fuerza	Confirmar força	Valider la force	Conferma potenza	Stärke bestätigen
+Center view	Centrar vista	Centralizar visão	Centrer la vue	Centra visuale	Ansicht zentrieren
+Orbit camera	Girar cámara	Girar câmera	Pivoter la caméra	Ruota visuale	Kamera drehen
+Shot power	Fuerza del tiro	Força da tacada	Force du coup	Potenza del tiro	Stoßstärke
+HARD	FUERTE	FORTE	FORT	FORTE	HART
+Change power	Cambiar fuerza	Mudar força	Changer la force	Cambia potenza	Stärke ändern
+Contact	Contacto	Contato	Impact	Contatto	Treffpunkt
+Cue angle	Ángulo del taco	Ângulo do taco	Angle de queue	Angolo stecca	Queuewinkel
+Select	Elegir	Selecionar	Choisir	Seleziona	Wählen
+Back	Atrás	Voltar	Retour	Indietro	Zurück
+Up	Arriba	Cima	Haut	Su	Hoch
+Down	Abajo	Baixo	Bas	Giù	Runter
+Left	Izquierda	Esquerda	Gauche	Sinistra	Links
+Right	Derecha	Direita	Droite	Destra	Rechts
+Confirm / shoot	Confirmar / tirar	Confirmar / tacar	Valider / tirer	Conferma / tira	Bestätigen / Stoßen
+Cancel / move cue ball	Cancelar / mover la blanca	Cancelar / mover bola branca	Annuler / placer la blanche	Annulla / sposta battente	Abbrechen / Spielball bewegen
+Cue contact / power mode	Contacto / modo de fuerza	Modo contato / força	Impact / mode force	Effetto / modo potenza	Treffpunkt / Stärkemodus
+Start / pause	Iniciar / pausa	Iniciar / pausar	Start / pause	Start / pausa	Start / Pause
+Overhead view	Vista superior	Visão de cima	Vue de dessus	Vista dall'alto	Draufsicht
+Zoom in	Acercar	Aproximar	Zoom avant	Zoom avanti	Heranzoomen
+Zoom out	Alejar	Afastar	Zoom arrière	Zoom indietro	Herauszoomen
+Ball numbers	Números de bolas	Números das bolas	Numéros des billes	Numeri bilie	Kugelnummern
+Free camera	Cámara libre	Câmera livre	Caméra libre	Visuale libera	Freie Kamera
+Could not read saved controls. Defaults are active.	No se leyeron los controles. Se usan los originales.	Falha ao ler os controles salvos. Usando o padrão.	Commandes illisibles. Réglages par défaut.	Comandi salvati illeggibili. Uso i predefiniti.	Steuerung nicht lesbar. Standardbelegung aktiv.
+The controls settings directory is unavailable.	La carpeta de controles no está disponible.	A pasta de ajustes dos controles está indisponível.	Dossier des commandes inaccessible.	Cartella delle impostazioni comandi non disponibile.	Ordner für Steuerungsoptionen nicht verfügbar.
+Could not save controls. Your current bindings are still active.	No se guardaron los controles. Los actuales siguen activos.	Falha ao salvar os controles. Os atuais continuam ativos.	Sauvegarde impossible. Commandes actuelles actives.	Impossibile salvare i comandi. Restano attivi quelli attuali.	Speichern fehlgeschlagen. Deine Belegung bleibt aktiv.
+Edit	Editar	Editar	Modifier	Modifica	Ändern
+Restore default	Restaurar	Restaurar padrão	Par défaut	Ripristina predefiniti	Standard laden
+Clear binding	Quitar asignación	Limpar atribuição	Effacer la touche	Rimuovi assegnazione	Belegung löschen
+LS Right	LS derecha	LS direita	LS droite	LS destra	LS rechts
+LS Left	LS izquierda	LS esquerda	LS gauche	LS sinistra	LS links
+LS Down	LS abajo	LS baixo	LS bas	LS giù	LS unten
+LS Up	LS arriba	LS cima	LS haut	LS su	LS oben
+RS Right	RS derecha	RS direita	RS droite	RS destra	RS rechts
+RS Left	RS izquierda	RS esquerda	RS gauche	RS sinistra	RS links
+RS Down	RS abajo	RS baixo	RS bas	RS giù	RS unten
+RS Up	RS arriba	RS cima	RS haut	RS su	RS oben
+D-pad Up	Cruceta arriba	Direcional cima	Croix haut	Croce su	Steuerkreuz oben
+D-pad Down	Cruceta abajo	Direcional baixo	Croix bas	Croce giù	Steuerkreuz unten
+D-pad Left	Cruceta izquierda	Direcional esquerda	Croix gauche	Croce sinistra	Steuerkreuz links
+D-pad Right	Cruceta derecha	Direcional direita	Croix droite	Croce destra	Steuerkreuz rechts
+Left stick click	Clic del stick izquierdo	Clique analógico esq.	Clic stick gauche	Clic levetta sinistra	Linken Stick drücken
+Right stick click	Clic del stick derecho	Clique analógico dir.	Clic stick droit	Clic levetta destra	Rechten Stick drücken
+Home	Inicio	Home	Accueil	Home	Home
+Touchpad	Panel táctil	Touchpad	Pavé tactile	Touchpad	Touchpad
+Share	Share	Share	Partage	Condividi	Share
+Mute	Silenciar	Mudo	Muet	Muto	Stumm
+Capture	Captura	Captura	Capture	Cattura	Aufnahme
+Button	Botón	Botão	Bouton	Tasto	Taste
+Start	Start	Start	Start	Start	Start
+Power change	Cambiar fuerza	Mudança de força	Changer la force	Cambio potenza	Stärke ändern
+Press a key to bind it. Esc cancels.	Presiona una tecla para asignarla. Esc cancela.	Aperte uma tecla para atribuir. Esc cancela.	Appuyez sur une touche. Échap annule.	Premi un tasto da assegnare. Esc annulla.	Taste zum Belegen drücken. Esc bricht ab.
+Press a button to center the camera. Esc cancels.	Presiona un botón para centrar la cámara. Esc cancela.	Aperte um botão para centralizar a câmera. Esc cancela.	Appuyez sur un bouton pour centrer. Échap annule.	Premi un tasto per centrare la visuale. Esc annulla.	Taste zum Zentrieren drücken. Esc bricht ab.
+Press a button or move a stick or trigger. Esc cancels.	Presiona un botón o mueve un stick o gatillo. Esc cancela.	Aperte um botão ou mova um analógico ou gatilho. Esc cancela.	Bouton, stick ou gâchette. Échap annule.	Premi un tasto o muovi levetta o grilletto. Esc annulla.	Taste drücken oder Stick/Trigger bewegen. Esc bricht ab.
+Release the control to continue.	Suelta el control para continuar.	Solte o controle para continuar.	Relâchez la commande pour continuer.	Rilascia il comando per continuare.	Zum Fortfahren loslassen.
+Cancel capture	Cancelar captura	Cancelar captura	Annuler la saisie	Annulla acquisizione	Eingabe abbrechen
+Automatic	Automático	Automático	Auto	Automatico	Automatisch
+Controller family	Tipo de control	Tipo de controle	Type de manette	Tipo di controller	Controller-Typ
+Action	Acción	Ação	Action	Azione	Aktion
+Keyboard	Teclado	Teclado	Clavier	Tastiera	Tastatur
+Controller	Control	Controle	Manette	Controller	Controller
+Look around the table	Mirar la mesa	Olhar a mesa	Regarder la table	Guarda intorno al tavolo	Am Tisch umsehen
+Right stick	Stick derecho	Analógico direito	Stick droit	Levetta destra	Rechter Stick
+Center camera	Centrar cámara	Centralizar câmera	Centrer la caméra	Centra visuale	Kamera zentrieren
+Already used in game. Pick another button to center.	Ya se usa en el juego. Elige otro botón para centrar.	Já usado no jogo. Escolha outro botão para centralizar.	Déjà utilisé en jeu. Choisissez un autre bouton.	Già usato in gioco. Scegli un altro tasto per centrare.	Schon im Spiel belegt. Andere Taste zum Zentrieren wählen.
+Apply	Aplicar	Aplicar	Appliquer	Applica	Anwenden
+Discard changes	Descartar cambios	Descartar mudanças	Annuler les changements	Annulla modifiche	Änderungen verwerfen
+LOOK	MIRAR	OLHAR	VOIR	GUARDA	UMSEHEN
+TALK	HABLAR	FALAR	PARLER	PARLA	REDEN
+CUE	TACO	TACO	QUEUE	STECCA	QUEUE
+ITEM	OBJETO	ITEM	OBJET	OGGETTI	ITEM
+MOVE	IR	IR	ALLER	MUOVI	GEHEN
+POWER	FUERZA	FORÇA	FORCE	POTENZA	KRAFT
+TECHNIQUE	TÉCNICA	TÉCNICA	TECHNIQUE	TECNICA	TECHNIK
+MENTALITY	TEMPLE	MENTAL	MENTAL	MENTE	NERVEN
+Look	Mirar	Olhar	Voir	Guarda	Ansehen
+Next	Siguiente	Próximo	Suivant	Avanti	Weiter
+Enter	Entrar	Entrar	Entrer	Invio	Betreten
+Locations	Ubicaciones	Locais	Lieux	Luoghi	Orte
+MUSIC SELECT	MÚSICA	MÚSICA	MUSIQUE	MUSICA	MUSIK
+FILES	ARCHIVOS	ARQUIVOS	FICHIERS	FILE	DATEIEN
+PLAYLIST	LISTA	PLAYLIST	PLAYLIST	PLAYLIST	PLAYLIST
+Playlist	Lista	Playlist	Playlist	Playlist	Playlist
+Adding music...	Agregando música...	Adicionando músicas...	Ajout de la musique...	Aggiunta musica...	Musik wird hinzugefügt...
+Reading folder...	Leyendo carpeta...	Lendo pasta...	Lecture du dossier...	Lettura cartella...	Ordner wird gelesen...
+Your playlist is empty.	Tu lista está vacía.	Sua playlist está vazia.	Votre playlist est vide.	La playlist è vuota.	Deine Playlist ist leer.
+No music in this folder.	No hay música en esta carpeta.	Nenhuma música nesta pasta.	Aucune musique dans ce dossier.	Nessuna musica in questa cartella.	Keine Musik in diesem Ordner.
+Choose a file to start.	Elige un archivo para empezar.	Escolha um arquivo para começar.	Choisissez un fichier.	Scegli un file per iniziare.	Wähle eine Datei zum Starten.
+Open Options to browse other locations.	Abre Opciones para ver otras ubicaciones.	Abra Opções para ver outros locais.	Ouvrez Options pour d'autres emplacements.	Apri Opzioni per sfogliare altri percorsi.	Unter Optionen gibt es weitere Orte.
+STOPPED	DETENIDO	PARADO	ARRÊT	FERMO	GESTOPPT
+OPENING	ABRIENDO	ABRINDO	OUVERTURE	APERTURA	ÖFFNET
+PLAYING	SONANDO	TOCANDO	LECTURE	IN ASCOLTO	LÄUFT
+PAUSED	EN PAUSA	PAUSADO	PAUSE	IN PAUSA	PAUSIERT
+ERROR	ERROR	ERRO	ERREUR	ERRORE	FEHLER
+No track selected	Ninguna pista elegida	Nenhuma faixa escolhida	Aucun titre choisi	Nessun brano selezionato	Kein Titel gewählt
+Scanning subfolders...	Buscando en subcarpetas...	Verificando subpastas...	Analyse des sous-dossiers...	Scansione sottocartelle...	Unterordner werden durchsucht...
+Choose a location.	Elige una ubicación.	Escolha um local.	Choisissez un emplacement.	Scegli un percorso.	Wähle einen Ort.
+Resume	Continuar	Retomar	Reprendre	Riprendi	Fortsetzen
+Play	Reproducir	Tocar	Lire	Riproduci	Abspielen
+Previous	Anterior	Anterior	Précédent	Precedente	Zurück
+Stop	Detener	Parar	Stop	Ferma	Stopp
+Add folder	Agregar carpeta	Adicionar pasta	Ajouter dossier	Aggiungi cartella	Ordner dazu
+Show in playlist	Ver en la lista	Ver na playlist	Voir en playlist	Mostra in playlist	In Playlist zeigen
+Add to playlist	Agregar a la lista	Pôr na playlist	Ajouter à la playlist	Aggiungi a playlist	Zur Playlist
+Cancel scan	Parar búsqueda	Cancelar busca	Annuler l'analyse	Annulla scansione	Suche abbrechen
+Back to pause	Volver a pausa	Voltar à pausa	Retour à la pause	Torna alla pausa	Zur Pause
+Browse	Explorar	Procurar	Parcourir	Sfoglia	Durchsuchen
+Open	Abrir	Abrir	Ouvrir	Apri	Öffnen
+Play now	Reproducir ahora	Tocar agora	Lire	Ascolta ora	Jetzt spielen
+Options	Opciones	Opções	Options	Opzioni	Optionen
+Music Options	Opciones de música	Opções de música	Options musique	Opzioni musica	Musikoptionen
+Add Folder?	¿Agregar carpeta?	Adicionar pasta?	Ajouter le dossier ?	Aggiungere cartella?	Ordner hinzufügen?
+Forget Pairing?	¿Olvidar vínculo?	Esquecer pareamento?	Oublier l'appairage ?	Dimenticare server?	Kopplung aufheben?
+Clear Playlist?	¿Vaciar lista?	Limpar playlist?	Vider la playlist ?	Svuotare playlist?	Playlist leeren?
+The server will ask you to pair again.	El servidor pedirá vincularte otra vez.	O servidor vai pedir para parear de novo.	Le serveur redemandera l'appairage.	Il server chiederà un nuovo abbinamento.	Der Server verlangt dann eine neue Kopplung.
+Your files will stay on this device.	Tus archivos seguirán en este equipo.	Seus arquivos continuam neste aparelho.	Vos fichiers resteront sur cet appareil.	I tuoi file resteranno su questo dispositivo.	Deine Dateien bleiben auf diesem Gerät.
+Cancel	Cancelar	Cancelar	Annuler	Annulla	Abbrechen
+Include Subfolders	Con subcarpetas	Incluir subpastas	Inclure sous-dossiers	Includi sottocartelle	Mit Unterordnern
+Forget Pairing	Olvidar vínculo	Esquecer pareamento	Oublier l'appairage	Dimentica server	Kopplung aufheben
+Clear Playlist	Vaciar lista	Limpar playlist	Vider la playlist	Svuota playlist	Playlist leeren
+Muted	Silencio	Sem som	Muet	Muto	Stumm
+Volume	Volumen	Volume	Volume	Volume	Lautstärke
+TRACK	PISTA	FAIXA	PISTE	BRANO	TITEL
+OFF	APAGADO	DESL.	ÉTEINT	SPENTO	AUS
+SEARCHING	BUSCANDO	BUSCANDO	RECHERCHE	RICERCA	SUCHE
+SELECT	ELIGE	ESCOLHER	CHOIX	SCEGLI	WAHL
+CONNECTING	CONECTANDO	CONECTANDO	CONNEXION	CONNESSIONE	VERBINDET
+NO LINK	SIN ENLACE	SEM CONEXÃO	HORS LIGNE	SCOLLEGATO	KEIN LINK
+PAIRING	VINCULANDO	PAREANDO	APPAIRAGE	ABBINAMENTO	KOPPELN
+the server	el servidor	o servidor	le serveur	il server	Server
+Now playing	Sonando ahora	Tocando agora	En lecture	In riproduzione	Läuft gerade
+Paused	En pausa	Pausado	En pause	In pausa	Pausiert
+Connected	Conectado	Conectado	Connecté	Connesso	Verbunden
+Play from your phone	Pon música desde tu celular	Toque do seu celular	Jouez depuis votre téléphone	Ascolta dal telefono	Vom Handy abspielen
+Turn this on and Backstreet Billiards shows up	Actívalo y Backstreet Billiards aparece	Ative isto e o Backstreet Billiards aparece	Activez ceci : Backstreet Billiards apparaît	Attivalo e Backstreet Billiards apparirà	Einschalten, und Backstreet Billiards erscheint
+as a speaker in your Music Assistant server.	como bocina en tu servidor Music Assistant.	como alto-falante no seu servidor Music Assistant.	comme enceinte sur votre serveur Music Assistant.	come altoparlante nel server Music Assistant.	als Lautsprecher in deinem Music-Assistant-Server.
+The game's music fades out while you play yours.	La música del juego baja mientras pones la tuya.	A música do jogo abaixa enquanto a sua toca.	La musique du jeu s'efface pendant la vôtre.	La musica del gioco sfuma mentre ascolti la tua.	Die Spielmusik verstummt, während deine läuft.
+Searching...	Buscando...	Buscando...	Recherche...	Ricerca...	Suche läuft...
+Looking for Music Assistant on your local network.	Buscando Music Assistant en tu red local.	Procurando o Music Assistant na sua rede local.	Recherche de Music Assistant sur le réseau local.	Cerco Music Assistant sulla rete locale.	Suche Music Assistant in deinem lokalen Netzwerk.
+The game and the server need the same network.	El juego y el servidor deben usar la misma red.	O jogo e o servidor precisam estar na mesma rede.	Jeu et serveur doivent être sur le même réseau.	Gioco e server devono essere sulla stessa rete.	Spiel und Server müssen im selben Netzwerk sein.
+Connecting...	Conectando...	Conectando...	Connexion...	Connessione...	Verbinde...
+Connection lost	Conexión perdida	Conexão perdida	Connexion perdue	Connessione persa	Verbindung verloren
+Trying to reach	Intentando conectar con	Tentando acessar	Tentative de reconnexion à	Provo a raggiungere	Suche
+again.	de nuevo.	de novo.	en cours.	di nuovo.	erneut.
+Something went wrong	Algo salió mal	Algo deu errado	Un problème est survenu	Qualcosa è andato storto	Etwas ist schiefgelaufen
+One step left	Falta un paso	Falta um passo	Plus qu'une étape	Manca un passo	Noch ein Schritt
+In Music Assistant, open Settings > Players,	En Music Assistant, abre Ajustes > Reproductores,	No Music Assistant, abra Settings > Players,	Dans Music Assistant : Paramètres > Lecteurs,	In Music Assistant apri Impostazioni > Lettori,	Öffne in Music Assistant Einstellungen > Player,
+choose Backstreet Billiards and start its setup.	elige Backstreet Billiards e inicia su configuración.	escolha Backstreet Billiards e inicie a configuração.	choisissez Backstreet Billiards et configurez-le.	scegli Backstreet Billiards e configuralo.	wähle Backstreet Billiards und richte es ein.
+Then follow the instructions here.	Luego sigue las instrucciones aquí.	Depois siga as instruções aqui.	Suivez ensuite les instructions ici.	Poi segui le istruzioni qui.	Folge dann den Anweisungen hier.
+Pairing request	Solicitud de vínculo	Pedido de pareamento	Demande d'appairage	Richiesta di abbinamento	Kopplungsanfrage
+wants to pair with this game.	quiere vincularse con este juego.	quer parear com este jogo.	veut s'appairer avec ce jeu.	vuole abbinarsi a questo gioco.	möchte sich mit diesem Spiel koppeln.
+Show the code if you started this.	Muestra el código si tú lo iniciaste.	Mostre o código se foi você quem iniciou.	Affichez le code si la demande vient de vous.	Mostra il codice se l'hai richiesto tu.	Zeige den Code, wenn du das gestartet hast.
+Pairing code	Código de vínculo	Código de pareamento	Code d'appairage	Codice di abbinamento	Kopplungscode
+Type this code in Music Assistant.	Escribe este código en Music Assistant.	Digite este código no Music Assistant.	Saisissez ce code dans Music Assistant.	Digita questo codice in Music Assistant.	Gib diesen Code in Music Assistant ein.
+Ready	Listo	Pronto	Prêt	Pronto	Bereit
+In Music Assistant, pick Backstreet Billiards	En Music Assistant, elige Backstreet Billiards	No Music Assistant, escolha Backstreet Billiards	Dans Music Assistant, choisissez Backstreet Billiards	In Music Assistant scegli Backstreet Billiards	Wähle in Music Assistant Backstreet Billiards
+as the player and send it something.	como reproductor y mándale algo.	como player e envie algo para ele.	comme lecteur et envoyez-lui un titre.	come lettore e inviagli qualcosa.	als Player und schicke ihm etwas.
+Choose a server	Elige un servidor	Escolha um servidor	Choisissez un serveur	Scegli un server	Server wählen
+Unknown track	Pista desconocida	Faixa desconhecida	Titre inconnu	Brano sconosciuto	Unbekannter Titel
+Live	En vivo	Ao vivo	Direct	In diretta	Live
+From	De	De	Depuis	Da	Von
+Up One Folder	Subir una carpeta	Subir uma pasta	Dossier parent	Cartella superiore	Ordner höher
+Add This Folder	Agregar esta carpeta	Adicionar esta pasta	Ajouter ce dossier	Aggiungi cartella	Ordner hinzufügen
+Refresh	Actualizar	Atualizar	Actualiser	Aggiorna	Aktualisieren
+Stop Music	Parar música	Parar música	Arrêter la musique	Ferma musica	Musik stoppen
+Back to Pause	Volver a pausa	Voltar à pausa	Retour à la pause	Torna alla pausa	Zurück zur Pause
+Choose Server	Elegir servidor	Escolher servidor	Choisir serveur	Scegli server	Server wählen
+Turn Off	Apagar	Desligar	Désactiver	Disattiva	Ausschalten
+Turn on	Encender	Ligar	Activer	Attiva	Einschalten
+Connect	Conectar	Conectar	Connecter	Connetti	Verbinden
+Show pairing code	Ver código	Mostrar código	Afficher le code	Mostra codice	Kopplungscode zeigen
+Try again	Reintentar	Tentar de novo	Réessayer	Riprova	Erneut versuchen
+The selected music file is unavailable.	El archivo de música elegido no está disponible.	A música escolhida está indisponível.	Le fichier musical choisi est indisponible.	Il file musicale scelto non è disponibile.	Die gewählte Musikdatei ist nicht verfügbar.
+Could not open this file with FFmpeg.	FFmpeg no pudo abrir este archivo.	O FFmpeg não conseguiu abrir este arquivo.	FFmpeg n'a pas pu ouvrir ce fichier.	Impossibile aprire il file con FFmpeg.	Datei konnte nicht mit FFmpeg geöffnet werden.
+Could not open this audio format.	No se pudo abrir este formato de audio.	Falha ao abrir este formato de áudio.	Format audio impossible à ouvrir.	Impossibile aprire questo formato audio.	Audioformat konnte nicht geöffnet werden.
+Could not open the music device.	No se pudo abrir el dispositivo de música.	Falha ao abrir o dispositivo de música.	Périphérique musical impossible à ouvrir.	Impossibile aprire il dispositivo musicale.	Musikgerät konnte nicht geöffnet werden.
+Could not set music volume.	No se pudo ajustar el volumen de la música.	Falha ao ajustar o volume da música.	Volume de la musique impossible à régler.	Impossibile regolare il volume.	Musiklautstärke konnte nicht gesetzt werden.
+Could not pause music.	No se pudo pausar la música.	Falha ao pausar a música.	Impossible de mettre la musique en pause.	Impossibile mettere in pausa.	Musik konnte nicht pausiert werden.
+The music device is unavailable.	El dispositivo de música no está disponible.	O dispositivo de música está indisponível.	Le périphérique musical est indisponible.	Il dispositivo musicale non è disponibile.	Das Musikgerät ist nicht verfügbar.
+FFmpeg could not decode the file.	FFmpeg no pudo decodificar el archivo.	O FFmpeg não conseguiu decodificar o arquivo.	FFmpeg n'a pas pu décoder le fichier.	FFmpeg non è riuscito a decodificare il file.	FFmpeg konnte die Datei nicht dekodieren.
+Could not decode the file.	No se pudo decodificar el archivo.	Falha ao decodificar o arquivo.	Impossible de décoder le fichier.	Impossibile decodificare il file.	Datei konnte nicht dekodiert werden.
+FFmpeg stopped sending audio.	FFmpeg dejó de enviar audio.	O FFmpeg parou de enviar áudio.	FFmpeg n'envoie plus de son.	FFmpeg ha smesso di inviare audio.	FFmpeg sendet kein Audio mehr.
+Could not queue music audio.	No se pudo poner el audio en cola.	Falha ao enfileirar o áudio da música.	Impossible de mettre le son en file d'attente.	Impossibile accodare l'audio.	Musik konnte nicht eingereiht werden.
+Could not finish playback.	No se pudo terminar la reproducción.	Falha ao concluir a reprodução.	Impossible de terminer la lecture.	Impossibile completare la riproduzione.	Wiedergabe konnte nicht beendet werden.
+Could not read the music queue.	No se pudo leer la cola de música.	Falha ao ler a fila de músicas.	File de musique illisible.	Impossibile leggere la coda musicale.	Musikwarteschlange konnte nicht gelesen werden.
+Could not start music.	No se pudo iniciar la música.	Falha ao iniciar a música.	Impossible de lancer la musique.	Impossibile avviare la musica.	Musik konnte nicht gestartet werden.
+The file contains no playable audio.	El archivo no tiene audio reproducible.	O arquivo não contém áudio reproduzível.	Ce fichier ne contient aucun son lisible.	Il file non contiene audio riproducibile.	Die Datei enthält kein abspielbares Audio.
+Could not read the music folder	No se pudo leer la carpeta de música	Falha ao ler a pasta de músicas	Dossier de musique illisible	Impossibile leggere la cartella musicale	Musikordner konnte nicht gelesen werden
+Could not open the folder	No se pudo abrir la carpeta	Falha ao abrir a pasta	Impossible d'ouvrir le dossier	Impossibile aprire la cartella	Ordner konnte nicht geöffnet werden
+Some entries were unavailable	Algunos elementos no estaban disponibles	Alguns itens estavam indisponíveis	Certains éléments sont indisponibles	Alcuni elementi non erano disponibili	Einige Einträge waren nicht verfügbar
+Could not read a folder	No se pudo leer una carpeta	Falha ao ler uma pasta	Impossible de lire un dossier	Impossibile leggere una cartella	Ein Ordner konnte nicht gelesen werden
+Folder scan canceled.	Búsqueda en carpetas cancelada.	Busca nas pastas cancelada.	Analyse du dossier annulée.	Scansione cartella annullata.	Ordnersuche abgebrochen.
+Folder read canceled.	Lectura de carpeta cancelada.	Leitura da pasta cancelada.	Lecture du dossier annulée.	Lettura cartella annullata.	Lesen des Ordners abgebrochen.
+Choose a folder to add.	Elige una carpeta para agregar.	Escolha uma pasta para adicionar.	Choisissez un dossier à ajouter.	Scegli una cartella da aggiungere.	Wähle einen Ordner zum Hinzufügen.
+Unsupported music file.	Archivo de música no compatible.	Arquivo de música não compatível.	Fichier musical non pris en charge.	File musicale non supportato.	Musikdatei wird nicht unterstützt.
+Added	Se agregó	Adicionado	Ajouté :	Aggiunto	Hinzugefügt:
+Already in the playlist.	Ya está en la lista.	Já está na playlist.	Déjà dans la playlist.	Già presente nella playlist.	Schon in der Playlist.
+Playlist cleared.	Lista vaciada.	Playlist limpa.	Playlist vidée.	Playlist svuotata.	Playlist geleert.
+track added.	pista agregada.	faixa adicionada.	titre ajouté.	brano aggiunto.	Titel hinzugefügt.
+tracks added.	pistas agregadas.	faixas adicionadas.	titres ajoutés.	brani aggiunti.	Titel hinzugefügt.
+No new tracks found.	No se hallaron pistas nuevas.	Nenhuma faixa nova encontrada.	Aucun nouveau titre trouvé.	Nessun nuovo brano trovato.	Keine neuen Titel gefunden.
+Could not start the network player.	No se pudo iniciar el reproductor de red.	Falha ao iniciar o player de rede.	Impossible de lancer le lecteur réseau.	Impossibile avviare il lettore di rete.	Netzwerkplayer konnte nicht gestartet werden.
+Pairing forgotten.	Vínculo olvidado.	Pareamento esquecido.	Appairage oublié.	Abbinamento dimenticato.	Kopplung aufgehoben.
+Could not open the audio device.	No se pudo abrir el dispositivo de audio.	Falha ao abrir o dispositivo de áudio.	Périphérique audio impossible à ouvrir.	Impossibile aprire il dispositivo audio.	Audiogerät konnte nicht geöffnet werden.
+Pairing did not finish. Start it again on the server.	No se completó el vínculo. Reinícialo en el servidor.	O pareamento não terminou. Inicie de novo no servidor.	Appairage inachevé. Relancez-le sur le serveur.	Abbinamento non completato. Riavvialo dal server.	Kopplung nicht abgeschlossen. Auf dem Server neu starten.
+Automatic (4x minimum)	Automática (mín. 4x)	Automático (mínimo 4x)	Auto (4x minimum)	Automatica (minimo 4x)	Automatisch (mind. 4x)
+Nearest	Más cercano	Vizinho próximo	Au plus proche	Più vicino	Pixelgenau
+Bilinear	Bilineal	Bilinear	Bilinéaire	Bilineare	Bilinear
+Enhanced	Mejorado	Aprimorado	Amélioré	Migliorato	Verbessert
+Fine detail	Detalle fino	Detalhe fino	Détails fins	Dettaglio fine	Feine Details
+Wide  (16:9)	Ancha  (16:9)	Wide  (16:9)	Large  (16:9)	Panoramico  (16:9)	Breit  (16:9)
+Ultrawide  (21:9)	Ultraancha  (21:9)	Ultrawide  (21:9)	Ultralarge  (21:9)	Ultrawide  (21:9)	Ultrabreit  (21:9)
+Extended	Extendida	Estendida	Étendue	Estesa	Erweitert
+Pool hall frame	Marco del billar	Quadro do salão	Cadre salle de billard	Cornice sala biliardo	Billardsalon-Rahmen
+Game clock	Ritmo original	Ritmo original	Cadence d’origine	Frequenza originale	Originaltempo
+Match display	Sincronizar con pantalla	Sincronizar com a tela	Selon l’écran	Segui lo schermo	Wie Bildschirm
+Unlimited	Sin límite	Ilimitado	Illimitée	Illimitato	Unbegrenzt
+Unsaved changes	Cambios sin guardar	Mudanças não salvas	Changements non enregistrés	Modifiche non salvate	Ungespeicherte Änderungen
+Apply your changes before leaving?	¿Aplicar los cambios antes de salir?	Aplicar as mudanças antes de sair?	Appliquer les changements avant de quitter ?	Applicare le modifiche prima di uscire?	Änderungen vor dem Verlassen anwenden?
+Discard	Descartar	Descartar	Abandonner	Scarta	Verwerfen
+Keep editing	Seguir editando	Seguir editando	Continuer	Continua a modificare	Weiter bearbeiten
+Some settings could not be saved.	No se pudieron guardar algunos ajustes.	Alguns ajustes não puderam ser salvos.	Certains réglages n'ont pas été enregistrés.	Impossibile salvare alcune impostazioni.	Einige Optionen wurden nicht gespeichert.
+View	Vista	Visão	Vue	Vista	Ansicht
+Story picture	Imagen de historia	Imagem da história	Image de l'histoire	Immagine della storia	Story-Bild
+Windowed	En ventana	Janela	Fenêtré	In finestra	Fenstermodus
+Borderless fullscreen	Completa sin bordes	Tela cheia sem bordas	Plein écran sans bords	Schermo intero senza bordi	Randloses Vollbild
+Window	Ventana	Janela	Fenêtre	Finestra	Fenster
+Internal resolution	Resolución interna	Resolução interna	Résolution interne	Risoluzione interna	Interne Auflösung
+Frame rate	Cuadros por segundo	Taxa de quadros	Images par seconde	Frequenza fotogrammi	Bildrate
+Texture filter	Filtro de texturas	Filtro de textura	Filtre de texture	Filtro texture	Texturfilter
+Edge smoothing	Suavizado de bordes	Suavização de bordas	Anticrénelage	Antialiasing	Kantenglättung
+Native 3D table   /   Original shot timing	Mesa 3D nativa   /   Ritmo de tiro original	Mesa 3D nativa   /   Ritmo original das tacadas	Table 3D native   /   Rythme de tir d'origine	Tavolo 3D nativo   /   Tempi di tiro originali	Nativer 3D-Tisch   /   Originales Stoßtiming
+DISPLAY	PANTALLA	TELA	AFFICHAGE	SCHERMO	ANZEIGE
+CONTROLS	CONTROLES	CONTROLES	COMMANDES	COMANDI	STEUERUNG
+Restart to apply	Reinicia para aplicar	Reinicie para aplicar	Redémarrer pour appliquer	Riavvia per applicare	Neustart nötig
+NOW LOADING	CARGANDO	CARREGANDO	CHARGEMENT	CARICAMENTO	LÄDT...
+Language	Idioma	Idioma	Langue	Lingua	Sprache
+Display	Pantalla	Tela	Affichage	Schermo	Anzeige
+Controls	Controles	Controles	Commandes	Comandi	Steuerung
+Game settings	Ajustes del juego	Ajustes do jogo	Réglages du jeu	Opzioni di gioco	Spieloptionen
+OPTIONS	OPCIONES	OPÇÕES	OPTIONS	OPZIONI	OPTIONEN
+Quit	Salir	Sair	Quitter	Esci	Beenden
+Return	Volver	Retornar	Retour	Ritorna	Zurück
+Go back	Regresar	Voltar	Retour	Torna indietro	Zurück
+Press {start} to start	Presiona {start} para empezar	Aperte {start} para começar	Appuyez sur {start} pour commencer	Premi {start} per iniziare	Zum Start {start} drücken
+YES	SÍ	SIM	OUI	SÌ	JA
+NO	NO	NÃO	NON	NO	NEIN
+Unbound	Sin asignar	Sem atribuição	Non assigné	Non assegnato	Nicht belegt
+Where do you want to save?	¿Dónde quieres guardar?	Onde deseja salvar?	Où voulez-vous sauvegarder ?	Dove vuoi salvare?	Wo willst du speichern?
+DATA 1:	PARTIDA 1:	DADOS 1:	FICHIER 1 :	DATI 1:	DATEN 1:
+DATA 2:	PARTIDA 2:	DADOS 2:	FICHIER 2 :	DATI 2:	DATEN 2:
+DATA 3:	PARTIDA 3:	DADOS 3:	FICHIER 3 :	DATI 3:	DATEN 3:
+Item	Objeto	Item	Objet	Oggetto	Item
+Cue	Taco	Taco	Queue	Stecca	Queue
+NAME	NOMBRE	NOME	NOM	NOME	NAME
+choice	elegir	escolher	choisir	scegli	Auswahl
+increase	subir	aumentar	augmenter	aumenta	mehr
+decrease	bajar	diminuir	diminuer	riduci	weniger
+Game Over	Fin del juego	Fim de Jogo	Partie terminée	Fine partita	Spiel vorbei
+Trying to reconnect to	Intentando reconectar con	Tentando reconectar com	Tentative de reconnexion à	Riconnessione a	Neuer Verbindungsversuch mit
+Pair with	Vincular con	Parear com	Appairer avec	Abbina a	Koppeln mit
+Source	Fuente	Fonte	Source	Sorgente	Quelle
+Loading saved game...	Cargando partida guardada...	Carregando jogo salvo...	Chargement de la partie...	Caricamento partita salvata...	Spielstand wird geladen...
+Left trigger	Gatillo izquierdo	Gatilho esquerdo	Gâchette gauche	Grilletto sinistro	Linker Trigger
+Right trigger	Gatillo derecho	Gatilho direito	Gâchette droite	Grilletto destro	Rechter Trigger
+Left bumper	Bumper izquierdo	Bumper esquerdo	Tranche gauche	Dorsale sinistro	Linke Schultertaste
+Right bumper	Bumper derecho	Bumper direito	Tranche droite	Dorsale destro	Rechte Schultertaste
+Bottom	Abajo	Inferior	Bas	Tasto in basso	Unten
+Top	Arriba	Superior	Haut	Tasto in alto	Oben
+Left face	Botón izquierdo	Botão esquerdo	Face gauche	Tasto a sinistra	Taste links
+Right face	Botón derecho	Botão direito	Face droite	Tasto a destra	Taste rechts
+Save	Guardar	Salvar	Sauvegarder	Salva	Speichern
+Equip?	¿Equipar?	Equipar?	Équiper ?	Equipaggiare?	Ausrüsten?
+Data	Partida	Partida	Partie	Partita	Spielstand
+Data 2	Partida 2	Partida 2	Partie 2	Partita 2	Spielstand 2
+Data 3	Partida 3	Partida 3	Partie 3	Partita 3	Spielstand 3
+Where do you want to move?	¿A dónde quieres ir?	Aonde quer ir?	Où veux-tu aller ?	Dove vuoi andare?	Wohin möchtest du gehen?
+bonus point = 1\n     UP/DOWN\n     RIGHT\n     LEFT	Punto extra = 1\n     ARRIBA/ABAJO\n     DERECHA\n     IZQUIERDA	Ponto extra = 1\n     CIMA/BAIXO\n     DIREITA\n     ESQUERDA	Bonus = 1 point\n     HAUT/BAS\n     DROITE\n     GAUCHE	Punto bonus = 1\n     SU/GIÙ\n     DESTRA\n     SINISTRA	Bonuspunkt = 1\n     HOCH/RUNTER\n     RECHTS\n     LINKS
+QUIT GAME	SALIR DEL JUEGO	SAIR DO JOGO	QUITTER LE JEU	ESCI DAL GIOCO	SPIEL BEENDEN
+Cross	Cruz	Cruz	Croix	Croce	Kreuz
+Circle	Círculo	Círculo	Rond	Cerchio	Kreis
+Triangle	Triángulo	Triângulo	Triangle	Triangolo	Dreieck
+Square	Cuadrado	Quadrado	Carré	Quadrato	Quadrat
+OS error	Error del sistema	Erro do sistema	Erreur système	Errore di sistema	Systemfehler
+VIEW	VISTA	VISÃO	VUE	VISTA	ANSICHT
+STORY PICTURE	IMAGEN DE HISTORIA	IMAGEM DA HISTÓRIA	IMAGE DE L'HISTOIRE	IMMAGINE DELLA STORIA	STORY-BILD
+WINDOW	VENTANA	JANELA	FENÊTRE	FINESTRA	FENSTER
+INTERNAL RESOLUTION	RESOLUCIÓN INTERNA	RESOLUÇÃO INTERNA	RÉSOLUTION INTERNE	RISOLUZIONE INTERNA	INTERNE AUFLÖSUNG
+FRAME RATE	CUADROS POR SEGUNDO	TAXA DE QUADROS	IMAGES PAR SECONDE	FREQUENZA FOTOGRAMMI	BILDRATE
+TEXTURE FILTER	FILTRO DE TEXTURAS	FILTRO DE TEXTURA	FILTRE DE TEXTURE	FILTRO TEXTURE	TEXTURFILTER
+EDGE SMOOTHING	SUAVIZADO DE BORDES	SUAVIZAÇÃO DE BORDAS	ANTICRÉNELAGE	ANTIALIASING	KANTENGLÄTTUNG
+APPLY	APLICAR	APLICAR	APPLIQUER	APPLICA	ANWENDEN
+RESTART TO APPLY	REINICIA PARA APLICAR	REINICIE PARA APLICAR	REDÉMARRER POUR APPLIQUER	RIAVVIA PER APPLICARE	NEUSTART NÖTIG
+BACK	ATRÁS	VOLTAR	RETOUR	INDIETRO	ZURÜCK
+LANGUAGE	IDIOMA	IDIOMA	LANGUE	LINGUA	SPRACHE
+SE Test	Probar efectos de sonido.	Testar efeitos sonoros.	Tester les effets sonores.	Prova gli effetti sonori.	Soundeffekte testen.
+Change the view, window and picture quality.	Ajusta la vista, la ventana y la calidad de imagen.	Ajuste a visão, a janela e a qualidade da imagem.	Réglez la vue, la fenêtre et la qualité d'image.	Regola vista, finestra e qualità dell'immagine.	Ansicht, Fenster und Bildqualität einstellen.
+Change keyboard and controller buttons.	Configura el teclado y el control.	Configure o teclado e o controle.	Configurez le clavier et la manette.	Configura tastiera e controller.	Tastatur und Controller konfigurieren.
+Choose the language.	Elige el idioma del juego.	Escolha o idioma do jogo.	Choisissez la langue du jeu.	Scegli la lingua di gioco.	Sprache des Spiels wählen.
+Close Backstreet Billiards.	Cierra Backstreet Billiards.	Feche Backstreet Billiards.	Fermez Backstreet Billiards.	Chiudi Backstreet Billiards.	Backstreet Billiards schließen.
+Keep playing	Seguir jugando	Continuar jogando	Continuer à jouer	Continua a giocare	Weiterspielen
+Quit Game?	¿Salir del juego?	Sair do jogo?	Quitter le jeu ?	Uscire dal gioco?	Spiel beenden?
+Restart the game to apply all changes.	Reinicia el juego para aplicar todos los cambios.	Reinicie o jogo para aplicar as alterações.	Relancez le jeu pour appliquer les changements.	Riavvia il gioco per applicare tutte le modifiche.	Spiel neu starten, um alle Änderungen zu übernehmen.
+paint:a3701fbc00e82afd	Si el rumor es cierto,\nen esta ciudad debe estar\nel recuerdo que me dejó mi padre...	Se o boato for verdade,\na lembrança que meu pai me deixou\ndeve estar nesta cidade...	Si la rumeur dit vrai,\nle souvenir que m'a laissé mon père\ndoit se trouver dans cette ville...	Se le voci sono vere,\nin questa città dovrebbe esserci\nil ricordo che mi ha lasciato mio padre...	Wenn das Gerücht stimmt,\nmüsste das Andenken an meinen Vater\nhier in der Stadt sein...
+paint:306992a60d8e4325	Un hombre ganó diez temporadas seguidas\ny recibió el título de «Maestro del billar».\n\nEse hombre era mi padre.	Um homem venceu dez temporadas seguidas\ne ganhou o título de Mestre do Bilhar.\n\nEsse homem era meu pai.	Un homme a remporté dix saisons de suite\net le titre de « Maître du billard ».\n\nCet homme, c'était mon père.	Un uomo vinse dieci stagioni di fila\ne ottenne il titolo di Maestro del biliardo.\n\nQuell'uomo era mio padre.	Ein Mann gewann zehn Saisons in Folge\nund erhielt den Titel „Billardmeister“.\n\nDieser Mann war mein Vater.
+paint:bccd620760f81d50	Pero después de su décimo campeonato,\nuna extraña enfermedad acabó con su vida.\n\nEse día cumplí diez años.	Mas depois do décimo campeonato,\nele morreu de uma doença desconhecida.\n\nNaquele dia, eu fazia dez anos.	Mais après son dixième titre,\nune maladie inconnue l'a emporté.\n\nC'était le jour de mes dix ans.	Ma dopo il suo decimo titolo\nmorì per una malattia sconosciuta.\n\nQuel giorno compivo dieci anni.	Doch nach seinem zehnten Titel starb er\nan einer unbekannten Krankheit.\n\nEs war mein zehnter Geburtstag.
+paint:e94243c7ef8b7b75	El último regalo de cumpleaños de mi padre...\n\nfue el taco que usó para ganar\nsu último campeonato.	O último presente de aniversário do meu pai...\n\nfoi o taco que ele usou para ganhar\nseu último campeonato.	Le dernier cadeau d'anniversaire de mon père...\n\nc'était la queue de billard avec laquelle\nil avait remporté son dernier titre.	L'ultimo regalo di compleanno di mio padre...\n\nfu la stecca con cui aveva vinto\nil suo ultimo campionato.	Sein letztes Geburtstagsgeschenk an mich...\n\nwar das Queue, mit dem er seinen\nletzten Titel gewonnen hatte.
+paint:4d1444e8312934b6	Seis años después, me robaron el taco de mi padre.	Seis anos depois, roubaram o taco do meu pai.	Six ans plus tard, on m'a volé la queue de mon père.	Sei anni dopo mi rubarono la stecca di mio padre.	Sechs Jahre später wurde mir das Queue gestohlen.
+paint:04a48402cf3fefb2	En el mercado negro\nse decía que lo habían vendido\npor una fortuna.	No mercado negro,\ndiziam que o tinham vendido\npor uma fortuna.	Au marché noir,\non disait qu'il avait été vendu\npour une fortune.	Al mercato nero\nsi diceva che l'avessero venduta\nper una fortuna.	Auf dem Schwarzmarkt\nsoll es für ein Vermögen\nverkauft worden sein.
+paint:7242ab8fc35bc22b	Tenía muy pocas pistas,\npero seguí buscándolo...\n\ndurante dos largos años...	Eu tinha poucas pistas,\nmas continuei procurando...\n\npor dois longos anos...	Je n'avais que quelques pistes,\nmais j'ai poursuivi mes recherches...\n\npendant deux longues années...	Avevo pochi indizi,\nma continuai a cercarla...\n\nper due lunghi anni...	Ich hatte kaum Anhaltspunkte,\ndoch ich suchte weiter...\n\nzwei lange Jahre lang...
+paint:d25b2dcf6774f876	Y ahora he llegado a esta ciudad.	E agora cheguei a esta cidade.	Et me voilà dans cette ville.	E ora sono arrivato in questa città.	Und jetzt bin ich in dieser Stadt angekommen.
+paint:3ebb60b0c341aeb2	¡Voy a recuperar el taco de mi padre!	Vou recuperar o taco do meu pai!	Je retrouverai la queue de mon père !	Riavrò la stecca di mio padre!	Ich hole mir das Queue meines Vaters zurück!
+paint:1aec40c0cc8ab542	¡Voy a recuperar el taco de mi padre!	Vou recuperar o taco do meu pai!	Je retrouverai la queue de mon père !	Riavrò la stecca di mio padre!	Ich hole mir das Queue meines Vaters zurück!
+paint:579a6419f01d2569	Así terminó mi largo viaje...	Assim terminou minha longa jornada...	Ainsi s'est achevé mon long voyage...	Così finì il mio lungo viaggio...	So endete meine lange Reise...
+paint:8941496753e5c774	El regalo de mi padre,\nque tanto tiempo busqué...\nEn mi afán por recuperar este taco,\nme convertí en un mejor jugador.	O presente do meu pai,\nque procurei por tanto tempo...\nA busca por esse taco me tornou\num jogador ainda melhor.	Ce précieux cadeau de mon père,\nque j'ai cherché si longtemps...\nEn cherchant à le retrouver,\nje suis devenu un meilleur joueur.	Il prezioso regalo di mio padre,\nche ho cercato così a lungo...\nLa ricerca di questa stecca mi ha reso\nun giocatore ancora più bravo.	Das kostbare Geschenk meines Vaters,\nnach dem ich so lange gesucht habe...\nDie Suche nach diesem Queue hat mich\nzu einem besseren Spieler gemacht.
+paint:2685cf9f35eb2314	Tengo en mis manos el taco de mi padre,\naquel legendario jugador de billar\nque ya no está con nosotros.	Tenho nas mãos o taco do meu pai,\no lendário mestre das mesas\nque já não está entre nós.	Je tiens la queue de mon père,\nce joueur de légende\nqui nous a quittés.	Tra le mani ho la stecca di mio padre,\nil leggendario giocatore\nche ora non c'è più.	Ich halte das Queue meines Vaters,\nder verstorbenen Billardlegende,\nin den Händen.
+paint:e1e9b3d3e86395b0	Algún día jugaré al billar\ntan bien como mi padre.	Um dia vou jogar bilhar\ntão bem quanto meu pai.	Un jour, je jouerai au billard\naussi bien que mon père.	Un giorno giocherò a biliardo\ncome mio padre.	Eines Tages werde ich so gut\nBillard spielen wie mein Vater.
+paint:34359f5b6dd5658f	Y tal vez, con mucha práctica,\nllegue a superarlo.	E quem sabe, com muito treino,\neu até consiga superá-lo.	Et peut-être qu'à force de travail,\nje finirai par le dépasser.	E forse, con tanto allenamento,\nriuscirò perfino a superarlo.	Und mit viel Übung werde ich ihn\nvielleicht sogar übertreffen.
+paint:6ff111ddcdee6cb4	Hasta entonces... haré que te sientas\norgulloso de tenerme como hijo.	Até lá... vou fazer você ter orgulho\nde me ter como filho.	D'ici là... je ferai en sorte que tu sois\nfier de m'avoir pour fils.	Fino ad allora... farò in modo\nche tu sia fiero di tuo figlio.	Bis dahin... werde ich dafür sorgen,\ndass du stolz auf deinen Sohn bist.
+paint:e181b9109761258d	Cuídame desde donde estés,\npapá...	Olhe por mim,\nmeu querido pai...	Veille sur moi,\nmon cher papa...	Veglia su di me,\ncaro papà...	Pass auf mich auf,\nlieber Papa...
+paint:7254863c81288f39	Por fin estoy aquí, tras la pista\ndel recuerdo que me dejó mi padre.	Enfim cheguei aqui em busca\nda lembrança que meu pai me deixou.	Me voilà enfin sur la piste\ndu souvenir laissé par mon père.	Eccomi finalmente qui, sulle tracce\ndel ricordo lasciato da mio padre.	Endlich bin ich hier, auf der Suche\nnach dem Andenken an meinen Vater.
+paint:e290194605311687	El hombre que tiene mi taco está\nen el último piso de este edificio.	O homem que está com meu taco\nfica no último andar deste prédio.	L'homme qui a ma queue de billard\nest au dernier étage de cet immeuble.	L'uomo che ha la mia stecca\nè all'ultimo piano di questo edificio.	Der Mann, der mein Queue hat,\nist ganz oben in diesem Gebäude.
+paint:d5714b8aae1cb891	Voy a recuperar lo que me pertenece.\n¡LO HARÉ!	Vou recuperar o que é meu por direito.\nEU VOU!	Je reprendrai ce qui me revient de droit.\nJ'Y ARRIVERAI !	Mi riprenderò ciò che mi spetta.\nCE LA FARÒ!	Ich hole mir zurück, was mir zusteht.\nDAS WERDE ICH!
+paint:64ff4e10eebd04d1	TIENDA DE BILLAR	LOJA DE BILHAR	BOUTIQUE DE BILLARD	NEGOZIO DI BILIARDO	BILLARDLADEN
+paint:51410e3ed594b36a	SALA DE CALDERAS	CASA DE CALDEIRAS	CHAUFFERIE	SALA CALDAIE	HEIZRAUM
+paint:7c67b7ff47b6a273	RESTAURANTE\nGOLD DRAGON	RESTAURANTE\nGOLD DRAGON	RESTAURANT\nGOLD DRAGON	RISTORANTE\nGOLD DRAGON	RESTAURANT\nGOLD DRAGON
+paint:1edec39fa7a3fde5	SÓTANO	PORÃO	SOUS-SOL	SEMINTERRATO	KELLER
+paint:c3088c9fa15234e3	JEFE	CHEFE	PATRON	CAPO	BOSS
+paint:902fd58a8a446243@0,96	SÓTANO	PORÃO	SOUS-SOL	SEMINTERRATO	KELLER
+paint:902fd58a8a446243@0,160	RESTAURANTE\nGOLD DRAGON	RESTAURANTE\nGOLD DRAGON	RESTAURANT\nGOLD DRAGON	RISTORANTE\nGOLD DRAGON	RESTAURANT\nGOLD DRAGON
+paint:902fd58a8a446243@0,200	JEFE	CHEFE	PATRON	CAPO	BOSS
+Back to main menu.	Volver al menú principal.	Voltar ao menu principal.	Retour au menu principal.	Torna al menu principale.	Zurück zum Hauptmenü.
+Select ball	Elegir bola	Escolher bola	Choisir une bille	Scegli la bilia	Kugel wählen
+Shoot	Tirar	Tacar	Jouer	Tira	Stoßen
+Reset table	Restablecer mesa	Redefinir mesa	Réinitialiser la table	Ripristina tavolo	Tisch zurücksetzen
+Store layout	Registrar posición	Registrar posição	Enregistrer la position	Registra posizione	Position ablegen
+Load layout	Cargar posición	Carregar posição	Charger la position	Carica posizione	Position laden
+Load	Cargar	Carregar	Charger	Carica	Laden
+Slot	Espacio	Espaço	Case	Slot	Platz
+pts	pts	pts	pts	pt	Pkt.
+Saved games	Partidas guardadas	Jogos salvos	Sauvegardes	Partite salvate	Spielstände

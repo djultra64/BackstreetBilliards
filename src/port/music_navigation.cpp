@@ -1,4 +1,5 @@
 // Backstreet Billiards PC port by djultra64.
+#include "language.hpp"
 #include "music_screen.hpp"
 
 #include <imgui.h>
@@ -7,6 +8,7 @@
 #include <utility>
 
 namespace billiards::port {
+using i18n::tr;
 using input::actionBit;
 
 void MusicScreen::Cursor::keepVisible(int count) {
@@ -113,16 +115,16 @@ void MusicScreen::move(Music& m,int delta,bool wrap) {
 
 const char* MusicScreen::optionName(Option option) const {
     switch (option) {
-    case Option::Locations: return "Locations";
-    case Option::Parent: return "Up One Folder";
-    case Option::Add: return "Add This Folder";
-    case Option::Refresh: return "Refresh";
-    case Option::Stop: return "Stop Music";
-    case Option::Clear: return "Clear Playlist";
-    case Option::Exit: return "Back to Pause";
-    case Option::ChooseServer: return "Choose Server";
-    case Option::Forget: return "Forget Pairing";
-    case Option::TurnOff: return "Turn Off";
+    case Option::Locations: return tr("Locations");
+    case Option::Parent: return tr("Up One Folder");
+    case Option::Add: return tr("Add This Folder");
+    case Option::Refresh: return tr("Refresh");
+    case Option::Stop: return tr("Stop Music");
+    case Option::Clear: return tr("Clear Playlist");
+    case Option::Exit: return tr("Back to Pause");
+    case Option::ChooseServer: return tr("Choose Server");
+    case Option::Forget: return tr("Forget Pairing");
+    case Option::TurnOff: return tr("Turn Off");
     }
     return "";
 }
@@ -201,13 +203,13 @@ void MusicScreen::choose(Music& m) {
 const char* MusicScreen::speakerConfirmLabel() const {
     using State = Speaker::State;
     switch (remote.state) {
-    case State::Off: return "Turn on";
-    case State::Choosing: return "Connect";
-    case State::PairingRequest: return "Show pairing code";
-    case State::Error: return "Try again";
+    case State::Off: return tr("Turn on");
+    case State::Choosing: return tr("Connect");
+    case State::PairingRequest: return tr("Show pairing code");
+    case State::Error: return tr("Try again");
     case State::Ready:
-    case State::Paused: return "Play";
-    case State::Playing: return "Pause";
+    case State::Paused: return tr("Play");
+    case State::Playing: return tr("Pause");
     default: return nullptr;
     }
 }

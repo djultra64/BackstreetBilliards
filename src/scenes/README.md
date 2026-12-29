@@ -35,7 +35,7 @@ Use it to show the "hold to place" hint in advance.
 
 `drawGameHud()` uses the embedded Bree Serif, Risque and Lato faces. It
 draws names, notices, timers, the target ball, the power gauge, the cue adjustment
-panel, dialogs and prompts. All of its text is in English. Coordinates are for a height
+panel, dialogs and prompts. Labels use the current language. Coordinates are for a height
 of 720 and scale with the window.
 
 `readTableUI()` removes an element from the copied foreground only after recognising it in

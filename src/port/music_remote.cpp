@@ -1,5 +1,6 @@
 // Backstreet Billiards PC port by djultra64.
 // The Music Assistant tab of Music Select.
+#include "language.hpp"
 #include "music_screen.hpp"
 #include "music_deck.hpp"
 #include "music_widgets.hpp"
@@ -10,6 +11,7 @@
 #include <string>
 
 namespace billiards::port {
+using i18n::tr;
 namespace {
 using namespace ui;
 using A = input::Action;
@@ -42,18 +44,18 @@ struct Cover {
 
 const char* deckState(State state) {
     switch (state) {
-    case State::Off: return "OFF";
-    case State::Searching: return "SEARCHING";
-    case State::Choosing: return "SELECT";
-    case State::Connecting: return "CONNECTING";
-    case State::Lost: return "NO LINK";
+    case State::Off: return tr("OFF");
+    case State::Searching: return tr("SEARCHING");
+    case State::Choosing: return tr("SELECT");
+    case State::Connecting: return tr("CONNECTING");
+    case State::Lost: return tr("NO LINK");
     case State::Setup:
     case State::PairingRequest:
-    case State::PairingCode: return "PAIRING";
-    case State::Ready: return "READY";
-    case State::Playing: return "PLAYING";
-    case State::Paused: return "PAUSED";
-    case State::Error: return "ERROR";
+    case State::PairingCode: return tr("PAIRING");
+    case State::Ready: return tr("READY");
+    case State::Playing: return tr("PLAYING");
+    case State::Paused: return tr("PAUSED");
+    case State::Error: return tr("ERROR");
     }
     return "";
 }
@@ -89,61 +91,61 @@ void MusicScreen::drawSpeaker(Music& m,const MusicLayout& view) {
     const bool listening = track || state==State::Ready;
     const bool connected = listening || state==State::Setup || state==State::PairingRequest
                         || state==State::PairingCode;
-    const std::string server = remote.server.empty() ? "the server" : remote.server;
+    const std::string server = remote.server.empty() ? tr("the server") : remote.server;
     servers.keepVisible(int(remote.servers.size()));
 
     c.text(begin,169,connected ? server.c_str() : "Music Assistant",18,musicAmber,0,Face::Menu,
            span-150,true);
     if (listening)
-        c.text(end-3,169,state==State::Playing ? "Now playing" : state==State::Paused ? "Paused"
-               : "Connected",15,musicGrey,1,Face::Menu,135,true);
+        c.text(end-3,169,state==State::Playing ? tr("Now playing") : state==State::Paused ? tr("Paused")
+               : tr("Connected"),15,musicGrey,1,Face::Menu,135,true);
     c.line(begin,190,end,190,IM_COL32(207,179,143,95));
 
     switch (state) {
     case State::Off:
-        explain(view,"Play from your phone",
-                {"Turn this on and Backstreet Billiards shows up",
-                 "as a speaker in your Music Assistant server.",
-                 "The game's music fades out while you play yours."});
+        explain(view,tr("Play from your phone"),
+                {tr("Turn this on and Backstreet Billiards shows up"),
+                 tr("as a speaker in your Music Assistant server."),
+                 tr("The game's music fades out while you play yours.")});
         break;
     case State::Searching:
-        explain(view,"Searching...",
-                {"Looking for Music Assistant on your local network.",
-                 "The game and the server need the same network."});
+        explain(view,tr("Searching..."),
+                {tr("Looking for Music Assistant on your local network."),
+                 tr("The game and the server need the same network.")});
         break;
-    case State::Connecting: explain(view,"Connecting...",{server}); break;
+    case State::Connecting: explain(view,tr("Connecting..."),{server}); break;
     case State::Lost:
-        explain(view,"Connection lost",{"Trying to reach "+server+" again."});
+        explain(view,tr("Connection lost"),{std::string(tr("Trying to reach"))+" "+server+" "+tr("again.")});
         break;
     case State::Error:
-        explain(view,"Something went wrong",{remote.notice});
+        explain(view,tr("Something went wrong"),{tr(remote.notice.c_str())});
         break;
     case State::Setup:
-        explain(view,"One step left",
-                {"In Music Assistant, open Settings > Players,",
-                 "choose Backstreet Billiards and start its setup.",
-                 "Then follow the instructions here."});
+        explain(view,tr("One step left"),
+                {tr("In Music Assistant, open Settings > Players,"),
+                 tr("choose Backstreet Billiards and start its setup."),
+                 tr("Then follow the instructions here.")});
         break;
     case State::PairingRequest:
-        explain(view,"Pairing request",
-                {server+" wants to pair with this game.",
-                 "Show the code if you started this."});
+        explain(view,tr("Pairing request"),
+                {server+" "+tr("wants to pair with this game."),
+                 tr("Show the code if you started this.")});
         break;
     case State::PairingCode: {
         std::string digits = remote.code;
         if (digits.size()==6) digits.insert(3,"  ");
-        c.text(mid,232,"Pairing code",26,musicWhite,0.5f,Face::Title,span,true);
+        c.text(mid,232,tr("Pairing code"),26,musicWhite,0.5f,Face::Title,span,true);
         c.text(mid,326,digits.c_str(),76,musicAmber,0.5f,Face::Display,span-40,true);
-        c.text(mid,420,"Type this code in Music Assistant.",19,musicGrey,0.5f,Face::Text,span,true);
+        c.text(mid,420,tr("Type this code in Music Assistant."),19,musicGrey,0.5f,Face::Text,span,true);
         break;
     }
     case State::Ready:
-        explain(view,"Ready",
-                {"In Music Assistant, pick Backstreet Billiards",
-                 "as the player and send it something."});
+        explain(view,tr("Ready"),
+                {tr("In Music Assistant, pick Backstreet Billiards"),
+                 tr("as the player and send it something.")});
         break;
     case State::Choosing: {
-        c.text(begin,218,"Choose a server",22,musicWhite,0,Face::Title,span,true);
+        c.text(begin,218,tr("Choose a server"),22,musicWhite,0,Face::Title,span,true);
         const float top = 242, step = 40.5f;
         const int n = int(remote.servers.size());
         for (int i=servers.first; i<std::min(n,servers.first+5); ++i) {
@@ -177,14 +179,14 @@ void MusicScreen::drawSpeaker(Music& m,const MusicLayout& view) {
         }
         c.outline(begin,top,side,side,IM_COL32(207,179,143,140),3,1.4f);
         const float x = begin+side+24, width = end-x;
-        const auto title = remote.title.empty() ? std::string("Unknown track") : remote.title;
+        const auto title = remote.title.empty() ? std::string(tr("Unknown track")) : remote.title;
         scrolling(c,x,248,width,title,30,musicWhite,now-focusTime,false,Face::Title);
         scrolling(c,x,300,width,remote.artist,21,musicWhite,now-focusTime);
         scrolling(c,x,342,width,remote.album,17,musicGrey,now-focusTime);
         const float y = 416;
         const bool timed = remote.duration>0;
         c.text(x,y-22,clock(remote.position).c_str(),15,musicWhite,0,Face::Menu);
-        c.text(end,y-22,timed ? clock(remote.duration).c_str() : "Live",15,musicGrey,1,Face::Menu);
+        c.text(end,y-22,timed ? clock(remote.duration).c_str() : tr("Live"),15,musicGrey,1,Face::Menu);
         c.rect(x,y,width,6,IM_COL32(80,75,71,255),3);
         if (timed)
             c.rect(x,y,width*float(std::clamp(remote.position/remote.duration,0.0,1.0)),6,
@@ -196,23 +198,23 @@ void MusicScreen::drawSpeaker(Music& m,const MusicLayout& view) {
     updateLevels(remote.leftLevel,remote.rightLevel);
     drawDeck(c,deck,160,{deckState(state),state==State::Playing,std::nullopt,
              track ? int(remote.position) : 0},leftLevel,rightLevel);
-    scrolling(c,deck-234,410,468,connected ? "From "+server : "Music Assistant",21,
+    scrolling(c,deck-234,410,468,connected ? std::string(tr("From"))+" "+server : "Music Assistant",21,
               connected ? musicWhite : musicGrey,now,true,Face::Title);
     if (const auto volume = volumeBar(view,remote.volume,remote.muted))
         if (*volume!=remote.volume) speaker->setVolume(*volume);
 
     if (state!=State::Error)
-        scrolling(c,begin,560,span+6,remote.notice,16,musicAmber,now-focusTime);
+        scrolling(c,begin,560,span+6,tr(remote.notice.c_str()),16,musicAmber,now-focusTime);
     const A transport = hints(c,keys,mouse,deck,560,514,16,26,
-        {{prevTrack,listening ? "Previous" : nullptr,remote.canPrevious},
-         {playPause,!listening ? nullptr : state==State::Playing ? "Pause" : "Play"},
-         {nextTrack,listening ? "Next" : nullptr,remote.canNext}});
+        {{prevTrack,listening ? tr("Previous") : nullptr,remote.canPrevious},
+         {playPause,!listening ? nullptr : state==State::Playing ? tr("Pause") : tr("Play")},
+         {nextTrack,listening ? tr("Next") : nullptr,remote.canNext}});
     c.line(begin,599,deck+235,599,IM_COL32(206,193,181,76));
     const bool choosable = state!=State::Choosing || !remote.servers.empty();
     const A footer = hints(c,keys,mouse,c.w/2,650,c.w-2*margin,19,52,
         {{openOrPlay,speakerConfirmLabel(),choosable},
-         {more,state==State::Off ? nullptr : "Options"},
-         {goBack,"Back to pause"}});
+         {more,state==State::Off ? nullptr : tr("Options")},
+         {goBack,tr("Back to pause")}});
     if (transport!=A::Count) command(m,transport);
     if (footer!=A::Count) command(m,footer);
 }

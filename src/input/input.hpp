@@ -38,12 +38,14 @@ struct Glyph {
 using Glyphs = std::array<Glyph, kActionCount>;
 
 const char* actionName(Action action);
+const char* bindingLabel(const Glyph& glyph);
 // Zero-based PS1 seat, or kMenuSeat for the last active device across all seats.
 Glyphs glyphs(int seat = kMenuSeat);
-// Fixed host shortcut on the active P1 input device.
-std::string menuShortcut();
 // A host menu that shows these prompts should use the same remapped action bits.
 ActionMask menuActionsDown();
+// Actions that reach the game's pad. A host row inside a game menu keeps the rest;
+// a button kept that way stays away from the game until it is released.
+void setGuestActions(ActionMask allowed);
 // Call after the ImGui SDL backend's NewFrame and before ImGui::NewFrame.
 // The host disables the backend's raw gamepad feeds when using this adapter.
 void feedMenuNavigation(bool enabled);

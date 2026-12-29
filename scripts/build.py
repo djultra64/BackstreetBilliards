@@ -49,9 +49,21 @@ def dependency(name, pin):
         "--jobs", "4", cwd=dest)
 
 
+def remove_old_menu_hook():
+    # A previously patched 0.3 SDK still calls the removed shortcut from main.cpp.
+    source = ENGINE / "runtime/src/main.cpp"
+    data = source.read_bytes()
+    declaration = b'extern "C" int bb_input_menu_chord();\n'
+    call = (b"    if (const int title_chord = bb_input_menu_chord(); title_chord >= 0)\n"
+            b"        return title_chord;\n")
+    if data.count(declaration) == 1 and data.count(call) == 1:
+        source.write_bytes(data.replace(declaration, b"").replace(call, b""))
+
+
 def patch_engine():
     # Apply in an explicit order. Some patches touch the same source file.
     base = ROOT / "patches"
+    remove_old_menu_hook()
     for file in ("engine/overlay-floor", "engine/diagnostics-opt-out", "engine/music-bus",
                  "engine/title-host", "input/psxrecomp-controller", "input/psxrecomp-prompts",
                  "engine/menu-service", "engine/native-gameplay", "engine/startup",

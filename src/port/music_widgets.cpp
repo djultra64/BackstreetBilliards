@@ -1,4 +1,5 @@
 // Backstreet Billiards PC port by djultra64.
+#include "language.hpp"
 #include "music_widgets.hpp"
 #include "frontend_hud.hpp"
 
@@ -6,6 +7,7 @@
 #include <cmath>
 
 namespace billiards::port {
+using i18n::tr;
 using namespace ui;
 using A = input::Action;
 
@@ -115,7 +117,7 @@ std::optional<int> volumeBar(const MusicLayout& view,int volume,bool muted) {
     const float start = deck-231;
     c.key(start,464,quieter,keys.style,vh);
     c.key(deck+231-r,464,louder,keys.style,vh);
-    c.text(start+l+11,464,muted ? "Muted" : "Volume",14,musicWhite,0,Face::Text,81,true);
+    c.text(start+l+11,464,muted ? tr("Muted") : tr("Volume"),14,musicWhite,0,Face::Text,81,true);
     const float bx = start+l+90;
     const ImU32 lit = muted ? musicGrey : musicAmber;
     for (int i=0; i<20; ++i)

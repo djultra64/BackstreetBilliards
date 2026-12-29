@@ -79,6 +79,10 @@ struct GhostBall {
     Palette body{};
 };
 
+// Emulation thread only. Where the last logic tick left a ball, before or after the
+// scene that draws it.
+video::Vec3 ballCentre(int index);
+
 // Reads guest memory and VRAM, never writes them. Emulation thread only.
 class BallCapture {
 public:

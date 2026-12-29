@@ -1,4 +1,5 @@
 // Backstreet Billiards PC port by djultra64.
+#include "language.hpp"
 #include "music_screen.hpp"
 #include "music_deck.hpp"
 #include "music_widgets.hpp"
@@ -12,6 +13,7 @@
 #include <utility>
 
 namespace billiards::port {
+using i18n::tr;
 namespace {
 using namespace ui;
 using input::actionBit;
@@ -35,10 +37,36 @@ std::string typeName(const std::filesystem::path& path) {
     return name;
 }
 
+std::string folderPath(const std::filesystem::path& path) {
+    auto text = displayPath(path);
+    if (text=="Home" || text.starts_with("Home  /  ")) text.replace(0,4,tr("Home"));
+    return text;
+}
+
+// The player also reports OS codes, file names and decoder details.
+// Translate only the part owned by the game.
+std::string feedbackText(const std::string& text) {
+    if (text.starts_with("Added ")) return std::string(tr("Added")) + text.substr(5);
+    const auto digits = text.find_first_not_of("0123456789");
+    if (digits && digits < text.size() && text[digits]==' ') {
+        for (std::string_view suffix : {" track added.", " tracks added."}) {
+            if (text.compare(digits,suffix.size(),suffix)==0)
+                return text.substr(0,digits+1) + tr(suffix.data()+1) +
+                       feedbackText(text.substr(digits+suffix.size()));
+        }
+    }
+    if (text.starts_with(' ')) return " "+feedbackText(text.substr(1));
+    if (const auto pos = text.find(" (OS error "); pos!=std::string::npos)
+        return std::string(tr(text.substr(0,pos).c_str()))+" ("+tr("OS error")+text.substr(pos+10);
+    if (const auto end = text.find(". "); end!=std::string::npos)
+        return std::string(tr(text.substr(0,end+1).c_str()))+text.substr(end+1);
+    return tr(text.c_str());
+}
+
 std::string locationName(const std::filesystem::path& path) {
-    if (path.empty()) return "Locations";
+    if (path.empty()) return tr("Locations");
     if (path==path.root_path()) return pathText(path);
-    if (displayPath(path)=="Home") return "Home";
+    if (displayPath(path)=="Home") return tr("Home");
     const auto parent = path.parent_path().filename();
     if (parent.empty() || path.filename()=="Music" || displayPath(path.parent_path())=="Home")
         return pathText(path.filename());
@@ -120,7 +148,7 @@ bool MusicScreen::draw(Music& m,Speaker& s,ImDrawList& list,ImVec2 size,bool esc
     c.shade(0,340,c.w,61,opacity(black,0),opacity(black,.67f));
     c.shade(0,401,c.w,111,opacity(black,.67f),opacity(black,.94f));
 
-    viewTitle(c,"MUSIC SELECT",margin);
+    viewTitle(c,tr("MUSIC SELECT"),margin);
     // The tabs sit at the right, between the shoulder keys, and shrink to stay clear of the title.
     const auto& prev = button(keys,prevView);
     const auto& next = button(keys,nextView);
@@ -129,12 +157,12 @@ bool MusicScreen::draw(Music& m,Speaker& s,ImDrawList& list,ImVec2 size,bool esc
     const float rightKey = c.keyWidth(next,keyHeight);
     const std::string total = std::to_string(m.playlist().size());
     constexpr float spacing = 34, separator = 20;
-    constexpr const char* names[]{"FILES","PLAYLIST","MUSIC ASSISTANT"};
+    const char* names[]{tr("FILES"),tr("PLAYLIST"),"MUSIC ASSISTANT"};
     float widths[3];
     for (int i=0; i<3; ++i) widths[i] = c.width(names[i],21,Face::Menu);
     widths[1] += separator+c.width(total.c_str(),15,Face::Menu);
     const float words = widths[0]+widths[1]+widths[2]+2*spacing;
-    const float titleEnd = margin+c.width("MUSIC SELECT",56,Face::Display)*0.645f;
+    const float titleEnd = margin+c.width(tr("MUSIC SELECT"),56,Face::Display)*0.645f;
     const float right = c.w-margin+14;
     const float room = right-titleEnd-28-leftKey-rightKey-44;
     const float fit = std::min(1.f,room/words);
@@ -177,7 +205,7 @@ void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
     const bool loading = !queue && m.busy();
     const bool hasItem = n && !loading;
     const float rowTop = 197, step = 40.5f;
-    const auto path = queue ? "Playlist" : locationName(m.directory());
+    const auto path = queue ? tr("Playlist") : locationName(m.directory());
     scrolling(c,begin,169,span-148,path,18,amber,now-focusTime,false,Face::Menu);
     if (n) {
         const auto index = std::to_string(selection.index+1)+"  /  "+std::to_string(n);
@@ -186,10 +214,10 @@ void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
     c.line(begin,190,end,190,IM_COL32(207,179,143,95));
     bool clicked = false;
     if (!hasItem) {
-        const char* empty = loading ? (m.scanning() ? "Adding music..." : "Reading folder...")
-                          : queue ? "Your playlist is empty." : "No music in this folder.";
+        const char* empty = loading ? (m.scanning() ? tr("Adding music...") : tr("Reading folder..."))
+                          : queue ? tr("Your playlist is empty.") : tr("No music in this folder.");
         c.text(mid,304,empty,24,white,0.5f,Face::Title,span-30);
-        if (!loading) c.text(mid,351,queue ? "Choose a file to start." : "Open Options to browse other locations.",
+        if (!loading) c.text(mid,351,queue ? tr("Choose a file to start.") : tr("Open Options to browse other locations."),
                              16,grey,0.5f,Face::Text,span-30);
     } else {
         for (int i=selection.first; i<std::min(n,selection.first+visibleRows); ++i) {
@@ -205,7 +233,8 @@ void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
             const bool selected = i==selection.index;
             const bool folder = !queue && m.entries()[i].folder;
             const auto& source = queue ? m.playlist()[i] : m.entries()[i].path;
-            const auto name = folder ? m.entries()[i].label : itemName(source);
+            const auto name = !folder ? itemName(source) : m.directory().empty()
+                ? std::string(tr(m.entries()[i].label.c_str())) : m.entries()[i].label;
             const bool current = listed && m.playlist()[*status.track]==source;
             const bool added = !folder && !queue && m.queued(source);
             const auto tint = selected ? white : grey;
@@ -234,16 +263,16 @@ void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
     }
 
     updateLevels(status.leftLevel,status.rightLevel);
-    const char* state = "STOPPED";
+    const char* state = tr("STOPPED");
     switch (status.phase) {
-    case Phase::Opening: state="OPENING"; break;
-    case Phase::Playing: state="PLAYING"; break;
-    case Phase::Paused: state="PAUSED"; break;
-    case Phase::Error: state="ERROR"; break;
+    case Phase::Opening: state=tr("OPENING"); break;
+    case Phase::Playing: state=tr("PLAYING"); break;
+    case Phase::Paused: state=tr("PAUSED"); break;
+    case Phase::Error: state=tr("ERROR"); break;
     case Phase::Stopped: break;
     }
     drawDeck(c,deck,160,{state,playing,status.track,int(status.elapsed)},leftLevel,rightLevel);
-    const auto nowPlaying = listed ? itemName(m.playlist()[*status.track]) : "No track selected";
+    const auto nowPlaying = listed ? itemName(m.playlist()[*status.track]) : tr("No track selected");
     scrolling(c,deck-234,410,468,nowPlaying,21,listed ? white : grey,now,true,Face::Title);
     if (const auto volume = volumeBar(view,m.volume(),false)) m.setVolume(*volume);
 
@@ -252,27 +281,27 @@ void MusicScreen::drawLibrary(Music& m,const MusicLayout& view) {
     const bool any = !m.playlist().empty();
     const bool folder = hasItem && !queue && m.entries()[selection.index].folder;
     const bool added = hasItem && !queue && !folder && m.queued(m.entries()[selection.index].path);
-    const auto feedback = !status.error.empty() ? status.error :
-                          !message.empty() ? message :
-                          m.scanning() ? std::string("Scanning subfolders...") :
-                          queue && hasItem ? displayPath(m.playlist()[selection.index].parent_path()) :
-                          m.directory().empty() ? std::string("Choose a location.") :
-                          displayPath(m.directory());
+    const auto feedback = !status.error.empty() ? feedbackText(status.error) :
+                          !message.empty() ? feedbackText(message) :
+                          m.scanning() ? std::string(tr("Scanning subfolders...")) :
+                          queue && hasItem ? folderPath(m.playlist()[selection.index].parent_path()) :
+                          m.directory().empty() ? std::string(tr("Choose a location.")) :
+                          folderPath(m.directory());
     scrolling(c,begin,560,span+6,feedback,16,status.error.empty() ? grey : amber,now-focusTime);
-    const char* toggle = playing ? "Pause" : status.phase==Phase::Paused ? "Resume" : "Play";
+    const char* toggle = playing ? tr("Pause") : status.phase==Phase::Paused ? tr("Resume") : tr("Play");
     const A transport = hints(c,keys,mouse,deck,560,514,16,26,
-        {{prevTrack,"Previous",listed && *status.track>0},
+        {{prevTrack,tr("Previous"),listed && *status.track>0},
          {playPause,toggle,any && status.phase!=Phase::Opening},
-         {nextTrack,"Next",listed && *status.track+1<m.playlist().size()}});
+         {nextTrack,tr("Next"),listed && *status.track+1<m.playlist().size()}});
     c.line(begin,599,deck+235,599,IM_COL32(206,193,181,76));
     const bool nested = !queue && !history.empty();
-    const char* add = queue ? (any ? "Stop" : nullptr) :
-                      !hasItem ? nullptr : folder ? "Add folder" : added ? "Show in playlist" : "Add to playlist";
-    const char* back = m.busy() ? "Cancel scan" : nested ? "Back" : "Back to pause";
+    const char* add = queue ? (any ? tr("Stop") : nullptr) :
+                      !hasItem ? nullptr : folder ? tr("Add folder") : added ? tr("Show in playlist") : tr("Add to playlist");
+    const char* back = m.busy() ? tr("Cancel scan") : nested ? tr("Back") : tr("Back to pause");
     const A footer = hints(c,keys,mouse,c.w/2,650,c.w-2*margin,19,52,
-        {{openOrPlay,queue && !any ? "Browse" : folder ? "Open" : "Play now",hasItem || queue},
-         {addOrStop,add},{more,"Options",!m.busy()},{goBack,back},
-         {exitMusic,nested || m.busy() ? "Back to pause" : nullptr}});
+        {{openOrPlay,queue && !any ? tr("Browse") : folder ? tr("Open") : tr("Play now"),hasItem || queue},
+         {addOrStop,add},{more,tr("Options"),!m.busy()},{goBack,back},
+         {exitMusic,nested || m.busy() ? tr("Back to pause") : nullptr}});
     if (clicked) command(m,openOrPlay);
     if (transport!=A::Count) command(m,transport);
     if (footer!=A::Count) command(m,footer);
@@ -290,15 +319,15 @@ void MusicScreen::drawPopup(Music& m,const MusicLayout& view,bool pointer) {
     const float height = 40.f+rows*48.f;
     const float top = 360-height/2+(actions ? 0.f : 28.f);
     const float cx = c.w/2;
-    const char* title = actions ? "Music Options" : addFolder ? "Add Folder?"
-                        : forget ? "Forget Pairing?" : "Clear Playlist?";
+    const char* title = actions ? tr("Music Options") : addFolder ? tr("Add Folder?")
+                        : forget ? tr("Forget Pairing?") : tr("Clear Playlist?");
     c.text(cx,top-(actions ? 42.f : 79.f),title,35,white,0.5f,Face::Dialog,605,true);
     if (!actions) {
         if (addFolder) {
-            scrolling(c,cx-307,top-35,614,displayPath(folderToAdd),17,white,now-focusTime,true);
+            scrolling(c,cx-307,top-35,614,folderPath(folderToAdd),17,white,now-focusTime,true);
         } else {
-            c.text(cx,top-36,forget ? "The server will ask you to pair again."
-                                    : "Your files will stay on this device.",18,white,0.5f);
+            c.text(cx,top-36,forget ? tr("The server will ask you to pair again.")
+                                    : tr("Your files will stay on this device."),18,white,0.5f);
         }
     }
     c.rect(cx-240,top,480,height,IM_COL32(0,0,0,211));
@@ -311,12 +340,12 @@ void MusicScreen::drawPopup(Music& m,const MusicLayout& view,bool pointer) {
             select = dialogMouse.pressed;
         }
         const char* label = actions ? optionName(options[i]) :
-                            i ? "Cancel" : addFolder ? "Include Subfolders"
-                            : forget ? "Forget Pairing" : "Clear Playlist";
+                            i ? tr("Cancel") : addFolder ? tr("Include Subfolders")
+                            : forget ? tr("Forget Pairing") : tr("Clear Playlist");
         c.text(cx,y,label,26,i==choice ? white : grey,0.5f,Face::Dialog,440,true);
     }
     const auto response = hints(c,keys,dialogMouse,cx,top+height+46,620,17,55,
-                                {{openOrPlay,"Select"},{goBack,"Back"}});
+                                {{openOrPlay,tr("Select")},{goBack,tr("Back")}});
     if (select || response==openOrPlay) choose(m);
     else if (response==goBack) cancel(m);
 }

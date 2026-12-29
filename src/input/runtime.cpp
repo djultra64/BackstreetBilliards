@@ -111,6 +111,7 @@ struct State {
     std::array<std::string, SDL_SCANCODE_COUNT> keyNames;
     std::array<bool, PSX_MAX_PLAYERS> resuming{};
     std::array<ActionMask, PSX_MAX_PLAYERS> suppressed{};
+    ActionMask guestActions = static_cast<ActionMask>(~0u);
     GameplayPrompts gameplay;
     std::filesystem::path settingsPath;
     Settings settings = defaultSettings();
@@ -636,6 +637,7 @@ int transform(const PSXModPadFrame* frame, PSXModPadOutput* out) {
         s.resuming[seat] = false;
     }
     s.suppressed[seat] &= heldNow;
+    s.suppressed[seat] |= heldNow & ~s.guestActions;
     const ActionMask guest = heldNow & ~s.suppressed[seat];
     native::sampleConfirm(seat, (guest & actionBit(Action::Confirm)) != 0, true);
     for (std::size_t i = 0; i < kActionCount; ++i) {
@@ -792,6 +794,7 @@ void reset(State& s) {
     s.keys.fill(false);
     s.resuming.fill(false);
     s.suppressed.fill(0);
+    s.guestActions = static_cast<ActionMask>(~0u);
     s.orbit = {};
 }
 
@@ -808,31 +811,26 @@ Glyphs glyphs(int seat) {
     return makeGlyphs(s, seat);
 }
 
-detail::MenuShortcut detail::menuShortcutKeys() {
-    State& s = state();
-    std::lock_guard lock(s.mutex);
-    const Device device = promptDevice(s, 0);
-    if (device.keyboard || !device.pad ||
-        !device.pad->availableButtons[SDL_GAMEPAD_BUTTON_BACK] ||
-        !device.pad->availableButtons[SDL_GAMEPAD_BUTTON_LEFT_STICK])
-        return {Glyph{GlyphShape::Key, "F10"}, Glyph{}};
-    const auto style = effectiveStyle(s.settings.family, device.pad->style);
-    return {gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_BACK}),
-            gamepadGlyph(style, {PadKind::Button, SDL_GAMEPAD_BUTTON_LEFT_STICK}), style};
-}
-
-std::string menuShortcut() {
-    const auto keys = detail::menuShortcutKeys();
-    if (keys.second.shape == GlyphShape::Unbound) return keys.first.label;
-    return keys.first.label + " + " + keys.second.label;
-}
-
 ActionMask menuActionsDown() {
     State& s = state();
     std::lock_guard lock(s.mutex);
     if (!s.active || !s.focused || captureStage(s) != CaptureStage::Idle) return 0;
     const Device device = promptDevice(s, kMenuSeat);
     return actionsDown(s, device.keyboard, device.pad);
+}
+
+void setGuestActions(ActionMask allowed) {
+    State& s = state();
+    std::lock_guard lock(s.mutex);
+    if (!s.active || allowed == s.guestActions) return;
+    // The host may see a press before the game reads it. What is held now keeps
+    // the side it was pressed on.
+    const auto kept = static_cast<ActionMask>(~(allowed & s.guestActions));
+    for (unsigned seat = 0; seat < s.assigned.size(); ++seat) {
+        const Pad* pad = seat == 0 ? primaryPad(s, true) : assignedPad(s, seat);
+        s.suppressed[seat] |= actionsDown(s, seat == 0, pad) & kept;
+    }
+    s.guestActions = allowed;
 }
 
 OrbitInput orbitInput(int seat) {
@@ -1117,21 +1115,6 @@ extern "C" int bb_input_event(const SDL_Event* event) {
     }
     publishOrbit(s);
     return handled;
-}
-
-extern "C" int bb_input_menu_chord() {
-    using namespace billiards::input;
-    State& s = state();
-    std::lock_guard lock(s.mutex);
-    if (!s.active) return -1;
-    synchronizeRoutes(s);
-    const bool focused = updateFocus(s);
-    s.orbit.sdkCaptured = psx_host_ui_capture_active() != 0;
-    publishOrbit(s);
-    if (!focused || captureStage(s) != detail::CaptureStage::Idle) return 0;
-    Pad* pad = primaryPad(s, true);
-    return pad && SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_BACK) &&
-           SDL_GetGamepadButton(pad->handle, SDL_GAMEPAD_BUTTON_LEFT_STICK);
 }
 
 // PSXRecomp's title patch calls these on the emulation thread. The OpenGL

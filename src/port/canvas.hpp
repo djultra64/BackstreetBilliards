@@ -78,7 +78,7 @@ struct Canvas {
     float keyWidth(const Glyph& key,float h) const {
         if (directionKey(key) || faceLetter(key) || key.shape==GlyphShape::Square || key.shape==GlyphShape::Circle ||
             key.shape==GlyphShape::Triangle || key.shape==GlyphShape::Cross) return h;
-        return std::max(h,width(key.label.c_str(),0.44f*h)+0.55f*h);
+        return std::max(h,width(input::bindingLabel(key),0.44f*h)+0.55f*h);
     }
     float key(float x,float y,const Glyph& glyph,PadStyle style,float h=25) const;
     void sphere(float x,float y,int number,float radius) const;

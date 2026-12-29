@@ -7,6 +7,7 @@
 // it draws; the texture attributes and the fixed colours never change, so a
 // polygon can be read whether or not the game has ever drawn it.
 #include "world.hpp"
+#include "balls.hpp"
 #include "room_detail.hpp"
 #include "diner_detail.hpp"
 #include "cue_detail.hpp"
@@ -44,6 +45,18 @@ constexpr std::uint32_t kRoomDrawn = 0x800BDB2Eu;  // byte
 constexpr std::uint32_t kRoomQuads = 0x800C6AE4u;  // [type][wall][4] SVECTOR
 constexpr std::uint32_t kCues = 0x8015EB40u;
 constexpr std::uint32_t kRack = 0x8017CD30u;
+constexpr std::uint32_t kPhase = 0x800E12B8u, kPlayer = 0x800E1544u, kCpu = 0x800C57E8u;
+constexpr std::uint32_t kCueBall = 0x800E1ACCu;
+constexpr std::uint32_t kCueSide = 0x800E1CA8u, kCueHeight = 0x800E1CACu;
+constexpr std::uint32_t kCuePull = 0x800E1CB0u;    // per cue
+constexpr std::uint32_t kPower = 0x800E1CD0u, kStep = 0x800E1DD0u;
+constexpr std::uint32_t kCueOutline = 0x800C6AC4u; // SVECTOR[4], on the cue
+
+// More than this in one tick is another shot, not a movement of the cue.
+constexpr double kCueJump = 64.0;
+// Speed at which the butt comes down: a share of the rest, and at least this much.
+// The angle button moves it 11 per tick.
+constexpr double kLowerShare = 0.3, kLowerLeast = 12.0;
 constexpr double kRoomH = 900.0;
 
 // Return addresses of the calls that place the guide and the cue shadow.
@@ -432,8 +445,7 @@ Outline split(Outline in, const Rectangle &r, std::vector<Outline> &around) {
     return in;
 }
 
-void addGround(Scene &scene, const Material &material, const Outline &outline, double y,
-               std::uint32_t rgb) {
+void addGround(std::vector<Vertex> &out, const Outline &outline, double y, std::uint32_t rgb) {
     for (std::size_t i = 2; i < outline.size(); ++i) {
         const Ground corner[3] = {outline[0], outline[i - 1], outline[i]};
         Vertex v[3] = {};
@@ -446,9 +458,9 @@ void addGround(Scene &scene, const Material &material, const Outline &outline, d
         }
         const Vec3 n = faceNormal(load(v[0].position), load(v[1].position), load(v[2].position));
         if (n.y < 0.0)
-            addEffect(scene, material, v[0], v[1], v[2]);
+            out.insert(out.end(), {v[0], v[1], v[2]});
         else if (n.y > 0.0)
-            addEffect(scene, material, v[0], v[2], v[1]);
+            out.insert(out.end(), {v[0], v[2], v[1]});
     }
 }
 
@@ -736,40 +748,28 @@ bool World::addRoom(Scene &scene) {
     return true;
 }
 
-// The game stretches one flat quad from the cloth to the rail and another to
-// the floor. Here the same outline is laid on each of the three heights.
 void World::addCueShadow(Scene &scene) {
-    const TableBounds &b = scene.table;
-    if (!b.valid)
+    if (!scene.table.valid)
         return;
-    const Rectangle bed{-b.playX, b.playX, -b.playZ, b.playZ};
-    const Rectangle table{-b.outerX, b.outerX, -b.outerZ, b.outerZ};
+    const CuePose cue = captureCue(0);
     for (std::size_t i = 0; i + 1 < quads_.size(); ++i) {
         const QuadCall &inner = quads_[i], &outer = quads_[i + 1];
         if (inner.outer || !outer.outer || !isPacket(inner.packet, 5, 0x28u) ||
             !isPacket(outer.packet, 5, 0x28u))
             continue;
-        const std::uint32_t rgb = read32(inner.packet + 4u);
-        Material material;
-        material.semi = 2;
-        material.surface = Surface::CueShadow;
-        const Vec3 corners[4] = {inner.points[0], inner.points[1], outer.points[3],
-                                 outer.points[2]};
-        Outline outline;
-        // Expand the original strip around its centre to leave room for a
-        // penumbra. Carry both coordinates through clipping at the cushions.
-        for (int j=0; j<4; ++j) {
-            const auto p = corners[j] + (corners[j] - corners[j ^ 1]) * 0.4;
-            outline.push_back({p.x,p.z,(j==0 || j==3) ? -1.0 : 1.0,double(j/2)});
+        CueShadow shadow{{inner.points[0], inner.points[1], outer.points[3], outer.points[2]}};
+        shadow.rgb = read32(inner.packet + 4u);
+        for (std::uint32_t k = 0; k < 4; ++k)
+            shadow.local[k] = readVector(kCueOutline + (k ^ k >> 1) * 8u);
+        if (cue.valid) {
+            Vec3 corners[4];
+            shadow.place(cue, corners);
+            shadow.follows = true;
+            for (int k = 0; k < 4; ++k)
+                shadow.follows &= std::hypot(corners[k].x - shadow.corners[k].x,
+                                             corners[k].z - shadow.corners[k].z) < 4.0;
         }
-        std::vector<Outline> onFloor, onRail;
-        const Outline onTable = split(outline, table, onFloor);
-        const Outline onBed = split(onTable, bed, onRail);
-        addGround(scene, material, onBed, b.bedY - kDecalLift, rgb);
-        for (const Outline &piece : onRail)
-            addGround(scene, material, piece, b.railY - kDecalLift, rgb);
-        for (const Outline &piece : onFloor)
-            addGround(scene, material, piece, b.floorY - kDecalLift, rgb);
+        scene.shadows.push_back(shadow);
         tags_.push_back(inner.packet);
         tags_.push_back(outer.packet);
     }
@@ -848,6 +848,87 @@ bool World::seal(Scene &scene) {
               [](const Range &a, const Range &b) { return a.begin < b.begin; });
     std::sort(tags_.begin(), tags_.end());
     return true;
+}
+
+// The game stretches one flat quad from the cloth to the rail and another to
+// the floor. Here the same outline is laid on each of the three heights.
+void layCueShadow(const TableBounds &b, const Vec3 corners[4], std::uint32_t rgb,
+                  std::vector<Vertex> &out) {
+    const Rectangle bed{-b.playX, b.playX, -b.playZ, b.playZ};
+    const Rectangle table{-b.outerX, b.outerX, -b.outerZ, b.outerZ};
+    Outline outline;
+    // Expand the original strip around its centre to leave room for a
+    // penumbra. Carry both coordinates through clipping at the cushions.
+    for (int j = 0; j < 4; ++j) {
+        const Vec3 p = corners[j] + (corners[j] - corners[j ^ 1]) * 0.4;
+        outline.push_back({p.x, p.z, (j == 0 || j == 3) ? -1.0 : 1.0, double(j / 2)});
+    }
+    std::vector<Outline> onFloor, onRail;
+    const Outline onTable = split(outline, table, onFloor);
+    const Outline onBed = split(onTable, bed, onRail);
+    addGround(out, onBed, b.bedY - kDecalLift, rgb);
+    for (const Outline &piece : onRail)
+        addGround(out, piece, b.railY - kDecalLift, rgb);
+    for (const Outline &piece : onFloor)
+        addGround(out, piece, b.floorY - kDecalLift, rgb);
+}
+
+CuePose captureCue(int index) {
+    CuePose out;
+    const std::uint32_t object = kCues + std::uint32_t(index) * kObjectStride;
+    const std::uint32_t phase = read32(kPhase);
+    // Each player has a ball in the lag for break.
+    const std::uint32_t ball = phase ? read32(kCueBall) : std::uint32_t(index);
+    if (ball > 15u || read32(object + 0x58u) != 0) // a coordinate of its own
+        return out;
+    const double radius = readLong(kBallHeight);
+    out.ball = int(ball);
+    out.centre = ballCentre(int(ball));
+    out.pitch = read16(object + 0x60u);
+    out.yaw = read16(object + 0x62u);
+    out.side = readLong(kCueSide);
+    out.height = readLong(kCueHeight);
+    out.reach = radius + readLong(kCuePull + std::uint32_t(index) * 4u);
+    out.struck = phase == 8;
+    const Vec3 off = out.world().t - Vec3{readLong(object + 0x28u), readLong(object + 0x2Cu),
+                                          readLong(object + 0x30u)};
+    out.valid = out.struck ||
+                std::max({std::fabs(off.x), std::fabs(off.y), std::fabs(off.z)}) < 2.0;
+    // For one tick a computer player's cue starts the stroke from a person's place,
+    // half a radius farther back than before and after.
+    const std::uint32_t player = read32(kPlayer);
+    if (phase == 5 && read32(kStep) == 0 && player < 4 && read32(kCpu + player * 4u) != 0)
+        out.reach = radius + readLong(kPower);
+    return out;
+}
+
+CuePose CuePath::seal(const CuePose &pose) {
+    drawn_ = pose;
+    drawn_.pitch -= lowering_;
+    lowering_ = 0;
+    return drawn_;
+}
+
+Step CuePath::advance(const CuePose &next, CuePose &out) {
+    lowering_ = 0;
+    if (!drawn_.valid || !next.valid || drawn_.struck || next.ball != drawn_.ball)
+        return Step::Cut;
+    // Once struck, the ball has already left.
+    const Vec3 centre = next.struck ? drawn_.centre : next.centre, way = centre - drawn_.centre;
+    const double turn = video::turnBetween(drawn_.yaw, next.yaw);
+    if (std::max({std::fabs(way.x), std::fabs(way.y), std::fabs(way.z), std::fabs(turn),
+                  std::fabs(next.side - drawn_.side), std::fabs(next.height - drawn_.height),
+                  std::fabs(next.reach - drawn_.reach)}) > kCueJump)
+        return Step::Cut;
+    out = next;
+    out.centre = centre;
+    const double rest = next.pitch - drawn_.pitch;
+    lowering_ = std::max(0.0, rest - std::max(kLowerLeast, rest * kLowerShare));
+    out.pitch -= lowering_;
+    const bool moves = length(way) != 0 || turn != 0 || out.pitch != drawn_.pitch ||
+                       out.side != drawn_.side || out.height != drawn_.height ||
+                       out.reach != drawn_.reach;
+    return moves ? Step::Moves : Step::Rest;
 }
 
 bool World::owns(std::uint32_t tag) const {

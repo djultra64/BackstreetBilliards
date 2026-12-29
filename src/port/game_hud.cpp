@@ -1,7 +1,9 @@
 // Native match interface for Backstreet Billiards, by djultra64.
 #include "game_hud.hpp"
 #include "canvas.hpp"
+#include "language.hpp"
 #include "native/interface.hpp"
+#include "tutorial.hpp"
 #include "wide/bb_wide.h"
 
 #include <array>
@@ -12,6 +14,7 @@ namespace billiards::port {
 
 namespace {
 using namespace ui;
+using i18n::tr;
 using namespace native;
 using A = input::Action;
 using S = input::GameplayScene;
@@ -29,20 +32,20 @@ void showPrompts(const Canvas& c,const Binding& keys,const HudView& view) {
         x += prompt(c,keys,x,y,button(keys,a),message)+26;
     };
     if (state.scene == S::Aim) {
-        show(A::Confirm,"Set aim");
-        if (state.cueBallInHand) show(A::Cancel,"Hold to place");
+        show(A::Confirm,tr("Set aim"));
+        if (state.cueBallInHand) show(A::Cancel,tr("Hold to place"));
     } else if (state.scene == S::BallPlacement) {
-        show(A::Cancel,"Release to aim");
+        show(A::Cancel,tr("Release to aim"));
     } else if (state.scene == S::FreeCamera) {
-        show(A::FreeCamera,"Exit camera");
+        show(A::FreeCamera,tr("Exit camera"));
     } else if (state.scene == S::ShotPower) {
-        show(A::Confirm,"Confirm power");
+        show(A::Confirm,tr("Confirm power"));
     }
     if (!view.canOrbit) return;
     if (view.orbiting && keys.center.shape != GlyphShape::Unbound) {
-        prompt(c,keys,c.w-37,y,keys.center,"Center view",true);
+        prompt(c,keys,c.w-37,y,keys.center,tr("Center view"),true);
     } else {
-        const char* label = "Orbit camera";
+        const char* label = tr("Orbit camera");
         const float reach = c.width(label,14);
         const float cx = c.w-37-reach-27;
         c.text(c.w-37,y,label,14,ivory,1,Face::Text,0,true);
@@ -64,8 +67,8 @@ void power(const Canvas& c,const Gauge& power,const Binding& keys) {
     c.rect(x-24,y-32,648,138,night,12);
     c.outline(x-24,y-32,648,138,edge,12);
     c.line(x-10,y+3,x+610,y+3,opacity(gold,0.23f));
-    c.text(x,y-14,"Shot power",15,ivory,0,Face::Title);
-    if (power.hard) c.text(center,y-14,"HARD",12,colour,0.5f);
+    c.text(x,y-14,tr("Shot power"),15,ivory,0,Face::Title);
+    if (power.hard) c.text(center,y-14,tr("HARD"),12,colour,0.5f);
     char percent[20];
     std::snprintf(percent,sizeof(percent),"%.1f%%",power.fraction*unit);
     c.text(x+600,y-14,percent,17,colour,1);
@@ -102,8 +105,8 @@ void power(const Canvas& c,const Gauge& power,const Binding& keys) {
         }
     }
     if (keys.prompts.scene == S::ShotPower && power.active && power.seats) {
-        if (!power.banking) prompt(c,keys,x,y+81,button(keys,A::CueContact),"Change power");
-        prompt(c,keys,x+600,y+81,button(keys,A::Confirm),"Confirm power",true);
+        if (!power.banking) prompt(c,keys,x,y+81,button(keys,A::CueContact),tr("Change power"));
+        prompt(c,keys,x+600,y+81,button(keys,A::Confirm),tr("Confirm power"),true);
     } else if (power.locked[0]<0 && power.locked[1]<0) {
         c.diamond(center,y+81,4,colour);
         c.line(center-60,y+81,center-12,y+81,edge);
@@ -112,7 +115,10 @@ void power(const Canvas& c,const Gauge& power,const Binding& keys) {
 }
 
 std::string displayName(const HudLabel& value) {
-    std::string result = value.text;
+    if (value.kind==K::StageNumber) return std::string(tr("STAGE"))+" "+std::to_string(value.number);
+    if (value.text.starts_with("-Ball Pocket "))
+        return std::string(tr("-Ball Pocket"))+" "+std::to_string(value.number)+"-";
+    std::string result = tr(value.text.c_str());
     if (!result.empty() && result.front()>='a' && result.front()<='z') result[0]-='a'-'A';
     return result;
 }
@@ -209,16 +215,49 @@ void drawLabels(const Canvas& c,const HudView& view) {
                 c.line(cx-9,cy,cx,cy+9,tint,4);
                 c.line(cx+9,cy,cx,cy+9,tint,4);
             } else {
-                c.rect(34,605,55+c.width(text,13),37,night,6);
+                // The cue adjustment panel occupies the bottom left.
+                const float dy = view.ui->shot.adjusting ? -110.f : 0.f;
+                c.rect(34,605+dy,55+c.width(text,13),37,night,6);
                 if (label.iconKind==HudLabelIcon::Camera) {
-                    c.outline(46,616,18,15,tint,3,2);
-                    c.d.AddCircle(c.p(55,623.5f),4.2f*c.scale,tint,0,1.5f*c.scale);
-                } else c.d.AddTriangleFilled(c.p(49,615),c.p(62,623),c.p(49,631),tint);
-                c.text(76,623,text,13,ivory);
+                    c.outline(46,616+dy,18,15,tint,3,2);
+                    c.d.AddCircle(c.p(55,623.5f+dy),4.2f*c.scale,tint,0,1.5f*c.scale);
+                } else c.d.AddTriangleFilled(c.p(49,615+dy),c.p(62,623+dy),c.p(49,631+dy),tint);
+                c.text(76,623+dy,text,13,ivory);
             }
             break;
         }
         default: notice(c,label,name); break;
+        }
+    }
+}
+
+void drawEditor(const Canvas& c, const TableUI& ui) {
+    const float x = c.w/2;
+    if (std::any_of(ui.editor.begin(),ui.editor.end(),[](const auto& label){ return label.y==104; })) {
+        c.rect(x-146,288,292,152,ink,9);
+        c.outline(x-146,288,292,152,edge,9);
+        c.line(x-116,364,x+116,364,edge);
+    }
+    for (const auto& label : ui.editor) {
+        const auto* text = tr(label.key.c_str());
+        const auto color = label.selected ? gold : muted;
+        if (label.slot >= 0) {
+            const auto name = std::string(text) + " 0" + std::to_string(label.slot);
+            c.text(x-52,3*label.y+19,name.c_str(),16,ivory,1,Face::Text,98,true);
+        } else if (label.y == 164) {
+            std::string_view lines(text);
+            int row = 0;
+            while (!lines.empty()) {
+                const auto end = lines.find('\n');
+                const std::string line(lines.substr(0,end));
+                c.text(x,512+row*34,line.c_str(),17,ivory,0.5f,Face::Text,510,true);
+                if (end==std::string_view::npos) break;
+                lines.remove_prefix(end+1);
+                ++row;
+            }
+        } else {
+            const bool files = label.y==104 || label.y==124;
+            c.text(x,label.y*3+22,text,22,color,0.5f,Face::Title,files ? 250 : 540,true);
         }
     }
 }
@@ -242,9 +281,9 @@ void cueAdjustment(const Canvas& c,const ShotInfo& shot,const Binding& keys) {
     c.d.AddTriangleFilled(c.p(x+49*co,y-49*si),c.p(x+60*co-5*si,y-60*si-5*co),
                           c.p(x+60*co+5*si,y-60*si+5*co),gold);
     c.key(184,544,button(keys,A::CueContact),keys.style,22);
-    c.text(220,544,"Contact",13,shot.movingPoint ? gold : ivory,0,Face::Text,110);
+    c.text(220,544,tr("Contact"),13,shot.movingPoint ? gold : ivory,0,Face::Text,110);
     c.key(184,576,button(keys,A::CueAngle),keys.style,22);
-    c.text(220,576,"Cue angle",13,shot.movingAngle ? gold : ivory,0,Face::Text,110);
+    c.text(220,576,tr("Cue angle"),13,shot.movingAngle ? gold : ivory,0,Face::Text,110);
     char value[24];
     std::snprintf(value,sizeof(value),"%d.%d°",shot.angleTenths/10,shot.angleTenths%10);
     c.text(220,610,value,20,tint);
@@ -271,6 +310,7 @@ void window(const Canvas& c,const Dialog& dialog,const Binding& keys) {
         const float centre = pos((box.left+box.right+1)*0.5f);
         const float mid = (box.top+box.bottom+1)*1.5f;
         const float cap = std::min(title ? 36.f : 32.5f,(box.bottom-box.top+1)*2.24f);
+        str = tr(str);
         const float len = c.width(str,cap,Face::Dialog);
         if (len<=0) return;
         const float width = std::min((box.right-box.left+1)*sx-5,len*1.1f);
@@ -289,8 +329,8 @@ void window(const Canvas& c,const Dialog& dialog,const Binding& keys) {
     // Controller guidance goes below the frame, clear of the selectable rows.
     const float baseline = std::min(678.f,(dialog.fullBox.bottom+1)*3.f+37);
     const bool back = pause || dialog.kind==DialogKind::QuitConfirm;
-    prompt(c,keys,back ? c.w/2-142 : c.w/2-51,baseline,button(keys,A::Confirm),"Select",false,15);
-    if (back) prompt(c,keys,c.w/2+142,baseline,button(keys,A::Cancel),"Back",true,15);
+    prompt(c,keys,back ? c.w/2-220 : c.w/2-65,baseline,button(keys,A::Confirm),tr("Select"),false,15);
+    if (back) prompt(c,keys,c.w/2+220,baseline,button(keys,A::Cancel),tr("Back"),true,15);
 }
 } // namespace
 
@@ -311,6 +351,13 @@ bool drawGameHud(ImDrawList& list,ImVec2 size) {
         c.text(x,y,std::to_string(mark.number).c_str(),r*1.16f,ink,0.5f,Face::Text,1.58f*r);
     }
     drawLabels(c,view);
+    drawEditor(c,*view.ui);
+    if (view.ui->demoPoints >= 0) {
+        const auto score = std::to_string(view.ui->demoPoints) + " / " +
+                           std::to_string(view.ui->demoGoal) + " " + tr("pts");
+        c.text(c.w/2,80,score.c_str(),16,gold,0.5f,Face::Text,200,true);
+    }
+    drawTutorial(c,view.ui->tutorial);
     if (view.ui->shot.adjusting) cueAdjustment(c,view.ui->shot,keys);
     if (view.ui->power) power(c,view.gauge,keys);
     showPrompts(c,keys,view);

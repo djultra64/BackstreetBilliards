@@ -30,10 +30,12 @@ video and recorded replay keep their own timing. Game clock still uses the same
    model instances, camera parameters, geometry, ball states, a matching
    texture memory image and HUD evidence. A slot becomes visible only after all
    the data has been captured. A newer complete slot can replace a waiting one.
-2. At `0x8006EB0C`, the main match loop can supply a newer power and a verified
-   turn to the most recent scene through a small atomic update. The original
-   shot trajectory stays read-only. A separate presentation-time camera lets
-   the player inspect the shot with the right stick.
+2. At `0x8006EB0C`, the main match loop supplies the camera and cue poses
+   computed by the next logic step. The game thread publishes this data once
+   per slot, with a separate atomic update for shot power. Trick
+   Shot runs its logic after the wait and uses two consecutive completed
+   poses. The original trajectory stays read-only. The right stick changes
+   the view independently of the shot.
 3. `src/native/renderer.cpp` draws the scene with depth testing, perspective
    texture coordinates and optional MSAA. Automatic starts at 960 lines and
    follows the viewport within a 4K pixel budget. The other options request
@@ -43,8 +45,9 @@ video and recorded replay keep their own timing. Game clock still uses the same
    The display thread never reads the game's live RAM.
 4. The scheduler draws another view only if there is a verified movement,
    there is no newer waiting scene and the presentation slot is still usable.
-   It evaluates the trajectory and camera at that instant and draws the HUD
-   again. It does not mix pixels or queue an earlier game state for blending.
+   It evaluates the camera, ball trajectory and cue transform at that instant,
+   projects the cue shadow onto the cloth and draws the HUD again. Camera cuts
+   and changes of cue ball end the corresponding interpolation.
 5. A display slot carries the exact meter value drawn with it. A completed swap
    publishes that value to the input path. Power is never estimated between
    game ticks. See [Power gauge](../../src/native/gauge.md).

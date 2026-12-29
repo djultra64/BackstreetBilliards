@@ -1,9 +1,52 @@
-# Validación de Backstreet Billiards 0.3.0
+# Validación de Backstreet Billiards 0.4.0
 
 28 de diciembre de 2026 · Port para PC por djultra64
 
-Las secciones de arranque, mesa y menús se midieron con la 0.2.0. Las de Story,
-Music Assistant y partidas guardadas corresponden a la 0.3.0.
+## Movimiento e idiomas en 0.4.0
+
+En una sesión de diagnóstico de Linux en la HTPC, con ventana de 1280×720,
+mesa a 1707×960, MSAA 4× y el ajuste de 120 Hz, se midió el modo Técnica.
+El contador del renderizador distinguió las escenas del juego y las vistas
+adicionales. Los intervalos de captura empiezan y terminan entre cuadros.
+
+| Tramo | Duración | Cuadros del juego dibujados | Vistas adicionales |
+| --- | ---: | ---: | ---: |
+| Vuelta inicial de la cámara | 2.205 s | 132 | 132 |
+| Movimiento del taco con el medidor de fuerza activo | 2.408 s | 145 | 145 |
+| Vista quieta antes de elegir la fuerza | 1.505 s | 91 | 0 |
+
+La [prueba de Bola nueve](../src/native/camera.md) comparó los mismos movimientos
+antes y después del cambio a 1080p. La memoria del juego coincidió byte por byte
+en once puntos de control, incluido un tiro completo.
+
+En los intervalos de Técnica el motor pudo preparar todas las escenas. Se comprobó
+también el cambio de inclinación del taco con mando. Las cifras corresponden
+al renderizador en la HTPC. La pantalla de la ROG Ally X queda por medir.
+
+Se recorrieron los seis idiomas desde Opciones y se revisaron los ajustes de
+pantalla, los controles, el inicio de Historia, el guardado, el medidor de fuerza,
+la pausa y las tres pestañas de Música. Con mandos virtuales de Xbox,
+PlayStation y Switch se avanzó en el diálogo con el botón sur y se verificó
+que se mostrara A, cruz y B, respectivamente. Back y el clic del stick
+izquierdo juntos dejaron el menú principal en su sitio.
+
+En los paquetes de Linux y Windows (este último bajo Wine) se llegó con
+teclado a la última fila del menú principal, se confirmó la salida y se
+comprobó que el proceso terminara correctamente.
+
+En Windows nativo se probó el arranque de la 0.4.0 en la Maquinita antes
+del último ajuste del editor. El juego creó el contexto OpenGL en la RTX 2060,
+completó la primera carga en 7.75 s y terminó con código 0. La ventana estuvo
+oculta y el audio desactivado. Esta comprobación no mide la fluidez en pantalla.
+
+Se revisaron las 18 lecciones de Demostración en español y las lecciones 2 a 18
+en los otros cinco idiomas. Se comprobó en Linux que el editor de Tiros de
+fantasía muestra las 16 bolas, las ocho posiciones y el aviso de carga en
+español. La validación del catálogo comprueba columnas, claves y botones.
+Queda pendiente revisar en contexto cada diálogo de Historia en cada idioma.
+
+Las siguientes secciones de arranque, mesa y menús se midieron con la 0.2.0.
+Las de Story, Music Assistant y partidas guardadas corresponden a la 0.3.0.
 
 ## Arranque
 

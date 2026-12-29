@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 namespace billiards::video {
 
@@ -90,6 +91,22 @@ inline bool rotationPart(const Mat3 &a, Mat3 &out) {
 inline Affine compose(const Affine &a, const Affine &b) {
     return {a.r * b.r, a.r * b.t + a.t};
 }
+
+// The game's angles, 4096 units per turn.
+inline Mat3 aroundX(double units) {
+    const double a = units * std::numbers::pi / 2048.0, s = std::sin(a), c = std::cos(a);
+    return {{{1, 0, 0}, {0, c, -s}, {0, s, c}}};
+}
+
+inline Mat3 aroundY(double units) {
+    const double a = units * std::numbers::pi / 2048.0, s = std::sin(a), c = std::cos(a);
+    return {{{c, 0, s}, {0, 1, 0}, {-s, 0, c}}};
+}
+
+// Shortest way from one angle to another.
+inline double turnBetween(double from, double to) { return std::remainder(to - from, 4096.0); }
+
+inline Vec3 between(Vec3 a, Vec3 b, double t) { return a + (b - a) * t; }
 
 struct Projection {
     double h = 0.0, ofx = 0.0, ofy = 0.0;

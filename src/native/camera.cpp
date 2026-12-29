@@ -26,17 +26,25 @@ constexpr std::uint32_t kViewMode = 0x800E1CC0;   // 1: behind the cue ball
 constexpr std::uint32_t kCameraMove = 0x800E1CF8; // not 0 while the game moves the camera
 constexpr std::uint32_t kKeepInView = 0x800E1AA0; // 0x800764A8 will still move the eye
 constexpr std::uint32_t kGameMode = 0x800E1BD8;
-constexpr std::uint32_t kCueTurn = 0x8015EBA2;    // object 0x8015EB40
+constexpr std::uint32_t kPhase = 0x800E12B8;
+constexpr std::uint32_t kPlayLength = 0x800E1B10;
 constexpr std::uint32_t kRootTable = 0x800C7ED4;
 
-// Fastest turn of the game: half of the 60 a held button ramps up to
-// (0x800E12C6), and the limit of the computer's aim (0x80066918).
-constexpr int kMaxStep = 30;
+// Farther than this in one tick is a cut to another place, not a movement.
+constexpr double kCut = 128, kCutTurn = 64;
+// The game's own movements also drop or swing the pivot in their first tick.
+constexpr double kJump = 512, kJumpTurn = 128;
+// Largest change of speed of an even movement: a 180th of its length per tick.
+constexpr double kKink = 24, kKinkTurn = 16;
+// How fast a jump is made up, as a critically damped spring per tick.
+constexpr double kReturn = 0.25;
+
+// The opening flight (0x800725F8) covers `step / 6000` of the rest in each of its
+// 270 steps, and then jumps to the end.
+constexpr int kFlightSteps = 270;
 
 std::int32_t word(std::uint32_t a) { return std::int32_t(psx_mod_read_word(a)); }
 std::int16_t half(std::uint32_t a) { return std::int16_t(psx_mod_read_half(a)); }
-
-int step(int from, int to) { return ((to - from + 2048) & 4095) - 2048; }
 
 bool readControls(CameraPose &out) {
     out = {};
@@ -46,7 +54,7 @@ bool readControls(CameraPose &out) {
     const bool trick = mode == 10 && word(0x800E1C04) != 0;
     if ((!trick && mode != 5 && mode != 6 && mode != 11) || half(kViewMode) != 1 ||
         word(kView + 0x18) != 0 || std::uint32_t(word(kView + 0x1C)) != kParent ||
-        word(kParent + 0x48) != 0 || half(kRoll) != 0 || word(kCameraMove) != 0)
+        word(kParent + 0x48) != 0 || half(kRoll) != 0)
         return false;
     for (std::uint32_t i = 0; i < 3; ++i) {
         out.eye[i] = word(kView + i * 4);
@@ -59,7 +67,8 @@ bool readControls(CameraPose &out) {
     }
     out.pitch = half(kPitch);
     out.yaw = half(kYaw);
-    out.cue = half(kCueTurn);
+    out.move = word(kCameraMove);
+    out.phase = word(kPhase);
     return true;
 }
 
@@ -127,45 +136,159 @@ bool isSealed(const CameraPose &pose, const Affine &sealed) {
 
 // ---- The same camera without rounding ----
 
-Vec3 vec(const Int3 &v) { return {double(v[0]), double(v[1]), double(v[2])}; }
-
-Mat3 aroundY(double units) {
-    const double a = units * std::numbers::pi / 2048.0, s = std::sin(a), c = std::cos(a);
-    return {{{c, 0, s}, {0, 1, 0}, {-s, 0, c}}};
+// 0x80073224 backs the eye away from the aiming seat and shortens the lens near the
+// table. Its root and cosine tables move in steps of up to 16 units.
+Vec3 seatOf(Vec3 eye, double &lens) {
+    const double reach = std::sqrt(double(0x3E6890)) - std::hypot(eye.y, eye.z);
+    lens = std::min(900.0, 900.0 - reach / 8);
+    const double y = -300 - eye.y, z = -2000 - eye.z, away = std::hypot(y, z);
+    if (away < 1e-9)
+        return eye;
+    const double along = reach * z / away, across = std::abs(reach * y / away);
+    const double side = eye.z < -1999 || eye.y < -299 ? 1 : -1;
+    return {eye.x, eye.y - side * across, eye.z + side * along};
 }
 
-Mat3 aroundX(double units) {
-    const double a = units * std::numbers::pi / 2048.0, s = std::sin(a), c = std::cos(a);
-    return {{{1, 0, 0}, {0, c, -s}, {0, s, c}}};
+// Share of the opening flight that is left at each step. The game stops about 0.5 %
+// short of the end; spread that over the whole flight.
+double flightLeft(int move) {
+    static const auto left = [] {
+        std::array<double, kFlightSteps + 1> out;
+        out[0] = 1;
+        for (int i = 1; i <= kFlightSteps; ++i)
+            out[std::size_t(i)] = out[std::size_t(i - 1)] * (1 - i / 6000.0);
+        return out;
+    }();
+    const double end = left[kFlightSteps];
+    return move > 0 ? (left[std::size_t(std::min(move - 1, kFlightSteps))] - end) / (1 - end) : 0;
 }
 
 } // namespace
+
+CameraView between(const CameraView &a, const CameraView &b, double t) {
+    return {video::between(a.eye, b.eye, t), video::between(a.look, b.look, t),
+            video::between(a.pivot, b.pivot, t), a.pitch + (b.pitch - a.pitch) * t,
+            a.yaw + video::turnBetween(a.yaw, b.yaw) * t};
+}
 
 bool captureCamera(const Camera &sealed, CameraPose &out) {
     return readControls(out) && isSealed(out, sealed.view);
 }
 
-bool captureTurn(const CameraPose &now, CameraTurn &out) {
-    CameraPose next;
-    out = {};
-    if (!readControls(next) || word(kKeepInView) != 0 ||
-        next.eye != now.eye || next.look != now.look || next.pivot != now.pivot)
-        return false;
-    const int pitch = next.pitch - now.pitch, yaw = step(now.yaw, next.yaw);
-    if ((pitch == 0 && yaw == 0) || std::abs(pitch) > kMaxStep || std::abs(yaw) > kMaxStep)
-        return false;
-    out = {pitch, yaw, yaw != 0 && step(now.cue, next.cue) == yaw};
-    return true;
+bool captureNextCamera(CameraPose &out) { return readControls(out) && word(kKeepInView) == 0; }
+
+CameraPath::Axes CameraPath::axes(const CameraPose &p) {
+    return {double(p.eye[0]),   double(p.eye[1]),   double(p.eye[2]),   double(p.look[0]),
+            double(p.look[1]),  double(p.look[2]),  double(p.pivot[0]), double(p.pivot[1]),
+            double(p.pivot[2]), double(p.pitch),    double(p.yaw)};
 }
 
-void Orbit::advance(const CameraPose &pose, double seconds, float x, float y) {
+CameraView CameraPath::view(const Axes &a) {
+    return {{a[0], a[1], a[2]}, {a[3], a[4], a[5]}, {a[6], a[7], a[8]}, a[9], a[10]};
+}
+
+double CameraPath::apart(std::size_t axis, double from, double to) {
+    return axis == 10 ? video::turnBetween(from, to) : to - from;
+}
+
+CameraView CameraPath::flight(int move) const {
+    const int length = word(kPlayLength);
+    const Axes end{0, -1000, -3270, 0, 0, 1000, double(length * 3 / 4 - length / 2 - 400),
+                   0, 0,     0,     3072};
+    const double left = flightLeft(move) / flightLeft(first_);
+    Axes out;
+    for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = end[i] + (start_[i] - end[i]) * left; // one whole turn: never the short way
+    return view(out);
+}
+
+CameraView CameraPath::seal(const CameraPose &pose) {
+    const Axes now = axes(pose), before = axes(pose_);
+    bool cut = !valid_ || !ahead_;
+    for (std::size_t i = 0; i < now.size(); ++i)
+        cut |= std::abs(apart(i, before[i], now[i])) > (i < 9 ? kJump : kJumpTurn);
+    if (cut) {
+        step_ = offset_ = speed_ = {};
+        jumped_ = {};
+    }
+    ahead_ = false;
+    if (pose.phase != 0 || pose.move <= 0 || pose.move > kFlightSteps)
+        first_ = 0;
+    else if (first_ == 0 || pose.move < pose_.move) {
+        first_ = pose.move;
+        start_ = now;
+    }
+    pose_ = pose;
+    valid_ = true;
+    if (first_ != 0)
+        return drawn_ = flight(pose.move);
+    Axes out = now;
+    for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] += offset_[i];
+    return drawn_ = view(out);
+}
+
+Step CameraPath::advance(const CameraPose &next, CameraView &out) {
+    if (!valid_)
+        return Step::Cut;
+    if (first_ != 0) {
+        // A skipped flight is a cut.
+        if (next.phase != 0 || (next.move <= pose_.move && pose_.move != kFlightSteps))
+            return Step::Cut;
+        ahead_ = true;
+        out = flight(next.move);
+        return Step::Moves;
+    }
+    const Axes from = axes(pose_), to = axes(next);
+    const bool moving = pose_.move != 0 || next.move != 0;
+    const bool ended = pose_.move != 0 && next.move == 0;
+    Axes jump;
+    for (std::size_t i = 0; i < to.size(); ++i) {
+        jump[i] = apart(i, from[i], to[i]);
+        const double limit = i < 9 ? (moving ? kJump : kCut) : (moving ? kJumpTurn : kCutTurn);
+        if (std::abs(jump[i]) > limit)
+            return Step::Cut;
+    }
+    ahead_ = true;
+    bool moves = false;
+    Axes drawn = to;
+    for (std::size_t i = 0; i < to.size(); ++i) {
+        const double before = offset_[i];
+        if (ended) { // arrives with a jump: carry on from the last speed instead
+            const double most = kReturn * jump[i]; // what still stops without swinging back
+            offset_[i] -= jump[i];
+            speed_[i] += std::clamp(step_[i], std::min(0.0, most), std::max(0.0, most));
+        }
+        // Alone it is a jump. Twice in a row it is the new speed.
+        jumped_[i] = moving && !ended && !jumped_[i] &&
+                     std::abs(jump[i] - step_[i]) > (i < 9 ? kKink : kKinkTurn);
+        if (jumped_[i])
+            offset_[i] += step_[i] - jump[i];
+        else
+            step_[i] = ended ? 0 : jump[i];
+        const double pull = speed_[i] + kReturn * offset_[i];
+        const double fade = std::exp(-kReturn);
+        offset_[i] = (offset_[i] + pull) * fade;
+        speed_[i] = (speed_[i] - kReturn * pull) * fade;
+        if (std::abs(offset_[i]) < 0.01 && std::abs(speed_[i]) < 0.01)
+            offset_[i] = speed_[i] = 0;
+        drawn[i] += offset_[i];
+        moves |= jump[i] + offset_[i] - before != 0;
+    }
+    out = view(drawn);
+    return moves ? Step::Moves : Step::Rest;
+}
+
+void Orbit::advance(const CameraView &view, double seconds, float x, float y) {
     // Full stick turns through half a circle in 1.2 seconds. Limit the
     // elevation at both ends so the eye stays above the cushion and the
     // camera cannot flip over the ball, even after changing the zoom.
     constexpr double units = 4096.0 / 360;
     const double dt = std::clamp(seconds, 0.0, 1.0 / 30);
-    const double elevation = std::atan2(-double(pose.seat[1]), -double(pose.seat[2])) *
-                             (2048.0 / std::numbers::pi) - pose.pitch;
+    double lens = 0;
+    const Vec3 seat = seatOf(view.eye, lens);
+    const double elevation =
+        std::atan2(-seat.y, -seat.z) * (2048.0 / std::numbers::pi) - view.pitch;
     const double up = std::min(0.0, elevation - 83 * units);
     const double down = std::max(0.0, elevation - 6 * units);
     const double next = std::clamp(pitch + y * (75 * units) * dt, up, down);
@@ -174,27 +297,17 @@ void Orbit::advance(const CameraPose &pose, double seconds, float x, float y) {
     yaw = std::remainder(yaw + x * (150 * units) * dt, 4096.0);
 }
 
-Camera turnedCamera(const Camera &sealed, const CameraPose &pose, const CameraTurn &turn,
-                    double fraction, Affine &aim, const Orbit &orbit) {
-    fraction = std::clamp(fraction, 0.0, 1.0);
-    const double yaw = turn.yaw * fraction, pitch = turn.pitch * fraction;
-    const Vec3 seat = vec(pose.seat), pivot = vec(pose.pivot), d = vec(pose.look) - seat;
+Camera turnedCamera(const Camera &sealed, const CameraView &view, const Orbit &orbit) {
+    Camera out = sealed;
+    const Vec3 seat = seatOf(view.eye, out.projection.h), d = view.look - seat;
     const double flat = std::hypot(d.x, d.z), all = video::length(d);
     const double sx = d.x / flat, cx = d.z / flat, sy = d.y / all, cy = flat / all;
     const Mat3 facing{{{cx, 0, -sx}, {-sx * sy, cy, -cx * sy}, {sx * cy, sy, cx * cy}}};
-    const Mat3 parent = aroundY(pose.yaw + yaw + orbit.yaw) *
-                        aroundX(pose.pitch + pitch + orbit.pitch);
-
-    Camera out = sealed;
-    out.eye = parent * seat + pivot;
+    const Mat3 parent =
+        video::aroundY(view.yaw + orbit.yaw) * video::aroundX(view.pitch + orbit.pitch);
+    out.eye = parent * seat + view.pivot;
     out.view.r = Mat3{{{1, 0, 0}, {0, 0.625, 0}, {0, 0, 1}}} * facing * video::transpose(parent);
     out.view.t = out.view.r * out.eye * -1.0;
-
-    aim = {};
-    if (turn.cue) {
-        aim.r = aroundY(yaw);
-        aim.t = pivot - aim.r * pivot;
-    }
     return out;
 }
 

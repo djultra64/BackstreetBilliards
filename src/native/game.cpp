@@ -38,16 +38,29 @@ std::atomic<TableOptions> settings{TableOptions{}};
 static_assert(std::atomic<TableOptions>::is_always_lock_free);
 std::atomic<bool> enabled{false}, active{false};
 
+// The pad has been read and the game has applied it just before VSync, when the
+// scene is already on its way. That update follows it on the same slot.
 struct Slot {
     std::atomic<bool> owned{false};
-    std::atomic<Controls> controls{};
+    std::atomic<int> power{-1}; // gauge, if newer than the scene
+    std::atomic<bool> known{false}; // `next` is complete and does not change again
+    Motion next;
     Snapshot frame;
+
+    const Motion* motion() const {
+        return known.load(std::memory_order_acquire) ? &next : nullptr;
+    }
+    std::optional<int> latestPower() const {
+        const int value = power.load();
+        return value < 0 ? std::nullopt : std::optional(value);
+    }
 };
 // One currently drawing, one available for display and one being built.
 // Superseded states go back to the pool, never into a FIFO.
 Slot pool[3];
 std::atomic<Slot*> ready{nullptr};
 Slot* current = nullptr; // GL only
+bool held = false; // GL only: `current` stays for more than its tick
 Slot* lastBuilt = nullptr; // guest thread only
 
 void release(Slot* slot) {
@@ -86,7 +99,7 @@ struct Inspection {
         const auto device = allow ? input::orbitInput(player) : input::OrbitInput{};
         available = device.available;
         if (!available || device.center) angle = {};
-        else angle.advance(frame.camera, dt, device.x, device.y);
+        else angle.advance(frame.view, dt, device.x, device.y);
     }
 };
 Inspection inspection;
@@ -95,6 +108,8 @@ std::vector<NumberTag> numbers;
 unsigned session = 1;
 World world;
 BallCapture balls;
+CameraPath cameraPath;
+std::array<CuePath, 2> cuePaths;
 std::uint64_t sequence = 0;
 bool building = false;
 bool installed = false;
@@ -110,6 +125,8 @@ void leaveTable() {
     lastBuilt = nullptr;
     world.reset();
     balls.reset();
+    cameraPath.reset();
+    cuePaths = {};
     resetTrajectory();
     sequence += 8; // expire any in-flight swaps across a load or a scene change
     advancePowerClock(std::uint32_t(sequence));
@@ -172,6 +189,62 @@ std::uint32_t tablePrompts(bool powerGlyph) {
         (powerGlyph ? unsigned(input::detail::EmbeddedPower) : 0u);
 }
 
+Motion resting(const Snapshot& frame) {
+    Motion next{frame.view, frame.cues, {}, false};
+    for (const Ball& ball : frame.balls) next.balls[ball.index] = ball.centre;
+    return next;
+}
+
+// The controls as the last logic tick left them, at the end of the drawn motion.
+Motion follow(const Snapshot& frame, const CameraPose* pose) {
+    Motion next = resting(frame);
+    if (pose) {
+        const Step step = cameraPath.advance(*pose, next.view);
+        if (step == Step::Cut) return next;
+        next.moves = step == Step::Moves;
+    }
+    for (const Ball& ball : frame.balls) {
+        constexpr double replaced = 256; // no ball is so fast
+        const Vec3 centre = ballCentre(ball.index);
+        const double way = length(centre - ball.centre);
+        if (way == 0 || way > replaced) continue;
+        next.balls[ball.index] = centre;
+        next.moves = true;
+    }
+    for (int i = 0; i < 2; ++i)
+        next.moves |= cuePaths[i].advance(captureCue(i), next.cues[i]) == Step::Moves;
+    return next;
+}
+
+void sealMotion(Slot& slot) {
+    auto& frame = slot.frame;
+    slot.known = false;
+    slot.power = -1;
+    CameraPose pose;
+    frame.hasCamera = captureCamera(frame.scene.camera, pose);
+    frame.canTurn = frame.hasCamera && pose.move == 0;
+    if (frame.hasCamera) ++stats.precise;
+    // The Trick Shot loop runs its logic after the wait. Show the way from the last
+    // pose to this one there, instead of guessing the next.
+    const auto mode = psx_mod_read_word(0x800E1BD8u);
+    if ((mode == 9 || mode == 10) && rate.load() != BB_CADENCE_ORIGINAL) {
+        frame.view = cameraPath.drawn();
+        for (int i = 0; i < 2; ++i) frame.cues[i] = cuePaths[i].drawn();
+        slot.next = follow(frame, frame.hasCamera ? &pose : nullptr);
+        slot.known = slot.next.moves;
+    }
+    CameraView view;
+    if (frame.hasCamera) view = cameraPath.seal(pose);
+    else cameraPath.reset();
+    std::array<CuePose, 2> cues;
+    for (int i = 0; i < 2; ++i) cues[i] = cuePaths[i].seal(captureCue(i));
+    if (!slot.known) {
+        frame.view = view;
+        frame.cues = cues;
+    }
+    frame.aimed = captureCue(0);
+}
+
 void finishScene(CPUState*, std::uint32_t) {
     if (!building) return;
     building = false;
@@ -200,9 +273,7 @@ void finishScene(CPUState*, std::uint32_t) {
     frame.balls = balls.balls();
     frame.ghosts = balls.ghosts();
     frame.gauge = captureGauge();
-    frame.canTurn = captureCamera(frame.scene.camera, frame.camera);
-    if (frame.canTurn) ++stats.precise;
-    slot->controls.store({});
+    sealMotion(*slot);
     frame.prompts = tablePrompts(frame.layers.powerGlyph.present);
     frame.phase = int(psx_mod_read_word(0x800E12B8u));
     // Same 0..60 iris that 0x80062868 applies to the previous display buffer.
@@ -232,24 +303,23 @@ void finishScene(CPUState*, std::uint32_t) {
 void beforeSync(CPUState* cpu, std::uint32_t) {
     if (cpu->gpr[31] != 0x8006A6F8u || !lastBuilt || !active) return;
     const auto& frame = lastBuilt->frame;
-    Controls update;
-    CameraTurn turn;
-    if (frame.canTurn && captureTurn(frame.camera,turn)) {
-        update.yaw = std::int8_t(turn.yaw);
-        update.pitch = std::int8_t(turn.pitch);
-        update.withCue = turn.cue;
-        ++stats.turned;
+    if (!lastBuilt->known) {
+        // The logic of the next tick is done, so its pose is exact and not a guess.
+        CameraPose pose;
+        const bool ready = !frame.hasCamera || captureNextCamera(pose);
+        lastBuilt->next = ready ? follow(frame, frame.hasCamera ? &pose : nullptr) : resting(frame);
+        lastBuilt->known.store(true, std::memory_order_release);
+        if (lastBuilt->next.moves) ++stats.turned;
     }
     if (frame.gauge.active) {
         const Gauge latest = captureGauge();
         if (latest.visible && latest.maximum == frame.gauge.maximum &&
             latest.hard == frame.gauge.hard && latest.power < 255) {
-            update.power = std::uint8_t(latest.power);
+            lastBuilt->power = latest.power;
             stats.capturedPower = latest.power;
             if (!latest.active) stats.taken = psx_mod_read_word(0x800E1D10u);
         }
     }
-    lastBuilt->controls.store(update);
     ++stats.updates;
 }
 
@@ -359,33 +429,37 @@ extern "C" void bb_native_vblank() { checkTable(); checkMenu(); checkStory(); }
 extern "C" int bb_native_pending() { return active; }
 
 extern "C" int bb_native_has_motion() {
-    return active && current && (current->frame.moving || inspection.angle.moving || current->controls.load().turns()) &&
-           !ready.load() && rate.load() != BB_CADENCE_ORIGINAL;
+    if (!active || !current || ready.load() || rate.load() == BB_CADENCE_ORIGINAL) return false;
+    const Motion* next = current->motion();
+    return inspection.angle.moving || (!held && (current->frame.moving || (next && next->moves)));
 }
 
 extern "C" int bb_native_draw(int w, int h, double fraction) {
     composed = false;
     resetStagedGauge();
+    const bool extra = fraction > 0;
     if (!active || w < 1 || h < 1) return 0;
-    if (fraction == 0) {
+    if (!extra) {
         if (Slot* next = ready.exchange(nullptr)) {
             release(current);
             current = next;
-        }
+            held = false;
+        } else held = rate.load() != BB_CADENCE_ORIGINAL;
     } else if (!bb_native_has_motion()) return 0;
     if (!current || !active) return 0;
     auto& frame = current->frame;
     const auto quality = tableOptions();
-    const Controls controls = current->controls.load();
+    const auto power = current->latestPower();
     inspection.sample(frame);
     const Settings options{resolutionOptions[quality.resolution].multiplier,
                            quality.filter,quality.smoothing,inspection.angle};
-    if (!render(frame, w, h, fraction, options, controls, numbers))
+    if (held) fraction = 1; // where its motion ends
+    if (!render(frame, current->motion(), w, h, fraction, options, power, numbers))
         return 0;
     composed = true;
     bb_input_select_prompt_frame(frame.prompts);
-    stats.shownPower = controls.power == 255 ? frame.gauge.power : controls.power;
-    if (fraction > 0) ++stats.extra;
+    stats.shownPower = power.value_or(frame.gauge.power);
+    if (extra) ++stats.extra;
     else ++stats.presented;
     return 1;
 }
@@ -396,9 +470,9 @@ HudView tableHud() {
     auto gauge = frame.gauge;
     // Read once more after the scene pass. This is the latest input sample
     // from the game, including a completed confirmation, never an estimate.
-    const auto latest = current->controls.load();
-    if (latest.power < 255 && gauge.visible && gauge.maximum > 0) {
-        gauge.power = latest.power;
+    const auto latest = current->latestPower();
+    if (latest && gauge.visible && gauge.maximum > 0) {
+        gauge.power = *latest;
         gauge.fraction = float(gauge.power) / float(gauge.maximum);
         gauge.fill = gauge.power * 256 / gauge.maximum;
     }

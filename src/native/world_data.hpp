@@ -123,13 +123,62 @@ struct TableBounds {
     double ballY = 0;                     // centre of a ball lying on the bed
 };
 
+// From one tick to the next: to another place, not at all, or along a path.
+enum class Step : std::uint8_t { Cut, Rest, Moves };
+
+// The cue from its own controls (0x80068960), without the game's rounding.
+// Angles use 4096 units per turn. A negative pitch lifts the butt.
+struct CuePose {
+    bool valid = false;
+    bool struck = false; // the shot is away: at the ball, and no longer drawn
+    int ball = 0; // number of the ball it points at
+    Vec3 centre;  // of that ball
+    double yaw = 0, pitch = 0;
+    double side = 0, height = 0, reach = 0; // of the tip, from the centre
+
+    Affine world() const {
+        const Mat3 r = video::aroundY(yaw) * video::aroundX(pitch);
+        return {r, centre + r * Vec3{side, height, -reach}};
+    }
+};
+
+inline CuePose between(const CuePose &a, const CuePose &b, double t) {
+    CuePose out = a;
+    out.centre = video::between(a.centre, b.centre, t);
+    out.yaw += video::turnBetween(a.yaw, b.yaw) * t;
+    out.pitch += (b.pitch - a.pitch) * t;
+    out.side += (b.side - a.side) * t;
+    out.height += (b.height - a.height) * t;
+    out.reach += (b.reach - a.reach) * t;
+    return out;
+}
+
+// Shadow of the first cue: its outline on the ground, in order.
+struct CueShadow {
+    Vec3 corners[4];
+    Vec3 local[4];        // the same corners on the cue
+    bool follows = false; // `local` gives the captured corners
+    std::uint32_t rgb = 0;
+
+    void place(const CuePose &cue, Vec3 out[4]) const {
+        const Vec3 at = cue.world().t;
+        const Mat3 lean = video::aroundX(cue.pitch), turn = video::aroundY(cue.yaw);
+        for (int i = 0; i < 4; ++i) {
+            Vec3 p = lean * local[i];
+            p.y = 0;
+            out[i] = turn * p + Vec3{at.x, 0, at.z};
+        }
+    }
+};
+
 struct Scene {
     Camera camera;
     TableBounds table;
     std::uint32_t textureWindow = 0; // GP0(E2h) argument in force for the scene
     std::vector<Instance> instances;
-    // Geometry that has no model, in world coordinates: cue shadow and guide.
-    // Draw it after the opaque meshes, with depth test and no depth write.
+    // The rest has no model. Draw it after the opaque meshes, with depth test and
+    // no depth write. The guide is in world coordinates.
+    std::vector<CueShadow> shadows;
     std::vector<Vertex> effectVertices;
     std::vector<Batch> effects;
 
@@ -137,6 +186,7 @@ struct Scene {
         table = {};
         textureWindow = 0;
         instances.clear();
+        shadows.clear();
         effectVertices.clear();
         effects.clear();
     }

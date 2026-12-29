@@ -36,6 +36,7 @@ struct StoryPicture {
     StoryBlend blend = StoryBlend::Over;
     std::shared_ptr<const MenuImage> art;  // enlarged, premultiplied
     std::shared_ptr<const MenuImage> wide; // Backdrop: art continued to the view's shape
+    std::string paint; // names the words that may be painted in it, to translate them
 };
 
 // Untextured rectangle: fades and anything that is not part of a window.
@@ -69,6 +70,13 @@ struct StoryText {
     float light = 1;
 };
 
+// The words of one of the game's text tasks, whole from the first frame they show.
+struct StoryPassage {
+    int x = 0, y = 0, pitch = 12;   // of its first line
+    std::vector<std::string> parts; // the page as the game holds it, in the pieces it joins
+    std::vector<StoryText> runs;    // the same words as the game draws them
+};
+
 enum class StoryCommand : std::uint8_t { Look, Talk, Cue, Item, Move, Save };
 
 struct StoryPlaque {
@@ -96,7 +104,8 @@ struct StoryEquipped {
 };
 
 using StoryElement = std::variant<StoryPicture, StoryShade, StoryLine, StoryWindow, StoryHighlight,
-                                  StoryText, StoryPlaque, StoryStatus, StoryEquipped>;
+                                  StoryText, StoryPassage, StoryPlaque, StoryStatus,
+                                  StoryEquipped>;
 
 // One immutable picture of the story mode, back to front, over black.
 struct StoryFrame {

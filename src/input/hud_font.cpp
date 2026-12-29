@@ -28,8 +28,7 @@ Type& type(Face face) { return types[static_cast<int>(face)]; }
 void build(ImFontAtlas& atlas, float pixels) {
     // Keep the largest cut to the heading alphabet. Lowercase, numbers,
     // punctuation and the copyright symbol are in the smaller cuts.
-    static constexpr ImWchar headings[] = {' ', 'Z', 0};
-    static constexpr ImWchar english[] = {' ', '~', 0xA9, 0xA9, 0};
+    static constexpr ImWchar headings[] = {' ', 'Z', 0xBA, 0xBA, 0xC0, 0xDE, 0};
     auto add = [&](data::Font source, float factor, const ImWchar* range = nullptr) {
         ImFontConfig config;
         config.FontDataOwnedByAtlas = false;
@@ -39,15 +38,15 @@ void build(ImFontAtlas& atlas, float pixels) {
     };
     // Track and server names: Latin-1, Latin Extended-A and typographic punctuation.
     static constexpr ImWchar latin[] = {0x20, 0x17F, 0x2013, 0x2026, 0x20AC, 0x20AC, 0};
-    auto* body = add(data::lato,1.f);
+    auto* body = add(data::lato,1.f,latin);
     const std::array<ImFont*,types.size()> loaded{
         add(data::latoBold,1.85f,latin),
         add(data::bree,2.7f,latin),
         add(data::stix,7.25f,headings),
-        add(data::liberation,3.15f,english),
-        add(data::risque,3.8f,english),
-        add(data::stix,3.25f,english),
-        add(data::amarante,2.9f,headings)
+        add(data::liberation,3.15f,latin),
+        add(data::risque,3.8f,latin),
+        add(data::stix,3.25f),
+        add(data::amarante,2.9f,latin)
     };
     atlas.Build();
     for (size_t i=0; i<types.size(); ++i) types[i].set(loaded[i] ? loaded[i] : body);

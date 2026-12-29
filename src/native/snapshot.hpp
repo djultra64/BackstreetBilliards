@@ -10,6 +10,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <optional>
 
 namespace billiards::native {
 
@@ -21,7 +22,9 @@ struct Snapshot {
     Gauge gauge;
     TableUI ui;
     TrajectoryFrame trajectory;
-    CameraPose camera;
+    CameraView view;              // from its controls, if hasCamera
+    std::array<CuePose, 2> cues;
+    CuePose aimed;                // the first cue where the guide was built
     std::array<std::uint16_t, 1024 * 512> vram;
     std::uint32_t prompts = 0;
     std::uint64_t serial = 0;
@@ -29,18 +32,17 @@ struct Snapshot {
     int iris = 60;
     int phase = 0;
     bool moving = false;
-    bool canTurn = false;
+    bool hasCamera = false;
+    bool canTurn = false; // by the player: the game is not moving it
 };
 
-// The pad has been read and the game has applied it just before VSync.
-// Carry one complete update on the same slot without touching mesh data.
-struct Controls {
-    std::int8_t yaw = 0, pitch = 0;
-    std::uint8_t withCue = 0, power = 255;
-    bool turns() const { return yaw || pitch; }
-    CameraTurn turn() const { return {pitch, yaw, withCue != 0}; }
+// Where everything is at the next tick.
+struct Motion {
+    CameraView view;
+    std::array<CuePose, 2> cues;
+    std::array<Vec3, 16> balls; // by number, for those without a trajectory
+    bool moves = false;
 };
-static_assert(std::atomic<Controls>::is_always_lock_free);
 
 struct Settings {
     int scale = 0; // automatic, or an explicit multiplier of 240 lines
@@ -58,8 +60,9 @@ struct Statistics {
 };
 extern Statistics stats;
 
-bool render(const Snapshot& frame, int width, int height, double fraction, Settings settings,
-            Controls controls, std::vector<NumberTag>& numbers);
+// `next` is null while the next tick is not known. `power` replaces the captured one.
+bool render(const Snapshot& frame, const Motion* next, int width, int height, double fraction,
+            Settings settings, std::optional<int> power, std::vector<NumberTag>& numbers);
 void closeRenderer();
 
 } // namespace billiards::native

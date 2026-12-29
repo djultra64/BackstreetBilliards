@@ -247,6 +247,10 @@ void BallCapture::captureShadow(int index) {
             own(packet + buffer * kFlatPacketStride);
 }
 
+video::Vec3 ballCentre(int index) {
+    return readTranslation(kBallCoordinates + std::uint32_t(index) * kBallStride);
+}
+
 void BallCapture::captureBall(int index) {
     if (radius_ <= 0 || (seen_ & (1u << index)))
         return;
@@ -256,7 +260,7 @@ void BallCapture::captureBall(int index) {
     const std::uint32_t coordinate = kBallCoordinates + slot * kBallStride;
     Ball out;
     out.index = index;
-    out.centre = readTranslation(coordinate);
+    out.centre = ballCentre(index);
     out.rotation = readRotation(coordinate);
     out.radius = radius_;
     out.falling = out.centre.y > radius_;

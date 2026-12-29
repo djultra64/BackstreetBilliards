@@ -9,7 +9,24 @@
 
 namespace billiards::native {
 
+// The window of the guided demo, mode 11.
+struct Tutorial {
+    bool window = false;
+    int lesson = -1;            // 0..17 while the disc is showing its text
+    LayerRect box, fullBox;     // the frame in this scene and fully open
+};
+
+struct EditorLabel {
+    std::string key;
+    int y;
+    bool selected;
+    int slot = -1;
+};
+
 struct TableUI {
+    std::vector<EditorLabel> editor;
+    int demoPoints = -1, demoGoal = -1;
+    Tutorial tutorial;
     HudLabels labels;
     Dialogs dialogs;
     ShotInfo shot;

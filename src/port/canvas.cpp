@@ -52,7 +52,7 @@ float Canvas::key(float x,float y,const Glyph& glyph,PadStyle style,float h) con
             if (glyph.label=="X") colour = IM_COL32(97,188,255,255);
             if (glyph.label=="Y") colour = IM_COL32(255,216,96,255);
         }
-        text(cx,y,glyph.label.c_str(),h*(letter ? 0.52f : 0.44f),colour,0.5f,Face::Text,width-5);
+        text(cx,y,input::bindingLabel(glyph),h*(letter ? 0.52f : 0.44f),colour,0.5f,Face::Text,width-5);
         break;
     }
     }

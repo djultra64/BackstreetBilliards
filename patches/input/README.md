@@ -16,8 +16,8 @@ The settings file is `SDL_GetPrefPath("djultra64", "Backstreet Billiards")/contr
 
 Use `src/input/input.hpp` from the host UI.
 
-- Open the menu with the existing runtime Ctrl+L or F10 shortcuts, or the active P1 pad's Back/View/Share/Create/Minus plus left-stick click. Let the runtime handle those events. Escape cancels a binding capture.
-- All game text, prompts, the controls editor and the music browser use English. Device names and local file names are preserved.
+- The port has no menu shortcut. Its settings are rows of the game's Option screen, and MODE SELECT ends in Quit Game. Such a row keeps buttons from the game with `setGuestActions()`. Escape cancels a binding capture.
+- The game, controls editor and music browser use the language selected on the Option screen. Physical key names, controller labels and local filenames keep their spelling. The editor retains a binding for each navigation action so the player can get back to Options.
 - Call `drawControlsEditor()` inside the existing ImGui window and frame. The host holds `psx_host_set_ui_capture(1)` while the overlay owns input. Gate every overlay close and departure from the controls panel through `closeControlsEditor()`. It returns false for an active capture or pending edits. Use `controlsCaptureActive()` and `controlsDirty()` to report which condition applies. After a user-confirmed discard, call `discardControlsEdits()` and then close. Call `drawControlsFooter()` outside the scrolling list for Apply and Discard.
 - When using `feedMenuNavigation(menuOpen)`, disable the SDL3 ImGui backend's raw controller feed once after backend initialization via `ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0)`. Call the adapter after the backend NewFrame and before `ImGui::NewFrame()`. Feed `false` when closing or when another widget owns navigation so ImGui gets release events. The adapter waits for controls held at open to be released. Alternatively, a custom host menu can read `menuActionsDown()` and implement its own navigation. Use one action path for each menu widget.
 - For inline hints use `drawMenuPrompt(action, label)`. Use `glyphs()` for labels in another presentation layer. The default seat sentinel uses the last active input across connected pads and the keyboard. Explicit zero-based seat numbers select the corresponding gameplay device.
@@ -32,8 +32,7 @@ and `src/port/frontend_hud.cpp`. Music Select uses the same glyphs and logical
 actions with its own file, playlist and dialog focus.
 
 The guest thread captures a scene and seat with each table. The GL thread takes
-the current device and its active bindings when drawing that scene. The desktop
-shortcut has separate keycaps for both buttons of the chord. Menu and game
+the current device and its active bindings when drawing that scene. Menu and game
 prompts use the same action mapping. The right stick controls a separate view
 of the table. A signed right-stick axis used by a game binding is reserved for
 that action. Center camera defaults to the right stick button and has a separate
@@ -61,5 +60,5 @@ The PS1 face-button semantics, digital controls and controller-port details come
 
 1. On Linux with real Xbox, PlayStation and Switch Pro pads, verify each of the four physical face positions against its displayed glyph and resulting guest action. Repeat for one remapped face button, one trigger and one key after relaunch. Exercise the manual family selector on an SDL virtual gamepad.
 2. Alternate keyboard, Xbox, PlayStation and Switch activity. Confirm idle stick drift, key repeats, and plug-in alone leave the current icon set in place. Unplug the active pad while a button is held, then try the keyboard and a second pad. In local versus, confirm an assigned P2 pad never drives P1.
-3. Open the overlay using keyboard and controller. Navigate to controls with both, then check capture, release, Apply, Discard, close with pending edits and focus loss. Check that a captured or held button does not become a shot on resume.
+3. Open Option from the main menu using keyboard and controller. Navigate to controls with both, then check capture, release, Apply, Discard, close with pending edits and focus loss. Check that a captured or held button does not become a shot on resume.
 4. At 480p and larger, compare title, Practice menu, table-select, live/stroke power gauge, camera and Ball In Hand in Wide and Ultrawide. Check that centered menu descriptions, credits, the live bar and HARD remain visible, and that the animated stroke has no legacy Square. Repeat controller and settings checks on Windows after the Linux integration passes.

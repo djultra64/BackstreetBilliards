@@ -78,7 +78,7 @@ constexpr RowSpec kPauseRows[]{
     {DialogItem::BgmVolume, 238, "BGM Volume", kNumbers, 8, 0x800BDB31u, 240},
     // Same digits as the row above, drawn one line lower.
     {DialogItem::SeVolume, 239, "SE Volume", kNumbers, 8, 0x800BDB32u, 240, 1, 16},
-    {DialogItem::QuitGame, 75, "Quit Game"},
+    {DialogItem::QuitGame, 75, "Leave Match"},
     {DialogItem::ExitMenu, 76, "Exit Menu"},
 };
 constexpr RowSpec kQuitRows[]{

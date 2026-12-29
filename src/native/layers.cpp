@@ -423,9 +423,12 @@ bool Decoder::rectangle(const std::uint32_t* words, unsigned op) {
 }
 
 bool Decoder::miniature(const LayerRect& bounds, const LayerMaterial& material) const {
-    if (!material.textured || rank_ != kFront || bounds.left < 432 || bounds.right > 480 ||
-        bounds.top < 5 || bounds.bottom > 52)
-        return false;
+    if (!material.textured || rank_ != kFront) return false;
+    const bool target = bounds.left >= 432 && bounds.right <= 480 && bounds.top >= 5 && bounds.bottom <= 52;
+    // The editor uses the same model packets for its row of sixteen choices.
+    const bool palette = bounds.left >= 32 && bounds.right <= 476 &&
+                         bounds.top >= 48 && bounds.bottom <= 72 && read32(0x800E1BD8u) == 9;
+    if (!target && !palette) return false;
     return hudMiniatureBall(source_, material) >= 0;
 }
 

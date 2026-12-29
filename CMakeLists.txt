@@ -25,6 +25,17 @@ target_include_directories(psx-runtime BEFORE PRIVATE "${RECOMP_UI_ROOT}/src/thi
 # at the output resolution, independent of the user's installed fonts.
 # The port's own artwork is embedded the same way.
 find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+set(BB_LOCALES "${CMAKE_CURRENT_SOURCE_DIR}/src/port/locales")
+set(BB_CATALOG "${CMAKE_CURRENT_BINARY_DIR}/bb_languages.inc")
+add_custom_command(OUTPUT "${BB_CATALOG}"
+    COMMAND Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/scripts/embed_languages.py"
+            "${BB_CATALOG}" "${BB_LOCALES}"
+    DEPENDS scripts/embed_languages.py "${BB_LOCALES}/interface.tsv" "${BB_LOCALES}/passages.tsv"
+            "${BB_LOCALES}/tutorial.tsv"
+    VERBATIM
+)
+target_sources(psx-runtime PRIVATE src/port/language.cpp "${BB_CATALOG}")
+set_property(SOURCE src/port/language.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}")
 set(BB_FONTS "${CMAKE_CURRENT_SOURCE_DIR}/src/port/fonts")
 set(BB_UI_FONTS "${RECOMP_UI_ROOT}/assets/common/fonts")
 set(BB_FONT_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/bb_fonts.cpp")
@@ -68,6 +79,7 @@ target_sources(psx-runtime PRIVATE
 target_sources(psx-runtime PRIVATE
     src/port/bridge.cpp
     src/port/menu.cpp
+    src/port/game_menus.cpp
     src/port/canvas.cpp
     src/port/game_hud.cpp
     src/port/music_navigation.cpp

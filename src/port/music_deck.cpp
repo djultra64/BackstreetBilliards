@@ -1,4 +1,5 @@
 // Backstreet Billiards PC port by djultra64.
+#include "language.hpp"
 #include "music_deck.hpp"
 
 #include <cmath>
@@ -6,6 +7,7 @@
 #include <string>
 
 namespace billiards::port {
+using i18n::tr;
 namespace {
 using namespace ui;
 constexpr auto dark = IM_COL32(35,19,12,255);
@@ -123,7 +125,7 @@ void drawDeck(const ui::Canvas& c,float center,float y,const DeckView& view,
     c.dot(center-183,y+171,5,led);
     c.text(center-166,y+171,view.state,14,phosphor,0,Face::Menu,view.track ? 100.f : 200.f);
     if (view.track) {
-        const auto number = "TRACK  "+std::to_string(*view.track+1);
+        const auto number = std::string(tr("TRACK"))+"  "+std::to_string(*view.track+1);
         c.text(center+7,y+171,number.c_str(),13,phosphor,0.5f,Face::Menu,117);
     }
     digits(c,center+112,y+160,view.seconds);

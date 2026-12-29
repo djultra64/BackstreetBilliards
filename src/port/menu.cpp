@@ -7,13 +7,13 @@
 #include "frontend_hud.hpp"
 #include "story_hud.hpp"
 #include "story_sides.hpp"
+#include "game_menus.hpp"
+#include "language.hpp"
 #include "audio/local_music.h"
 #include "audio/sendspin_player.h"
 #include "input/input_detail.hpp"
 #include "input/hud_font.hpp"
 #include "wide/bb_wide.h"
-#include "video/cadence.h"
-#include "native/display_options.hpp"
 
 #include "psx_menu_host.h"
 #include <SDL3/SDL.h>
@@ -22,14 +22,12 @@
 #include <backends/imgui_impl_sdl3.h>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <memory>
 #include <mutex>
 #include <string>
-#include <utility>
 
 namespace billiards::port {
 namespace {
@@ -38,41 +36,15 @@ using backstreet::audio::LocalMusic;
 using backstreet::audio::SendspinPlayer;
 using input::Action;
 using input::actionBit;
+using i18n::tr;
 
-enum class Page { Closed, Display, Controls, Music, Quit, Restart };
-
-struct Display {
-    bool ultra = false;
-    bool fullscreen = false;
-    int scale = 0;
-    int filter = 2;
-    int smoothing = 2;
-    int rate = BB_CADENCE_AUTO;
-    StorySides sides = StorySides::Extended;
-    bool operator==(const Display&) const = default;
-};
+enum class Page { Closed, Controls, Music };
 
 // ImGui belongs to this session. Keep any launcher context separate.
 struct Context {
     ImGuiContext *previous = ImGui::GetCurrentContext();
     explicit Context(ImGuiContext *next) { ImGui::SetCurrentContext(next); }
     ~Context() { ImGui::SetCurrentContext(previous); }
-};
-
-using native::Option;
-using native::resolutionOptions;
-using native::filterOptions;
-using native::smoothingOptions;
-constexpr std::array screens{
-    Option{"16:9", "Wide  (16:9)"},
-    Option{"21:9", "Ultrawide  (21:9)"}
-};
-constexpr std::array storyPictures{
-    Option{"extended", "Extended"}, Option{"pool-hall", "Pool hall frame"}
-};
-constexpr std::array rates{
-    Option{"original", "Game clock"}, Option{"auto", "Match display"},
-    Option{"120", "120 Hz"}, Option{"uncapped", "Unlimited"}
 };
 
 const ImVec4 accent{0.97f,0.24f,0.21f,1};
@@ -155,17 +127,12 @@ class Menu {
     std::uint64_t speakerSerial = 0;
     bool speakerOwns = false, localActive = false;
     MusicScreen musicScreen;
+    GameMenus menus;
     Page page = Page::Closed;
     Page pending = Page::Closed;
-    Display saved, draft;
-    bool restart = false;
-    bool chordHeld = false;
     bool back = false;
-    bool focusFirst = false;
     bool confirm = false;
-    bool error = false;
     float unit = 1;
-    Uint64 hintUntil = 0;
     int fontHeight = 0;
     input::ActionMask previous = 0;
 
@@ -186,90 +153,24 @@ class Menu {
         if (speakerOwns && phase==Phase::Playing && speaker->streaming()) music->pause();
     }
 
-    std::string setting(const char *key) const {
-        char value[96]{};
-        return host->setting_get(key, value, sizeof value) ? value : "";
-    }
-    void load() {
-        saved.ultra = bb_wide_is_ultrawide() != 0;
-        saved.rate = static_cast<int>(bb_cadence_get());
-        const auto full = setting("video.fullscreen");
-        saved.fullscreen = full == "1" || full == "2";
-        const auto quality = native::tableOptions();
-        saved.scale = quality.resolution;
-        saved.filter = quality.filter;
-        saved.smoothing = quality.smoothing;
-        saved.sides = storySides();
-        draft = saved;
-    }
-
+    // False when the controls could not be saved.
     bool apply() {
-        error = false;
-        if (page == Page::Controls) {
-            input::detail::applyControlsEdits();
-            return !(error = input::controlsDirty());
-        }
-        if (page != Page::Display) return true;
-        if (draft.fullscreen != saved.fullscreen) {
-            const int result = host->setting_set("video.fullscreen",draft.fullscreen ? "1" : "0");
-            if (result == PSX_MENU_SETTING_REFUSED) error = true;
-            else {
-                saved.fullscreen = draft.fullscreen;
-                restart |= result == PSX_MENU_SETTING_AT_RESTART;
-            }
-        }
-        auto update = [&](const char* name,int& current,int next,const auto& values) {
-            if (current == next) return;
-            restart |= !host->mod_set("bb.high-refresh","high-refresh",name,values[next].value);
-            current = next;
-        };
-        update("resolution",saved.scale,draft.scale,resolutionOptions);
-        update("filter",saved.filter,draft.filter,filterOptions);
-        update("smoothing",saved.smoothing,draft.smoothing,smoothingOptions);
-        update("cadence",saved.rate,draft.rate,rates);
-        if (draft.ultra != saved.ultra) {
-            // Committed in host_pause_service on the main thread, before unpausing.
-            restart |= !host->mod_set("bb.native-widescreen", "widescreen", "view",
-                                      screens[draft.ultra].value);
-            saved.ultra = draft.ultra;
-        }
-        if (draft.sides != saved.sides) {
-            restart |= !host->mod_set("bb.native-widescreen", "widescreen", "story-picture",
-                                      storyPictures[static_cast<size_t>(draft.sides)].value);
-            saved.sides = draft.sides;
-        }
-        return !error;
-    }
-
-    bool dirty() const {
-        return page == Page::Controls ? input::controlsDirty()
-                                     : page == Page::Display && !(draft == saved);
+        input::detail::applyControlsEdits();
+        return !input::controlsDirty();
     }
     void show(Page target) {
         if (target == page) return;
         if (page == Page::Controls && !input::closeControlsEditor()) return;
         if (page == Page::Closed) {
             previous = input::menuActionsDown();
-            hintUntil = 0;
-            host->set_paused(1);
             input::setOrbitUiCaptured(true);
             psx_host_set_ui_capture(1);
-            load();
         }
-        // Leaving the page ends the preview of an unsaved choice.
-        if (page == Page::Display) setStorySides(saved.sides);
-        confirm = error = back = false;
-        focusFirst = true;
-        if (target == Page::Quit || target == Page::Restart) {
-            host->request_exit(target == Page::Quit ? PSX_MENU_EXIT_QUIT : PSX_MENU_EXIT_RELAUNCH);
-            target = Page::Closed;
-        }
+        confirm = back = false;
+        // Only Music Select holds the game. The next service restores the cursor.
+        host->set_paused(target == Page::Music);
         page = target;
-        if (page == Page::Closed) {
-            input::setOrbitUiCaptured(false);
-            host->set_paused(0);
-            // The next main-thread service restores the cursor state.
-        }
+        if (page == Page::Closed) input::setOrbitUiCaptured(false);
         if (page == Page::Music && !music) {
             music = std::make_shared<LocalMusic>();
             music->setFfmpegExecutable(ffmpegPath());
@@ -283,7 +184,7 @@ class Menu {
             input::detail::cancelCapture();
             return;
         }
-        if (dirty()) {
+        if (page == Page::Controls && input::controlsDirty()) {
             pending = target;
             confirm = true;
         } else show(target);
@@ -295,31 +196,25 @@ class Menu {
         }
         const auto center = ImGui::GetMainViewport()->GetCenter();
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, {0.5f, 0.5f});
-        if (ImGui::BeginPopupModal("Unsaved changes###pending",
-                                  nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-            ImGui::TextUnformatted("Apply your changes before leaving?");
-            if (primary("Apply") && apply()) {
+        const std::string title = std::string(tr("Unsaved changes")) + "###pending";
+        if (ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextUnformatted(tr("Apply your changes before leaving?"));
+            if (primary(tr("Apply")) && apply()) {
                 ImGui::CloseCurrentPopup();
                 show(pending);
             }
             ImGui::SameLine();
-            if (ImGui::Button("Discard")) {
-                if (page == Page::Controls) input::discardControlsEdits();
-                draft = saved;
+            if (ImGui::Button(tr("Discard"))) {
+                input::discardControlsEdits();
                 ImGui::CloseCurrentPopup();
                 show(pending);
             }
             ImGui::SameLine();
-            if (ImGui::Button("Keep editing") || back)
+            if (ImGui::Button(tr("Keep editing")) || back)
                 ImGui::CloseCurrentPopup();
             back = false;
-            if (error) failure();
             ImGui::EndPopup();
         }
-    }
-    void failure() const {
-        ImGui::TextColored({1, 0.63f, 0.56f, 1}, "%s",
-                           "Some settings could not be saved.");
     }
     bool primary(const char *name) const {
         ImGui::PushStyleColor(ImGuiCol_Button,selected);
@@ -329,127 +224,34 @@ class Menu {
         ImGui::PopStyleColor(3);
         return clicked;
     }
-    template <size_t N, typename T>
-    void select(const char *name, const std::array<Option, N>& options, T& value) {
-        ImGui::TableNextRow();
-        ImGui::TableNextColumn();
-        ImGui::AlignTextToFramePadding();
-        ImGui::TextUnformatted(name);
-        ImGui::TableNextColumn();
-        ImGui::PushID(name);
-        ImGui::SetNextItemWidth(-1);
-        if (focusFirst) { ImGui::SetKeyboardFocusHere(); focusFirst = false; }
-        // All choices fit on the target handheld display. Let ImGui shrink
-        // and scroll the popup on a smaller window.
-        if (ImGui::BeginCombo("##choice", options[static_cast<size_t>(value)].label,
-                              ImGuiComboFlags_HeightLarge)) {
-            for (size_t i = 0; i < N; ++i) {
-                const bool active = static_cast<size_t>(value) == i;
-                if (ImGui::Selectable(options[i].label, active)) value = static_cast<T>(i);
-                if (active) ImGui::SetItemDefaultFocus();
-            }
-            ImGui::EndCombo();
-        }
-        ImGui::PopID();
-    }
-    void drawDisplay() {
-        if (ImGui::BeginTable("##display", 2, ImGuiTableFlags_SizingStretchProp)) {
-            ImGui::TableSetupColumn("##label", ImGuiTableColumnFlags_WidthStretch, 0.45f);
-            ImGui::TableSetupColumn("##value", ImGuiTableColumnFlags_WidthStretch, 0.55f);
-            select("View", screens, draft.ultra);
-            select("Story picture", storyPictures, draft.sides);
-            setStorySides(draft.sides);
-            static constexpr std::array modes{
-                Option{"0", "Windowed"}, Option{"1", "Borderless fullscreen"}
-            };
-            select("Window", modes, draft.fullscreen);
-            select("Internal resolution", resolutionOptions, draft.scale);
-            select("Frame rate", rates, draft.rate);
-            select("Texture filter", filterOptions, draft.filter);
-            select("Edge smoothing", smoothingOptions, draft.smoothing);
-            ImGui::EndTable();
-        }
-        ImGui::Spacing();
-        ImGui::TextColored(muted, "%s", "Native 3D table   /   Original shot timing");
-        if (error) failure();
-    }
-    void drawPanel(ImVec2 size) {
-        const float w = std::min(size.x - 28 * unit, 862 * unit);
-        const float h = std::min(size.y - 24 * unit, 626 * unit);
-        ImGui::GetBackgroundDrawList()->AddRectFilled({0, 0}, size, IM_COL32(0,0,0,167));
-        ImGui::SetNextWindowSize({w, h});
-        ImGui::SetNextWindowPos({size.x/2, size.y/2}, ImGuiCond_Always, {0.5f,0.5f});
+    // The bindings editor, over the street of the game's menus.
+    void drawControls(ImVec2 size) {
+        auto* under = ImGui::GetBackgroundDrawList();
+        if (!drawStreet(*under,size)) under->AddRectFilled({0,0},size,IM_COL32_BLACK);
+        under->AddRectFilled({0,0},size,IM_COL32(0,0,0,110));
+        const float w = std::min(size.x - 28*unit, 900*unit);
+        const float top = 96*unit;
+        hud::draw(*under,{(size.x-w)/2,38*unit},tr("CONTROLS"),40*unit,IM_COL32_WHITE,
+                  false,hud::Face::Display,0.67f);
+        ImGui::SetNextWindowSize({w, size.y-top-16*unit});
+        ImGui::SetNextWindowPos({size.x/2, top}, ImGuiCond_Always, {0.5f,0});
         ImGui::Begin("##bb", nullptr, ImGuiWindowFlags_NoDecoration |
                      ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
-        const ImVec2 anchor = ImGui::GetCursorScreenPos();
-        auto* draw = ImGui::GetWindowDrawList();
-        const char* title = "PC OPTIONS";
-        hud::draw(*draw,{anchor.x,anchor.y+unit},title,33*unit,IM_COL32_WHITE,
-                  false,hud::Face::Display,0.67f);
-        ImGui::Dummy({hud::measure(title,33*unit,hud::Face::Display)*0.67f,39*unit});
-        ImGui::SameLine();
-        const char *credit = "v" BB_VERSION "   /   djultra64";
         const float right = ImGui::GetWindowContentRegionMax().x;
-        float creditX = right - ImGui::CalcTextSize(credit).x;
-        if (creditX > ImGui::GetCursorPosX()) {
-            ImGui::SetCursorPosX(creditX);
-            ImGui::TextColored(muted, "%s", credit);
-        } else ImGui::NewLine();
-        ImGui::Spacing();
-        {
-            auto tab = [&](Page dest, const char *text) {
-                const bool active = page == dest;
-                ImGui::PushStyleColor(ImGuiCol_Text,active ? ImVec4(1,1,1,1) : muted);
-                ImGui::PushStyleColor(ImGuiCol_Button,ImVec4(0,0,0,0));
-                if (ImGui::Button(text,{143*unit,0})) request(dest);
-                ImGui::PopStyleColor(2);
-                if (active) {
-                    const auto a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
-                    const float half = (ImGui::CalcTextSize(text).x+24*unit)*0.5f;
-                    const float x = (a.x+b.x)*0.5f;
-                    draw->AddRectFilled({x-half,b.y-4*unit},{x+half,b.y},IM_COL32(209,8,8,255));
-                }
-            };
-            tab(Page::Display, "DISPLAY");
-            ImGui::SameLine();
-            tab(Page::Controls, "CONTROLS");
-            ImGui::SameLine();
-            const auto *text = "Quit Game";
-            ImGui::SetCursorPosX(right - ImGui::CalcTextSize(text).x - 2*ImGui::GetStyle().FramePadding.x);
-            if (ImGui::Button(text)) request(Page::Quit);
-        }
-        ImGui::Separator();
         const float footer = ImGui::GetFrameHeightWithSpacing() + ImGui::GetStyle().ItemSpacing.y*2;
-        if (ImGui::BeginChild("##body", {0, -footer})) {
-            switch (page) {
-            case Page::Controls: input::drawControlsEditor(); break;
-            case Page::Display: drawDisplay(); break;
-            default: break;
-            }
-        }
+        if (ImGui::BeginChild("##body", {0, -footer}, ImGuiChildFlags_NavFlattened))
+            input::drawControlsEditor();
         ImGui::EndChild();
         ImGui::Separator();
-        if (primary("Resume")) request(Page::Closed);
-        if (page == Page::Controls) {
-            ImGui::SameLine();
-            input::drawControlsFooter();
-        } else if (page == Page::Display) {
-            ImGui::SameLine();
-            ImGui::BeginDisabled(!dirty());
-            if (ImGui::Button("Apply")) apply();
-            ImGui::EndDisabled();
-            if (restart) {
-                ImGui::SameLine();
-                const auto *text = "Restart to apply";
-                if (ImGui::Button(text)) request(Page::Restart);
-            }
-        }
-        if (w > 670*unit && !restart) {
+        input::drawControlsFooter();
+        ImGui::SameLine();
+        if (primary(tr("Back"))) request(Page::Closed);
+        if (w > 670*unit) {
             ImGui::SameLine();
             ImGui::SetCursorPosX(right - 255*unit);
-            input::drawMenuPrompt(Action::Confirm, "Select");
+            input::drawMenuPrompt(Action::Confirm, tr("Select"));
             ImGui::SameLine();
-            input::drawMenuPrompt(Action::Cancel, "Back");
+            input::drawMenuPrompt(Action::Cancel, tr("Back"));
         }
         confirmEdits();
         ImGui::End();
@@ -462,9 +264,10 @@ class Menu {
             const ui::Canvas c(*ImGui::GetForegroundDrawList(),size,bb_wide_aspect(size.x/size.y));
             c.d.AddRectFilled({0,0},size,IM_COL32_BLACK);
             const float x = c.w-96;
-            c.text(x,597,"NOW LOADING",22,IM_COL32_WHITE,1,ui::Face::Menu);
+            const char* loading = tr("NOW LOADING");
+            c.text(x,597,loading,22,IM_COL32_WHITE,1,ui::Face::Menu);
             const float phase = (SDL_GetTicks()%900)/900.f;
-            const float bar = c.width("NOW LOADING",22,ui::Face::Menu);
+            const float bar = c.width(loading,22,ui::Face::Menu);
             c.line(x-bar,621,x,621,IM_COL32(111,22,17,255),2);
             const float u = x-bar+(bar-32)*(.5f-.5f*std::cos(phase*6.2831853f));
             c.line(u,621,u+32,621,IM_COL32(234,32,22,255),3);
@@ -482,13 +285,6 @@ class Menu {
         drawStorySides(*ImGui::GetBackgroundDrawList(),size);
         if (drawStory(*draw,size)) return;
         input::drawGameplayPrompts(*draw, {cx-half, cy-0.75f*half}, {cx+half, cy+0.75f*half});
-        if (SDL_GetTicks() < hintUntil) {
-            const std::string shortcut = input::menuShortcut() + "  Settings";
-            const float cap = 17 * unit;
-            const float width = hud::measure(shortcut.c_str(), cap);
-            hud::draw(*draw, {size.x - width - 23*unit, 20*unit}, shortcut.c_str(),
-                      cap, IM_COL32(248, 248, 248, 255));
-        }
     }
 
     void fonts(float scale) {
@@ -503,8 +299,13 @@ class Menu {
     }
 
 public:
-    bool visible() const { return page != Page::Closed; }
-    void toggle(bool open) { request(open ? Page::Display : Page::Closed); }
+    bool visible() const { return page != Page::Closed || menus.modal(); }
+    // The host only ever needs to close: the settings open from the game's Option screen.
+    void toggle(bool open) {
+        if (open) return;
+        menus.close();
+        request(Page::Closed);
+    }
     int attach(SDL_Window *sdl, void *gl, const PsxMenuHost *services) {
         if (!sdl || !gl || !services || services->abi_version != PSX_MENU_ABI_VERSION) return 0;
         host = services;
@@ -528,14 +329,13 @@ public:
         }
         ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_Manual, nullptr, 0);
         ImGui::SetCurrentContext(old);
-        load();
+        menus.attach(services, "v" BB_VERSION "   /   djultra64");
         // Created now so that a speaker left on is back as soon as the game starts.
         char *preferences = SDL_GetPrefPath("djultra64", "Backstreet Billiards");
         speaker = std::make_shared<SendspinPlayer>(
             preferences ? pathFromUtf8(preferences) : fs::path(), BB_VERSION);
         SDL_free(preferences);
         connectSpeaker(speaker);
-        hintUntil = SDL_GetTicks() + 5500;
         clearScenePrompts();
         return 1;
     }
@@ -560,17 +360,6 @@ public:
     int event(const SDL_Event& e) {
         if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) return 0;
         Context ctx(context);
-        if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat &&
-            (e.key.key == SDLK_F10 || (e.key.key == SDLK_L && (e.key.mod & SDL_KMOD_CTRL)))) {
-            toggle(!visible());
-            return 1;
-        }
-        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || e.type == SDL_EVENT_GAMEPAD_BUTTON_UP) {
-            const bool chord = bb_input_menu_chord() > 0;
-            const bool pressed = chord && !chordHeld;
-            chordHeld = chord;
-            if (pressed) { toggle(!visible()); return 1; }
-        }
         if (!visible()) {
             if (e.type == SDL_EVENT_KEY_UP || e.type == SDL_EVENT_MOUSE_BUTTON_UP ||
                 e.type == SDL_EVENT_WINDOW_FOCUS_LOST) ImGui_ImplSDL3_ProcessEvent(&e);
@@ -588,10 +377,12 @@ public:
         Context ctx(context);
         arbitrateMusic();
         if (takeMusicRequest()) show(Page::Music);
+        if (menus.update(page != Page::Closed) == GameMenus::Request::Controls)
+            show(Page::Controls);
         if (visible()) {
             ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
             ImGui_ImplSDL3_NewFrame();
-            input::feedMenuNavigation(page!=Page::Music);
+            input::feedMenuNavigation(page==Page::Controls);
         } else {
             if (!(ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_NoMouseCursorChange)) {
                 if (!hadCursor) SDL_HideCursor();
@@ -623,12 +414,7 @@ public:
             if (musicScreen.draw(*music,*speaker,*ImGui::GetForegroundDrawList(),size,back))
                 request(Page::Closed);
             back = false;
-        } else if (visible()) {
-            auto* under = ImGui::GetBackgroundDrawList();
-            if (!drawFrontend(*under,size)) {
-                drawStorySides(*under,size);
-                drawStory(*under,size);
-            }
+        } else if (page == Page::Controls) {
             const auto current = input::menuActionsDown();
             if ((current & ~previous) & actionBit(Action::Cancel)) back = true;
             previous = current;
@@ -636,9 +422,13 @@ public:
                 request(Page::Closed);
                 back = false;
             }
-            if (visible()) drawPanel(size);
+            if (page == Page::Controls) drawControls(size);
             back = false;
-        } else drawHud(size);
+        } else {
+            if (back && menus.modal()) menus.back();
+            back = false;
+            if (!menus.draw(*ImGui::GetForegroundDrawList(),size)) drawHud(size);
+        }
         ImGui::Render();
         if (ImGui::GetDrawData()->TotalVtxCount)
             ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());

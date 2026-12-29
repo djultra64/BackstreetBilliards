@@ -85,4 +85,28 @@ private:
     Material cushion_;                 // of the table being sealed
 };
 
+// Guest thread, read only. The cue as the last logic tick left it, at 0x800627EC or
+// at 0x8006EB0C. Not valid unless the controls give the place the game computed.
+CuePose captureCue(int index);
+
+// Guest thread. Follows one cue from tick to tick. The game lifts the butt over balls
+// and cushions in single jumps and drops it as fast; here it comes down smoothly and
+// is never lower than the game has it.
+class CuePath {
+public:
+    // The pose of a new scene.
+    CuePose seal(const CuePose &pose);
+    // The pose after it. A cut leaves `out` alone.
+    Step advance(const CuePose &next, CuePose &out);
+    const CuePose &drawn() const { return drawn_; }
+
+private:
+    CuePose drawn_;
+    double lowering_ = 0; // pitch still to come down after the next tick
+};
+
+// Any thread. Lays the outline of the shadow on the bed, the rails and the floor.
+void layCueShadow(const TableBounds &table, const Vec3 corners[4], std::uint32_t rgb,
+                  std::vector<Vertex> &out);
+
 } // namespace billiards::native

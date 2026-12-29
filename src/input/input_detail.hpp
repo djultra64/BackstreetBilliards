@@ -97,13 +97,6 @@ GameplayFrame gameplaySnapshot();
 // Glyphs of the last device used, for the menus that every pad can control.
 // Its scene and seat are not those of the match.
 GameplayFrame menuSnapshot();
-// The settings chord always belongs to P1, even when P2 is navigating.
-struct MenuShortcut {
-    Glyph first;
-    Glyph second;
-    PadStyle style = PadStyle::Generic;
-};
-MenuShortcut menuShortcutKeys();
 bool presentingTable();
 
 Glyph keyboardGlyph(SDL_Scancode key);
@@ -117,7 +110,6 @@ extern "C" {
 int bb_input_activate(int enabled);
 void bb_input_shutdown();
 int bb_input_event(const SDL_Event* event);
-int bb_input_menu_chord();
 SDL_Window* bb_psx_input_window();
 SDL_Gamepad* bb_psx_assigned_gamepad(unsigned player);
 int bb_psx_keyboard_usable();

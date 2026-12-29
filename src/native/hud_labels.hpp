@@ -43,7 +43,7 @@ struct HudLabels {
 void readHudLabels(const Layers& layers, HudLabels& out, std::vector<bool>& hidden);
 
 // Identifies the dedicated screen-space ball packets from the HUD sorter.
-// Returns a guest ball index or -1. Call only for top-right front-layer polygons.
+// Returns a guest ball index or -1. Call only for front-layer target or editor icons.
 int hudMiniatureBall(std::uint32_t source, const LayerMaterial& material);
 
 } // namespace billiards::native

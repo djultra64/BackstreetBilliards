@@ -3,6 +3,7 @@
 #include "gl.hpp"
 #include "shaders.hpp"
 #include "texture.hpp"
+#include "world.hpp"
 #include "wide/bb_wide.h"
 
 #include <algorithm>
@@ -151,7 +152,8 @@ Vec3 clothColour(const Snapshot& frame) {
 
 struct View {
     Camera camera;
-    Affine aim;
+    std::array<CuePose,2> cues;
+    Affine aim; // of the guide, after the first cue
     int fill = 0;
     TableBounds table;
     float widen = 1, offsetY = 0;
@@ -159,21 +161,29 @@ struct View {
     int count = 0;
     std::array<Ball,16> balls;
     GLfloat centres[16*4]{};
-    explicit View(const Snapshot& frame, float aspect, double t, Controls controls, const Orbit& orbit)
-        : camera(frame.scene.camera), table(frame.scene.table), widen(aspect*0.75f) {
+    explicit View(const Snapshot& frame, const Motion* next, float aspect, double t,
+                  std::optional<int> power, const Orbit& orbit)
+        : camera(frame.scene.camera), cues(frame.cues), table(frame.scene.table), widen(aspect*0.75f) {
         felt = clothColour(frame);
-        if (frame.canTurn)
-            camera = turnedCamera(frame.scene.camera,frame.camera,controls.turn(),t,aim,orbit);
+        if (frame.hasCamera)
+            camera = turnedCamera(frame.scene.camera,
+                                  next ? between(frame.view,next->view,t) : frame.view,orbit);
+        if (next)
+            for (std::size_t i=0; i<cues.size(); ++i) cues[i] = between(cues[i],next->cues[i],t);
+        if (cues[0].valid && frame.aimed.valid) {
+            aim.r = video::aroundY(cues[0].yaw-frame.aimed.yaw);
+            aim.t = cues[0].centre - aim.r*frame.aimed.centre;
+        }
         // In the locked top-down view the console left space above the bed
         // for text and put the near rail under the action prompts. The new
         // HUD has its own safe area on both sides of the playing field.
-        if (std::abs(camera.view.r.m[2][1])>0.996 && !frame.canTurn && table.valid) {
+        if (std::abs(camera.view.r.m[2][1])>0.996 && !frame.hasCamera && table.valid) {
             const auto& p = camera.projection;
             const Vec3 center = camera.view.r * Vec3{0,table.bedY,0} + camera.view.t;
             if (center.z>1) offsetY = -float(p.ofy + p.h*center.y/center.z);
         }
-        fill = controls.power < 255 && frame.gauge.maximum > 0
-            ? controls.power * 256 / frame.gauge.maximum : frame.gauge.fill;
+        fill = power && frame.gauge.maximum > 0
+            ? *power * 256 / frame.gauge.maximum : frame.gauge.fill;
         for (const auto& ball : frame.balls) {
             if (count >= int(balls.size())) break;
             Ball& b = balls[count];
@@ -185,7 +195,7 @@ struct View {
                     b.centre = {p.x,p.y,p.z};
                 if (sampleTrajectoryRoll(frame.trajectory, b.index, t, roll))
                     b.rotation = rotation(roll)*b.rotation;
-            }
+            } else if (next && !frame.moving) b.centre = between(b.centre,next->balls[b.index],t);
             centres[4*count] = float(b.centre.x);
             centres[4*count+1] = float(b.centre.y);
             centres[4*count+2] = float(b.centre.z);
@@ -237,7 +247,7 @@ class Renderer {
     GLsizei sphereSize = 0;
     std::uint64_t uploaded = 0;
     std::unordered_map<std::uint64_t,StoredMesh> geometry;
-    std::vector<Vertex> scratch;
+    std::vector<Vertex> scratch, shadow;
     bool loaded = false, failed = false;
     GLint maxSamples = 1, maxSize = 0, viewportLimit[2]{};
     int blendMode = -10;
@@ -291,6 +301,17 @@ class Renderer {
         } else gl.BindVertexArray(entry.buffer.vao);
     }
 
+    void drawDynamic(const std::vector<Vertex>& vertices, const std::vector<Batch>& batches,
+                     const Affine& world) {
+        if (batches.empty()) return;
+        dynamic.bind(gl,vertices,true);
+        matrix(gl,solid.world,world);
+        for (const auto& batch : batches) {
+            surface(batch.material,false);
+            gl.DrawArrays(GL_TRIANGLES,GLint(batch.first),GLsizei(batch.count));
+        }
+    }
+
     void models(const View& view, const Scene& scene, int filter, bool transparent) {
         view.use(gl,solid,filter);
         gl.Uniform1i(solid.layer,0);
@@ -305,9 +326,12 @@ class Renderer {
                 if ((batch.material.semi >= 0) != transparent) continue;
                 if (!bound) {
                     bindMesh(instance.mesh);
-                    matrix(gl,solid.world,instance.part == Part::Cue
-                        ? video::compose(view.aim,instance.world) : instance.world);
-                    view.project(gl,solid,instance.projection);
+                    const bool cue = instance.part == Part::Cue && view.cues[instance.index].valid;
+                    matrix(gl,solid.world,cue ? view.cues[instance.index].world() : instance.world);
+                    // The room has a lens of its own.
+                    const bool shared = instance.part != Part::Room &&
+                                        instance.projection.h == scene.camera.projection.h;
+                    view.project(gl,solid,shared ? view.camera.projection : instance.projection);
                     matrix(gl,solid.light,instance.light.direction);
                     matrix(gl,solid.lightColour,instance.light.source);
                     vector(gl,solid.ambient,instance.light.ambient);
@@ -318,14 +342,20 @@ class Renderer {
             }
         }
         gl.Disable(GL_CULL_FACE);
-        if (!transparent || scene.effects.empty()) return;
-        dynamic.bind(gl,scene.effectVertices,true);
-        matrix(gl,solid.world,view.aim);
+        if (!transparent) return;
         view.project(gl,solid,view.camera.projection);
-        for (const auto& batch : scene.effects) {
-            surface(batch.material,false);
-            gl.DrawArrays(GL_TRIANGLES,GLint(batch.first),GLsizei(batch.count));
+        shadow.clear();
+        for (const auto& item : scene.shadows) {
+            Vec3 corners[4];
+            std::copy(std::begin(item.corners),std::end(item.corners),corners);
+            if (item.follows && view.cues[0].valid) item.place(view.cues[0],corners);
+            layCueShadow(scene.table,corners,item.rgb,shadow);
         }
+        Material dark;
+        dark.semi = 2;
+        dark.surface = Surface::CueShadow;
+        if (!shadow.empty()) drawDynamic(shadow,{{0,std::uint32_t(shadow.size()),dark}},{});
+        drawDynamic(scene.effectVertices,scene.effects,view.aim);
     }
 
     void billiards(const View& view, const Snapshot& frame, int filter) {
@@ -389,6 +419,47 @@ class Renderer {
         gl.Scissor(x,targets.height-y1,std::max(0,x1-x),std::max(0,y1-y));
     }
 
+    // Cochabamba's two windows look out through the wall at local x = -7000.
+    // The game scrolls four 128px sprites (and repeats one at the screen edge).
+    // Reproject their original atlas at a fixed distance beyond the glass. Both
+    // windows then share the same horizon, including during free look and zoom.
+    void city(const View& view, const Instance& wall, int filter) {
+        if (dot(wall.inward,view.camera.eye) < wall.plane) return;
+        constexpr float distance = 25000, width = 3500, height = 5000;
+        static constexpr std::uint16_t palettes[] = {0x7f7b,0x7fbf,0x7f79,0x7f7a};
+        static const Mesh panorama = [] {
+            Mesh mesh;
+            // Two wraps on each side for oblique views. Extend the dark sky
+            // and river at the edges by clamping to the outer texel rows.
+            for (int i=0; i<4; ++i) {
+                Material m;
+                m.textured = m.raw = true;
+                m.texpage = i==0 || i==3 ? 0x1d : 0x0d;
+                m.clut = palettes[i];
+                mesh.batches.push_back({std::uint32_t(mesh.vertices.size()),30,m});
+                for (int repeat : {-8,-4,0,4,8}) {
+                    for (int corner : {0,1,2,2,1,3}) {
+                        const float u = float(corner&1), v = (corner&2) ? 4.f : -4.f;
+                        Vertex p{};
+                        p.position[0] = -distance;
+                        p.position[1] = v*height;
+                        p.position[2] = (repeat+i-2+u)*width;
+                        p.uv[0] = u*128-0.5f;
+                        p.uv[1] = v*128-0.5f;
+                        p.uvMax[0] = p.uvMax[1] = 127;
+                        mesh.vertices.push_back(p);
+                    }
+                }
+            }
+            return mesh;
+        }();
+        view.use(gl,solid,filter);
+        view.project(gl,solid,wall.projection);
+        gl.Uniform1i(solid.layer,0);
+        gl.Uniform1ui(solid.window,0);
+        drawDynamic(panorama.vertices,panorama.batches,wall.world);
+    }
+
     void layers(const View& view, const Snapshot& frame, const std::vector<LayerPrimitive>& items, int filter) {
         if (items.empty()) return;
         scratch.clear();
@@ -430,9 +501,22 @@ class Renderer {
         gl.Disable(GL_CULL_FACE);
         gl.DepthMask(GL_FALSE);
         dynamic.bind(gl,scratch,true);
+        const Instance* window = nullptr;
+        if (view.table.type==2 && &items==&frame.layers.background) {
+            for (const auto& room : frame.scene.instances)
+                if (room.part==Part::Room && room.index==3) window = &room;
+        }
+        bool skyline = false;
         GLint first = 0;
         for (const auto& item : items) {
             const auto& m = item.material;
+            if (window && item.role==LayerRole::Background && m.textured &&
+                ((m.tpage==0x1d && (m.clut==0x7f7a || m.clut==0x7f7b)) ||
+                 (m.tpage==0x0d && (m.clut==0x7f79 || m.clut==0x7fbf)))) {
+                skyline = true;
+                first += 3;
+                continue;
+            }
             Material host;
             host.texpage = m.tpage;
             host.clut = m.clut;
@@ -446,11 +530,15 @@ class Renderer {
             else gl.DrawArrays(GL_TRIANGLES,first,3);
             first += 3;
         }
+        if (skyline) {
+            clip(view,frame.layers.worldClip,frame.iris,true);
+            city(view,*window,filter);
+        }
     }
 
 public:
-    bool draw(const Snapshot& frame, int w, int h, double fraction, Settings settings, Controls controls,
-              std::vector<NumberTag>& numbers) {
+    bool draw(const Snapshot& frame, const Motion* next, int w, int h, double fraction, Settings settings,
+              std::optional<int> power, std::vector<NumberTag>& numbers) {
         if (failed) return false;
         if (!loaded) {
             loaded = gl.load();
@@ -493,7 +581,7 @@ public:
             }
         }
         blendMode = -10;
-        const View view(frame,aspect,fraction,controls,settings.orbit);
+        const View view(frame,next,aspect,fraction,power,settings.orbit);
         numbers.clear();
         if (frame.ui.ready && frame.ui.shot.numbers) view.numbers(numbers);
         if (frame.iris > 0) {
@@ -526,9 +614,9 @@ Renderer renderer;
 
 } // namespace
 
-bool render(const Snapshot& frame, int w, int h, double fraction, Settings settings, Controls controls,
-            std::vector<NumberTag>& numbers) {
-    return renderer.draw(frame,w,h,fraction,settings,controls,numbers);
+bool render(const Snapshot& frame, const Motion* next, int w, int h, double fraction, Settings settings,
+            std::optional<int> power, std::vector<NumberTag>& numbers) {
+    return renderer.draw(frame,next,w,h,fraction,settings,power,numbers);
 }
 
 void closeRenderer() { renderer.shutdown(); }

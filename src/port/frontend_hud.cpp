@@ -1,6 +1,8 @@
 // Native selection screens and title for Backstreet Billiards, by djultra64.
 #include "frontend_hud.hpp"
 #include "canvas.hpp"
+#include "game_menus.hpp"
+#include "language.hpp"
 #include "native/gl.hpp"
 #include "native/menu_frame.hpp"
 #include "wide/bb_wide.h"
@@ -8,12 +10,14 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
 #include <string_view>
 
 namespace billiards::port {
 namespace {
 using namespace native;
 using namespace ui;
+using i18n::tr;
 using A = input::Action;
 using Row = FrontendRowKind;
 
@@ -24,6 +28,10 @@ float left(const Canvas& c) { return (c.w-320*pitch)*0.215f; }
 float column(const Canvas& c, float x) { return left(c)+pitch*x; }
 float portraitX(const Canvas& c,float x) { return c.w*0.75f+(x-240)*3.f; }
 float helpX(const Canvas& c,float x) { return 0.11f*(c.w-960)+x*3.f; }
+
+float roomFor(const FrontendRow& row) {
+    return row.values.empty() ? 570.f : std::max(30.f,(row.values.front().x-row.x-5)*pitch);
+}
 
 constexpr char vertex[] = R"GLSL(#version 330 core
 uniform vec4 rect, crop;
@@ -171,7 +179,21 @@ struct Artwork {
                       m.brightness/128.f,TitleBlend::Add,0,0,m.width/128.f);
             };
             for (const auto& echo : frame.menu.echoes) scratch(echo.mark);
-            for (const auto& m : frame.menu.marks) scratch(m);
+            // The disc may underline a word with several adjacent sprites.
+            // Replace the whole group once, using the localized advance.
+            const auto& rows = frame.menu.rows;
+            const auto row = std::find_if(rows.begin(),rows.end(),[](const auto& r) {
+                return r.selected && r.kind==Row::Item;
+            });
+            if (row!=rows.end() && !frame.menu.marks.empty() &&
+                (row->letters.empty() || std::strcmp(tr(row->text),row->text)!=0)) {
+                auto mark = frame.menu.marks.front();
+                const float span = c.width(tr(row->text),28,Face::Menu)*(row->letters.empty() && !i18n::language() ? .73f : .79f);
+                mark.width = int(std::ceil((std::min(roomFor(*row),span)+6)/pitch));
+                scratch(mark);
+            } else {
+                for (const auto& m : frame.menu.marks) scratch(m);
+            }
         }
         return true;
     }
@@ -194,22 +216,6 @@ ImU32 brightness(int light) {
     return IM_COL32(v,v,v,255);
 }
 
-void settingsHint(const Canvas& c) {
-    const auto [first,second,style] = input::detail::menuShortcutKeys();
-    constexpr float cap = 13.f, h = 24.f, y = 682.f;
-    const auto fg = IM_COL32(209,207,211,255);
-    float right = c.w-42-c.width("Settings",cap,Face::Menu);
-    c.text(right,y,"Settings",cap,fg,0,Face::Menu);
-    right -= 10;
-    if (second.shape != GlyphShape::Unbound) {
-        right -= c.keyWidth(second,h);
-        c.key(right,y,second,style,h);
-        c.text(right-12,y,"+",cap,fg,0.5f,Face::Menu);
-        right -= 24;
-    }
-    c.key(right-c.keyWidth(first,h),y,first,style,h);
-}
-
 // Match widths optically without changing the cap height or baseline.
 void centred(const Canvas& c,float cx,float cy,const char* str,Face face,
              float cap,float width,ImU32 colour) {
@@ -224,19 +230,28 @@ void cover(const Canvas& c,const TitleArt& title,const Binding& keys) {
         // The original cycles between dark plum and a pink halo. Use a
         // slightly higher floor so that Start stays legible on small screens.
         const float fade = title.start/128.f, glow = title.startGlow/128.f;
-        constexpr float y = 528, width = 548;
-        constexpr auto label = "Press Start Button";
+        constexpr float y = 528, cap = 27, keyHeight = 33;
+        const auto& start = button(keys,A::Start);
+        const float gap = c.keyWidth(start,keyHeight)+30;
+        const std::string label = tr("Press {start} to start");
+        constexpr std::string_view token = " {start} ";
+        const auto split = label.find(token);
+        const std::string before = label.substr(0,split), after = label.substr(split+token.size());
+        const float left = c.width(before.c_str(),cap,Face::Dialog);
+        const float right = c.width(after.c_str(),cap,Face::Dialog);
+        const float stretch = std::min(1.25f,548.f/std::max(1.f,left+right));
+        const float keyX = x+(left-right)*stretch/2;
         const auto tint = IM_COL32(167+int(87*glow),52+int(74*glow),132+int(94*glow),255);
-        for (float i : {11.f,6.f,3.f})
-            for (float sign : {-1.f,1.f})
-                centred(c,x,y+sign*i,label,Face::Dialog,27,width+2*i,
-                        opacity(IM_COL32(205,14,163,38),glow*fade));
-        centred(c,x,y,label,Face::Dialog,27,width,opacity(tint,fade));
-        if (title.start>=120) {
-            const auto& start = button(keys,A::Start);
-            c.key(x+width/2+16,y,start,keys.style,33);
-            settingsHint(c);
-        }
+        auto phrase = [&](const char* text,float cx,float width) {
+            for (float i : {11.f,6.f,3.f})
+                for (float sign : {-1.f,1.f})
+                    centred(c,cx,y+sign*i,text,Face::Dialog,cap,width+2*i,
+                            opacity(IM_COL32(205,14,163,38),glow*fade));
+            centred(c,cx,y,text,Face::Dialog,cap,width,opacity(tint,fade));
+        };
+        phrase(before.c_str(),keyX-(gap+left*stretch)/2,left*stretch);
+        phrase(after.c_str(),keyX+(gap+right*stretch)/2,right*stretch);
+        c.key(keyX-gap/2+15,y,start,keys.style,keyHeight);
     }
     centred(c,x,588,"©1998 ASCII Entertainment Software,Inc.",Face::Credits,24,654,
             brightness(title.credits[0]));
@@ -253,11 +268,23 @@ void scrollArrow(const Canvas& c,float x,float y,float dir,ImU32 colour) {
 // letter, including the differing heights within STORY, TECHNICAL, etc.
 // Small optical margins prevent neighbouring ink boxes touching in HD.
 void lettering(const Canvas& c,const char* str,const std::vector<FrontendBox>& boxes,
-               int x,int y,int light,bool heading=false,bool player=false) {
+               int x,int y,int light,bool heading=false,bool player=false,float available=0) {
     if (!*str || light<=0) return;
     const auto face = heading ? Face::Display : Face::Menu;
     const auto colour = brightness(light);
     const auto at = [&](float u) { return player ? portraitX(c,u) : column(c,u); };
+    // The original boxes are per English glyph. Localized rows share their
+    // baseline and their starting position, but get a single UTF-8 run.
+    const auto* translated = tr(str);
+    if (std::strcmp(translated,str)!=0) {
+        const float cap = heading ? 54.f : 28.f;
+        const float width = available>0 ? available : heading ? c.w-2*column(c,34) : 570.f;
+        const float natural = c.width(translated,cap,face);
+        const float stretch = std::min(heading ? .72f : .79f,width/std::max(natural,1.f));
+        hud::draw(c.d,c.p(at(x),3*y+(heading ? 6 : 9)),translated,cap*c.scale,
+                  colour,false,face,stretch);
+        return;
+    }
     const auto n = std::count_if(str,str+std::strlen(str),[](char ch){return ch!=' ';});
     if (size_t(n)!=boxes.size()) {
         const float height = heading ? 57.f : 28.f;
@@ -310,7 +337,8 @@ void listMenu(const Canvas& c,const MenuFrame& frame) {
     for (const auto& row : menu.rows) {
         const bool subtitle = row.kind==Row::Heading;
         const bool player = subtitle && menu.portrait.present;
-        lettering(c,row.text,row.letters,row.x,row.y,row.brightness,subtitle&&!player,player);
+        const float room = subtitle ? 0 : roomFor(row);
+        lettering(c,row.text,row.letters,row.x,row.y,row.brightness,subtitle&&!player,player,room);
         for (const auto& value : row.values)
             lettering(c,value.text.c_str(),value.letters,value.x,row.y,value.brightness);
         if (row.checked) {
@@ -335,6 +363,38 @@ void widget(const Canvas& c,const FrontendText& item,const Binding& keys,bool ce
     const auto& text = item.text;
     if (text.empty() || item.pen.size()!=text.size()) return;
     float cy = (item.y+6.1f)*3;
+    if (i18n::language()) {
+        if (text.find('\xb4')!=std::string::npos && text.find('\xb3')!=std::string::npos) {
+            const auto& accept = button(keys,A::Confirm);
+            const auto& cancel = button(keys,A::Cancel);
+            constexpr float labelCap = 21;
+            const float width = c.keyWidth(accept,h)+c.keyWidth(cancel,h)+62+
+                c.width(tr("Select"),labelCap)+c.width(tr("Cancel"),labelCap);
+            float left = (c.w-width)*.5f;
+            left += prompt(c,keys,left,cy,accept,tr("Select"),false,labelCap)+44;
+            prompt(c,keys,left,cy,cancel,tr("Cancel"),false,labelCap);
+            return;
+        }
+        const auto last = text.find_last_not_of(" \xb9");
+        if (last==std::string::npos) return;
+        const auto key = text.substr(0,last+1);
+        const std::string message = tr(key.c_str());
+        const bool arrow = text.find('\xb9')!=std::string::npos;
+        const bool answer = key=="Yes" || key=="No" || key=="YES" || key=="NO";
+        const float left = centredLine ? (c.w-960)*0.5f+item.x*3.f : helpX(c,item.x);
+        const float maxWidth = answer ? (key.size()==2 ? 54.f : 75.f) : c.w-left-62;
+        for (size_t i=0; i<message.size();) {
+            const auto end = std::min(message.size(),message.find('\n',i));
+            const auto run = message.substr(i,end-i);
+            const float natural = c.width(run.c_str(),cap,Face::Menu);
+            const float scale = std::min(1.f,maxWidth/std::max(1.f,natural));
+            hud::draw(c.d,c.p(left,cy-cap/2),run.c_str(),cap*c.scale,paper,false,Face::Menu,scale);
+            if (arrow && end==message.size()) scrollArrow(c,left+natural*scale+19,cy,1,paper);
+            cy += std::max(12,item.lineHeight)*3.f;
+            i = end+1;
+        }
+        return;
+    }
     size_t first = 0;
     while (first<text.size()) {
         const auto last = std::min(text.size(),text.find('\n',first));
@@ -391,13 +451,13 @@ void records(const Canvas& c,const MenuFrame& frame) {
     const float cx = c.w/2;
     const auto tone = brightness(frame.menu.titleBrightness);
     const auto centre = [&](float x) { return cx+(x-160)*3.48f; };
-    centred(c,cx,120,frame.menu.title,Face::Menu,29,197,tone);
+    centred(c,cx,120,tr(frame.menu.title),Face::Menu,29,197,tone);
     for (int i=0; i<3; ++i)
-        centred(c,centre(kRecordColumnX[i]+27),3*(kRecordHeaderY+8),kRecordColumns[i],
+        centred(c,centre(kRecordColumnX[i]+27),3*(kRecordHeaderY+8),tr(kRecordColumns[i]),
                 Face::Menu,28,213,tone);
     for (int i=0; i<6; ++i) {
         const float y = 3*(kRecordRowY[i]+8);
-        centred(c,centre(37),y,kRecordRows[i],Face::Dialog,22,i ? 74 : 104,tone);
+        centred(c,centre(37),y,tr(kRecordRows[i]),Face::Dialog,22,i ? 74 : 104,tone);
         for (int j=0; j<3; ++j) {
             const int time = frame.times[j][i];
             char value[32]{};
@@ -407,7 +467,7 @@ void records(const Canvas& c,const MenuFrame& frame) {
             if (j<2) c.text(columnX+142,y,"/",22,tone,0.5f,Face::Dialog);
         }
     }
-    centred(c,cx,3*(kRecordExitY+8),kRecordExit,Face::Dialog,23,363,tone);
+    centred(c,cx,3*(kRecordExitY+8),tr(kRecordExit),Face::Dialog,23,363,tone);
 }
 
 void selection(const Canvas& c,const MenuFrame& frame,const Binding& keys) {
@@ -421,17 +481,18 @@ void selection(const Canvas& c,const MenuFrame& frame,const Binding& keys) {
         notice(c,frame.notice,keys,autoload);
     } else if (!autoload) {
         const auto& menu = frame.menu;
-        widget(c,menu.descriptionText,keys);
+        if (!menu.rows.empty() && menu.rows.back().selected &&
+            std::string_view(menu.rows.back().text)=="QUIT GAME") {
+            c.text(helpX(c,12),548,tr("Close Backstreet Billiards."),26.5f,paper,0,Face::Menu,c.w-140);
+        } else widget(c,menu.descriptionText,keys);
         widget(c,menu.promptText,keys,true);
-        if (menu.screen==0 && menu.phase==FrontendPhase::Idle && menu.titleBrightness==128)
-            settingsHint(c);
     }
 }
 
 } // namespace
 
 bool drawFrontend(ImDrawList& list, ImVec2 size) {
-    const auto frame = native::currentMenu();
+    const auto frame = withPortRows(native::currentMenu());
     if (!frame) return false;
     const Canvas c(list,size,bb_wide_aspect(size.x/size.y));
     if (!art.draw(*frame,c)) return false;

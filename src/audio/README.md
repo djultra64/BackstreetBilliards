@@ -15,7 +15,7 @@ separate cursors. Returning to a folder restores focus by path, even after a ref
 The browser starts in the OS music folder, then tries the conventional Music
 directory on Linux and finally the home directory. Options → Locations includes
 Windows drives and the Linux filesystem root. Filenames keep their spelling.
-All built-in labels and messages are in English.
+Built-in labels and messages follow the language selected in the main menu.
 
 Play now queues and plays the file. Add to playlist queues it without interrupting
 playback. Queued files can be located in Playlist with the same action. Adding

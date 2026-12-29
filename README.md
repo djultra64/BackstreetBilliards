@@ -9,15 +9,18 @@ Extrae el paquete completo en una carpeta con permiso de escritura. En Linux abr
 CHD en la subcarpeta `disc` y usa el OpenBIOS incluido. Conserva la carpeta
 `saves` si actualizas una instalación existente.
 
-El juego y los menús del port están en inglés. Abre los ajustes con **F10** o
-**Ctrl+L**. Con mando, mantén View o Back en Xbox, Share o Create en PlayStation,
-o − en Switch, y pulsa el stick izquierdo. Guarda los cambios con **Apply**.
+Abre **Opciones** desde el menú principal. **Pantalla** reúne los ajustes de
+imagen y movimiento. **Controles** permite cambiar los botones. En **Idioma**,
+usa izquierda o derecha para elegir español latino, inglés, portugués de Brasil,
+francés, italiano o alemán. El cambio es inmediato y se guarda para el próximo
+inicio. La primera vez se usa el idioma del sistema si está disponible.
+**Salir del juego**, al final del menú principal, pide confirmación antes de cerrar.
 
 Para actualizar desde 0.1.0, cierra ambas versiones y guarda una copia de las dos
 carpetas de partidas. Conserva las partidas guardadas, que están en los archivos
 `saves/card1.mcd` y `saves/card2.mcd`. Los estados instantáneos de 0.1.0 usan otra
 configuración del recompilador. Para cargar una partida guardada, usa
-**Option → Save Data → Load** dentro del juego.
+**Opciones → Partidas → Cargar** dentro del juego.
 
 Por defecto se acelera el arranque hasta que el título acepta **Start**. Para
 ver la introducción a velocidad original, define la variable de entorno
@@ -30,31 +33,37 @@ turnos conservan su velocidad normal.
   antes de la proyección de PS1 y utiliza las texturas del disco. Dibuja las bolas,
   la mesa, el taco, las sombras y el entorno en perspectiva. La precisión de la
   geometría es independiente de PGXP.
-- **Display → View** permite ampliar el campo horizontal en **16:9** o **21:9**.
+- **Pantalla → Vista** permite ampliar el campo horizontal en **16:9** o **21:9**.
   En pantallas más estrechas, la vista ultrapanorámica deja márgenes arriba y abajo.
   Los vídeos mantienen sus proporciones.
-- El modo **Story** se presenta a la resolución de la pantalla y a todo lo ancho de
+- El modo **Historia** se presenta a la resolución de la pantalla y a todo lo ancho de
   la vista. Las imágenes salen del disco y se amplían al momento. Los textos, los
   recuadros, los comandos y el panel del taco se redibujan, y los avisos muestran
   los botones del dispositivo activo. En 16:9 y 21:9 el mapa enseña más ciudad.
-- **Display → Story picture** decide qué ocupa los lados de las imágenes y vídeos
-  4:3 del modo historia: **Extended** (por defecto) continúa la propia imagen y
-  **Pool hall frame** la enmarca con paneles de sala de billar. Los logotipos y
+- **Pantalla → Imagen de historia** decide qué ocupa los lados de las imágenes y vídeos
+  4:3 del modo historia: **Extendida** (por defecto) continúa la propia imagen y
+  **Marco del billar** la enmarca con paneles de sala de billar. Los logotipos y
   vídeos anteriores al título usan siempre la extensión.
-- La resolución interna **Automatic** parte de 4× y sigue el alto de la imagen hasta
+- La resolución interna **Automática** parte de 4× y sigue el alto de la imagen hasta
   un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye filtrado
-  **Enhanced** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12× y cuatro
+  **Mejorado** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12× y cuatro
   filtros. La resolución aumenta el detalle
   de los contornos. El detalle de las texturas depende del material del disco.
-- **Match display** sigue el monitor. **120 Hz** y **Unlimited** dibujan muestras
-  adicionales de la trayectoria calculada por el juego y de los giros de cámara.
+- En **Pantalla → Cuadros por segundo**, **Sincronizar con pantalla** sigue la
+  frecuencia del monitor. Este ajuste, **120 Hz** y **Sin límite** dibujan
+  posiciones intermedias durante la vuelta inicial alrededor de la mesa, el
+  movimiento del taco y la trayectoria de las bolas. El taco y su sombra se
+  mueven juntos. En **Tiros de fantasía**, el juego calcula la pose después de
+  dibujarla. La interpolación en este modo retrasa la vista y el taco un cuadro
+  de simulación (unos 17 ms). **Ritmo original** muestra solo los cuadros de la
+  simulación.
   La GPU determina la tasa efectiva. La lógica, el turno y la potencia conservan
   el reloj original. El motor conserva la posición del juego en los tramos de
   trayectoria que no puede verificar. Las repeticiones y los vídeos conservan
   su cadencia.
 - El medidor usa la última muestra de potencia presentada que corresponda al
   jugador y al modo de tiro. Si la muestra caduca o no coincide, se usa la lectura
-  original. En **Banking** se marca por separado la potencia confirmada de cada
+  original. En **Arrime** se marca por separado la potencia confirmada de cada
   jugador humano.
 
 ## Controles
@@ -76,18 +85,18 @@ para mirar alrededor de la blanca sin desviar el taco. Púlsalo para centrar la
 vista. Puedes hacerlo cuando apuntas desde detrás de la blanca y al elegir la
 potencia. La cámara del juego retoma el control al iniciar el tiro.
 
-Las indicaciones cambian con el último dispositivo activo. En **Controls** puedes
-reasignar las acciones, incluido **Center camera**, y seleccionar manualmente la
+Las indicaciones cambian con el último dispositivo activo. En **Controles** puedes
+reasignar las acciones, incluida **Centrar cámara**, y seleccionar manualmente la
 familia del mando. Los menús, los avisos y la barra de potencia usan tipografía
 escalable. El juego conserva las fotografías y el logotipo del disco.
 
 ## Música local
 
-Durante la partida abre **Pause → Music**. Esta entrada ocupa el lugar de
+Durante la partida abre **Pausa → Música**. Esta entrada ocupa el lugar de
 **CD Change**. Recorre la lista con la cruceta o el stick izquierdo. Mantén arriba
 o abajo para avanzar más rápido. A izquierda y derecha ajustas el volumen.
 
-| Acción en Music Select | Teclado | Xbox | PlayStation | Switch |
+| Acción en Música | Teclado | Xbox | PlayStation | Switch |
 | --- | --- | --- | --- | --- |
 | Abrir carpeta o reproducir ahora | Z | A | Cruz | B |
 | Regresar | X | Y | Triángulo | X |
@@ -96,15 +105,15 @@ o abajo para avanzar más rápido. A izquierda y derecha ajustas el volumen.
 | Cambiar de pestaña | Q / E | LB / RB | L1 / R1 | L / R |
 | Pista anterior o siguiente | 1 / 3 | LT / RT | L2 / R2 | ZL / ZR |
 | Reproducir o pausar | Intro | Menu | Options | + |
-| Volver directamente a Pause | Tab | View | Share / Create | − |
+| Volver directamente a Pausa | Tab | View | Share / Create | − |
 
-**Play now** añade el archivo y lo reproduce. **Add to playlist** lo pone en la
-cola sin interrumpir la pista actual. **Add folder** pide confirmación antes de
-incluir subcarpetas. **Options → Locations** da acceso a otras unidades y
+**Reproducir ahora** añade el archivo y lo reproduce. **Agregar a la lista** lo pone en la
+cola sin interrumpir la pista actual. **Agregar carpeta** pide confirmación antes de
+incluir subcarpetas. **Opciones → Ubicaciones** da acceso a otras unidades y
 carpetas. Un archivo marcado ya está en la lista.
 
 Al regresar a la mesa se siguen oyendo la lista y los efectos del juego. En
-**Playlist**, el botón de añadir pasa a ser **Stop** y restaura la música
+**Lista**, el botón de añadir pasa a ser **Detener** y restaura la música
 del juego. Vaciar la lista conserva los archivos originales.
 
 Se admiten MP3, WAV, FLAC, Ogg Vorbis, AAC, M4A, Opus, WMA y AIFF. Los cuatro
@@ -113,24 +122,24 @@ primeros tienen decodificador integrado. El resto usan la copia de FFmpeg en
 
 ## Music Assistant
 
-La tercera pestaña de Music Select convierte el juego en un altavoz de
+La tercera pestaña de Música convierte el juego en un altavoz de
 [Music Assistant](https://www.music-assistant.io/) con el protocolo Sendspin.
 Le envías música desde el teléfono, la música del juego se apaga y la pantalla
 muestra carátula, título, artista, avance y las agujas VU. El juego y el
 servidor deben estar en la misma red. Es el juego el que se conecta al
 servidor, así que no abre puertos. Viene apagado y apagado no usa la red.
 
-1. Abre **Pause → Music**, ve a **Music Assistant** y elige **Turn on**. Si hay
+1. Abre **Pausa → Música**, ve a **Music Assistant** y elige **Encender**. Si hay
    varios servidores, elige uno.
 2. En Music Assistant entra en **Settings → Players**, busca **Backstreet
    Billiards** e inicia su configuración. Escribe allí el código de seis cifras
-   que aparece en el juego. Si el juego muestra **Show pairing code**,
+   que aparece en el juego. Si el juego muestra **Ver código**,
    confírmalo para ver el código.
 3. Elige **Backstreet Billiards** como reproductor y manda lo que quieras.
 
-Confirmar o Menu reproduce y pausa, LT y RT cambian de pista y la izquierda y la
-derecha ajustan el volumen, que es el mismo que muestra Music Assistant.
-**Options** permite elegir servidor, olvidar el emparejamiento o apagarlo. Una
+Usa las acciones de reproducción y cambio de pista de la tabla anterior.
+Izquierda y derecha ajustan el volumen que muestra Music Assistant.
+**Opciones** permite elegir servidor, olvidar el emparejamiento o apagarlo. Una
 vez emparejado vuelve a conectarse solo al abrir el juego. Solo suena una fuente. Al reproducir un
 archivo local el juego sale de lo que esté sonando en Music Assistant (los
 demás altavoces de un grupo siguen), y al enviar música desde él la lista local
