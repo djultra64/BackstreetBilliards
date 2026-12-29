@@ -588,19 +588,36 @@ void continueSide(const MenuImage& source, MenuImage& out, int side, bool left) 
     }
 }
 
+MenuImage repeat(const MenuImage& source, int factor) {
+    MenuImage out{source.width * factor, source.height * factor, {}};
+    out.pixels.resize(std::size_t(out.width) * out.height * 4);
+    for (int y = 0; y < out.height; ++y)
+        for (int x = 0; x < out.width; ++x)
+            std::memcpy(&out.pixels[(std::size_t(y) * out.width + x) * 4],
+                        &source.pixels[(std::size_t(y / factor) * source.width + x / factor) * 4], 4);
+    return out;
+}
+
 } // namespace
 
-MenuImage enlarge(const MenuImage& source, int factor, Kind kind) {
+MenuImage enlarge(const MenuImage& source, int factor, Kind kind, Look look) {
     const int width = source.width, height = source.height;
-    if (width <= 0 || height <= 0) return source;
+    if (width <= 0 || height <= 0 || look == Look::Bilinear) return source;
     factor = std::clamp(factor, 2, 6);
+    if (look == Look::Nearest) return repeat(source, factor);
+    const bool grain = look == Look::Detail;
 
     Plane plane(width, height);
     for (int y = 0; y < height; ++y)
         for (int x = 0; x < width; ++x)
             plane.row(y)[x] = load(&source.pixels[(std::size_t(y) * width + x) * 4]);
     plane.border();
-    if (kind != Kind::Ink) plane = dedither(plane);
+    if (kind != Kind::Ink) {
+        const Plane clean = dedither(plane);
+        const float share = grain ? 0.5f : 1.f;
+        for (std::size_t i = 0; i < plane.pixels.size(); ++i)
+            plane.pixels[i] = mix(plane.pixels[i], clean.pixels[i], share);
+    }
 
     MenuImage out{width * factor, height * factor, {}};
     out.pixels.resize(std::size_t(out.width) * out.height * 4);
@@ -609,6 +626,15 @@ MenuImage enlarge(const MenuImage& source, int factor, Kind kind) {
     const float stretch = kind == Kind::Cutout ? 0.95f : kind == Kind::Photo ? 0.65f : 0;
     Resampler resampler(plane, factor, stretch, kind == Kind::Cutout);
 
+    if (kind == Kind::Photo && grain) {
+        std::vector<V> line(out.width);
+        for (int y = 0; y < out.height; ++y) {
+            resampler.row(y, line.data());
+            for (int x = 0; x < out.width; ++x)
+                store(&out.pixels[(std::size_t(y) * out.width + x) * 4], line[x]);
+        }
+        return out;
+    }
     if (kind == Kind::Photo) {
         std::vector<V> ring(std::size_t(out.width) * 3);
         const auto line = [&](int y) { return ring.data() + std::size_t(y % 3) * out.width; };
@@ -626,7 +652,7 @@ MenuImage enlarge(const MenuImage& source, int factor, Kind kind) {
     std::vector<V> line(out.width);
     for (int y = 0; y < out.height; ++y) {
         resampler.row(y, line.data());
-        edges.row(y, line.data(), ink ? 0.8f : 0.5f, ink ? 0.8f : 1.f);
+        edges.row(y, line.data(), ink ? 0.8f : grain ? 0.f : 0.5f, ink ? 0.8f : 1.f);
         for (int x = 0; x < out.width; ++x) {
             const V colour = line[x];
             store(&out.pixels[(std::size_t(y) * out.width + x) * 4],

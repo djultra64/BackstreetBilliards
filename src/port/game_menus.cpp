@@ -23,6 +23,7 @@ using namespace ui;
 using input::actionBit;
 using input::ActionMask;
 using A = input::Action;
+using Sound = native::MenuSound;
 using i18n::tr;
 
 // All addresses belong to CAROM2.EXE from SLUS-00659.
@@ -296,8 +297,11 @@ void GameMenus::move(int step) {
                     : page == Page::Display ? static_cast<int>(items().size())
                     : page == Page::Unsaved ? 3 : 2;
     const int next = std::clamp(at+step,0,count-1);
-    if (next != at) error = false;
+    if (next == at) return;
+    error = false;
     at = next;
+    // On the list the game sounds its own cursor.
+    if (page != Page::List) native::playMenuSound(Sound::Move);
 }
 
 void GameMenus::modeSelectRow(ActionMask pressed) {
@@ -307,6 +311,7 @@ void GameMenus::modeSelectRow(ActionMask pressed) {
         quitRow = has(A::Down) && psx_mod_read_word(kModeCursor) == kModeRows-1;
     } else if (has(A::Up)) quitRow = false;
     else if (has(A::Confirm) || has(A::Start)) {
+        native::playMenuSound(Sound::Confirm);
         page = Page::Quit;
         selected = 0;
     }
@@ -321,6 +326,7 @@ GameMenus::Request GameMenus::optionRow(ActionMask pressed) {
         return Request::None;
     }
     // The game handles its own rows, and Cancel.
+    if (accept && entries[row].kind != Kind::Game) native::playMenuSound(Sound::Confirm);
     switch (entries[row].kind) {
     case Kind::Display:
         if (!accept) break;
@@ -333,6 +339,7 @@ GameMenus::Request GameMenus::optionRow(ActionMask pressed) {
         if (accept) return Request::Controls;
         break;
     case Kind::Language:
+        if (turn) native::playMenuSound(Sound::Move);
         if (accept || turn) cycleLanguage(turn ? turn : 1);
         break;
     case Kind::Quit:
@@ -354,10 +361,17 @@ GameMenus::Request GameMenus::command(ActionMask pressed) {
     const auto has = [pressed](A action) { return (pressed & actionBit(action)) != 0; };
     const int turn = int(has(A::Right)) - int(has(A::Left));
     if (has(A::Up) || has(A::Down)) move(has(A::Down) ? 1 : -1);
-    else if (has(A::Cancel)) back();
-    else if (has(A::Confirm) || has(A::Start)) activate();
-    else if (turn && page != Page::Display) move(turn);
-    else if (turn && items()[selected] < Item::Apply) change(items()[selected],turn);
+    else if (has(A::Cancel)) {
+        native::playMenuSound(Sound::Back);
+        back();
+    } else if (has(A::Confirm) || has(A::Start)) {
+        native::playMenuSound(Sound::Confirm);
+        activate();
+    } else if (turn && page != Page::Display) move(turn);
+    else if (turn && items()[selected] < Item::Apply) {
+        native::playMenuSound(Sound::Move);
+        change(items()[selected],turn);
+    }
     return Request::None;
 }
 

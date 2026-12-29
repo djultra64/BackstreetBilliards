@@ -46,7 +46,7 @@ struct Motion {
 
 struct Settings {
     int scale = 0; // automatic, or an explicit multiplier of 240 lines
-    int filter = 2;
+    int filter = 3;
     int smoothing = 2;
     Orbit orbit;
 };

@@ -48,8 +48,8 @@ HUD on pages that have no native replacement.
 | Logical action | PS1 input | Physical position | Xbox | PlayStation | Switch |
 | --- | --- | --- | --- | --- | --- |
 | Confirm or shoot | Cross | Bottom | A | Cross | B |
-| Cancel or move cue ball | Triangle | Top | Y | Triangle | X |
-| Adjust cue angle | Circle | Right | B | Circle | A |
+| Cancel or move cue ball | Triangle | Right | B | Circle | A |
+| Adjust cue angle | Circle | Top | Y | Triangle | X |
 | Adjust cue contact or power mode | Square | Left | X | Square | Y |
 
 Directions default to both the D-pad and matching left-stick directions. Stick and trigger hysteresis filters incidental movement. Remapping a directional action replaces both defaults for that action. When the SDL type is generic, the title checks the face labels and the name of an XInput device. If the layout remains ambiguous it uses physical positions. The manual family control covers ambiguous devices and virtual pads, provided their SDL mapping describes the real physical positions.

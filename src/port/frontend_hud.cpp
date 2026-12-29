@@ -3,6 +3,7 @@
 #include "canvas.hpp"
 #include "game_menus.hpp"
 #include "language.hpp"
+#include "native/display_options.hpp"
 #include "native/gl.hpp"
 #include "native/menu_frame.hpp"
 #include "wide/bb_wide.h"
@@ -47,6 +48,7 @@ constexpr char fragment[] = R"GLSL(#version 330 core
 uniform sampler2D artwork;
 uniform float light;
 uniform int street;
+uniform int look; // filterOptions: nearest, bilinear, enhanced, detail
 in vec2 uv;
 out vec4 pixel;
 
@@ -69,20 +71,21 @@ vec4 filterArt(vec2 at) {
                  + hi.x*texture(artwork,c));
 }
 void main() {
-    vec4 c = clamp(filterArt(uv),0.0,1.0);
+    vec4 c = look==0 ? texelFetch(artwork,ivec2(fract(uv)*vec2(textureSize(artwork,0))),0)
+           : look==1 ? texture(artwork,uv) : clamp(filterArt(uv),0.0,1.0);
     if (street<0) {
         // The game's selection mark is added on black, with no alpha.
         pixel = vec4(c.rgb*light,0);
         return;
     }
-    if (street!=0) {
+    if (street!=0 && look>=2) {
         // Soften the checkerboard in the street photo without blurring
         // the portrait, the logo or the type drawn at the screen resolution.
         vec2 d = 0.57/vec2(textureSize(artwork,0));
         vec3 soft = (texture(artwork,uv+d).rgb + texture(artwork,uv-d).rgb
                   + texture(artwork,uv+vec2(-d.x,d.y)).rgb
                   + texture(artwork,uv+vec2(d.x,-d.y)).rgb)*0.25;
-        c.rgb = mix(c.rgb,soft,0.68);
+        c.rgb = mix(c.rgb,soft,look==2 ? 0.68 : 0.34);
     }
     pixel = vec4(min(c.rgb,c.aaa)*light,c.a);
 }
@@ -93,7 +96,7 @@ struct Artwork {
     GLuint program = 0, vao = 0;
     GLuint textures[5]{};
     std::weak_ptr<const MenuImage> resident[5];
-    GLint rect = 0, crop = 0, light = 0, street = 0;
+    GLint rect = 0, crop = 0, light = 0, street = 0, look = 0;
     bool ready = false, attempted = false;
     bool init() {
         if (attempted) return ready;
@@ -105,6 +108,7 @@ struct Artwork {
         crop = gl.GetUniformLocation(program,"crop");
         light = gl.GetUniformLocation(program,"light");
         street = gl.GetUniformLocation(program,"street");
+        look = gl.GetUniformLocation(program,"look");
         gl.GenVertexArrays(1,&vao);
         gl.GenTextures(5,textures);
         return ready = true;
@@ -145,6 +149,7 @@ struct Artwork {
         gl.BindVertexArray(vao);
         gl.Enable(GL_BLEND);
         gl.Uniform1i(street,0);
+        gl.Uniform1i(look,native::tableOptions().filter);
         if (frame.title) {
             for (unsigned i=0; i<frame.layers.size(); ++i) {
                 const auto& layer = frame.cover.layers[i];

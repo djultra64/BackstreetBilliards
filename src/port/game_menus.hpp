@@ -42,7 +42,7 @@ private:
         bool ultra = false;
         bool fullscreen = false;
         int scale = 0;
-        int filter = 2;
+        int filter = 3;
         int smoothing = 2;
         int rate = 0;
         StorySides sides = StorySides::Extended;

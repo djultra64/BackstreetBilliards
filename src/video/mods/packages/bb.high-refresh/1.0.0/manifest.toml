@@ -89,7 +89,7 @@ feature = "high-refresh"
 id = "filter"
 label = "Texture filter"
 type = "choice"
-default = "enhanced"
+default = "detail"
 
 [[option.choice]]
 value = "nearest"

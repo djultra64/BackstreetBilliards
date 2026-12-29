@@ -12,6 +12,7 @@
 #include "video/cadence.h"
 #include "wide/bb_wide.h"
 
+#include "cpu_state.h"
 #include "gpu.h"
 #include "mod_plugins.h"
 #include "presentation_gpu.h"
@@ -141,6 +142,21 @@ void checkTable() {
         leaveTable();
 }
 
+std::atomic<MenuSound> menuSound{MenuSound::None};
+
+// The game's sound routine takes the sound and the volume of the effects.
+void soundMenu(CPUState* cpu) {
+    constexpr std::uint32_t play = 0x800244E8u, volume = 0x800E1AE8u;
+    const auto sound = menuSound.exchange(MenuSound::None);
+    if (sound == MenuSound::None) return;
+    const CPUState saved = *cpu;
+    cpu->pc = 0;
+    cpu->gpr[4] = std::uint32_t(sound);
+    cpu->gpr[5] = psx_mod_read_half(volume);
+    psx_dispatch_call(cpu, play, saved.gpr[31]);
+    *cpu = saved;
+}
+
 void onDrawOt(CPUState* cpu, std::uint32_t) {
     if (!enabled) return;
     if (isStoryDraw(cpu->gpr[31])) {
@@ -155,7 +171,10 @@ void onDrawOt(CPUState* cpu, std::uint32_t) {
         if (inTable) leaveTable();
         building = false;
         if (cpu->gpr[31] == kTitleDrawReturn) captureTitle();
-        else captureMenu();
+        else {
+            soundMenu(cpu);
+            captureMenu();
+        }
         return;
     }
     building = cpu->gpr[31] == 0x80062638u && psx_mod_read_half(0x8016FB00u) == 512;
@@ -424,6 +443,7 @@ PSX_MOD_CONSTRUCTOR(bb_register_table_renderer) {
 } // namespace
 
 TableOptions tableOptions() { return settings.load(); }
+void playMenuSound(MenuSound sound) { menuSound = sound; }
 extern "C" BBCadence bb_cadence_get() { return BBCadence(rate.load()); }
 extern "C" void bb_native_vblank() { checkTable(); checkMenu(); checkStory(); }
 extern "C" int bb_native_pending() { return active; }

@@ -49,20 +49,14 @@ int indexOf(std::string_view code) {
 int initialLanguage() {
     std::string code;
     // The standalone file contains just the code. In a portable profile the
-    // launcher edits it as a named INI key, including an optional "auto".
+    // launcher edits it as a named INI key. Without a choice the game is in English.
     std::ifstream file(preference());
     while (std::getline(file,code)) {
         std::erase_if(code, [](char c) { return c==' ' || c=='\t' || c=='\r'; });
         if (code.starts_with("language=")) code.erase(0,9);
         if (indexOf(code) >= 0) return indexOf(code);
     }
-    int count = 0, selected = -1;
-    if (auto list = SDL_GetPreferredLocales(&count)) {
-        for (int i = 0; i < count && selected < 0; ++i)
-            if (list[i]->language) selected = indexOf(list[i]->language);
-        SDL_free(list);
-    }
-    return std::max(0, selected);
+    return 0;
 }
 
 std::atomic<int>& active() {

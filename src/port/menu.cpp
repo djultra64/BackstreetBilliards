@@ -9,6 +9,7 @@
 #include "story_sides.hpp"
 #include "game_menus.hpp"
 #include "language.hpp"
+#include "native/menu_frame.hpp"
 #include "audio/local_music.h"
 #include "audio/sendspin_player.h"
 #include "input/input_detail.hpp"
@@ -224,6 +225,14 @@ class Menu {
         ImGui::PopStyleColor(3);
         return clicked;
     }
+    void soundControls(input::ActionMask pressed) const {
+        constexpr auto directions = actionBit(Action::Up) | actionBit(Action::Down) |
+                                    actionBit(Action::Left) | actionBit(Action::Right);
+        using Sound = native::MenuSound;
+        if (pressed & actionBit(Action::Cancel)) native::playMenuSound(Sound::Back);
+        else if (pressed & actionBit(Action::Confirm)) native::playMenuSound(Sound::Confirm);
+        else if (pressed & directions) native::playMenuSound(Sound::Move);
+    }
     // The bindings editor, over the street of the game's menus.
     void drawControls(ImVec2 size) {
         auto* under = ImGui::GetBackgroundDrawList();
@@ -413,7 +422,9 @@ public:
             back = false;
         } else if (page == Page::Controls) {
             const auto current = input::menuActionsDown();
-            if ((current & ~previous) & actionBit(Action::Cancel)) back = true;
+            const auto pressed = current & ~previous;
+            if (pressed & actionBit(Action::Cancel)) back = true;
+            if (!input::controlsCaptureActive()) soundControls(pressed);
             previous = current;
             if (back && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup)) {
                 request(Page::Closed);

@@ -35,6 +35,11 @@ void captureTitle();
 void closeMenu();
 void checkMenu();
 std::shared_ptr<const MenuFrame> currentMenu();
+
+// The game's own menu sounds, by their number in its sound table.
+enum class MenuSound : std::uint32_t { None = 0, Move = 3, Confirm = 5, Back = 9 };
+// Played before the game draws its next menu image. Any thread.
+void playMenuSound(MenuSound sound);
 // Keep the street photo for the host music menu after the table replaces VRAM.
 std::shared_ptr<const MenuImage> streetImage();
 

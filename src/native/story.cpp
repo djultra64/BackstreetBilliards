@@ -2,6 +2,7 @@
 // Story screens are flat lists of sprites, rectangles and lines. The game thread reads the
 // list, names what it knows and decodes the pictures; a worker enlarges them and publishes.
 #include "story.hpp"
+#include "display_options.hpp"
 
 #include "gpu.h"
 #include "mod_plugins.h"
@@ -264,6 +265,7 @@ struct Draft {
     StoryFrame frame;
     std::vector<Source> sources; // one for each StoryPicture, in order
     float aspect = 4.f / 3.f;
+    picture::Look look{};
     bool blank = false;          // prepare the pictures, but the screen is still black
     unsigned generation = 0;
 };
@@ -843,10 +845,10 @@ private:
             auto *picture = std::get_if<StoryPicture>(&element);
             if (!picture) continue;
             const Source &source = draft.sources[index++];
-            Prepared &ready = cache_[{source.key, int(source.kind), source.factor}];
+            Prepared &ready = cache_[{source.key, int(source.kind), source.factor, int(draft.look)}];
             if (!ready.art) {
                 ready.art = std::make_shared<const MenuImage>(
-                    picture::enlarge(*source.image, source.factor, source.kind));
+                    picture::enlarge(*source.image, source.factor, source.kind, draft.look));
                 bytes_ += ready.art->pixels.size();
             }
             ready.used = clock_;
@@ -876,7 +878,7 @@ private:
         }
     }
 
-    std::map<std::tuple<std::uint64_t, int, int>, Prepared> cache_;
+    std::map<std::tuple<std::uint64_t, int, int, int>, Prepared> cache_;
     std::size_t bytes_ = 0;
     std::uint64_t clock_ = 0;
     std::mutex mutex_;
@@ -922,6 +924,7 @@ void captureStory(std::uint32_t orderingTable) {
     }
     draft.frame.waiting = textWaits(tasks);
     draft.aspect = view.load();
+    draft.look = static_cast<picture::Look>(tableOptions().filter);
     draft.blank = display().disabled;
     {
         std::lock_guard lock(publishing);
