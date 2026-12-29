@@ -39,7 +39,7 @@ inline constexpr std::array smoothingOptions{
 // The compositor and the settings panel read a single published copy.
 struct TableOptions {
     std::uint8_t resolution = 0;
-    std::uint8_t filter = 3;
+    std::uint8_t filter = 0;
     std::uint8_t smoothing = 2;
     std::uint8_t reserved = 0;
 };

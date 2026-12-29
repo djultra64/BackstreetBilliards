@@ -694,6 +694,10 @@ Screen survey(const StoryFrame& frame) {
     return s;
 }
 
+bool offersMenu(const Screen& s, const StoryFrame& frame) {
+    return s.plaques > 1 || s.dialogue || (s.cursor && !s.said) || frame.map;
+}
+
 struct Motion {
     std::array<float, 6> lit{};
     float next = 0; // opacity of the prompt to go on
@@ -714,7 +718,7 @@ Motion motion;
 void hints(const View& view, const StoryFrame& frame, const Screen& s, const Binding& keys) {
     const Canvas& c = view.c;
     const float ready = motion.waiting(frame.waiting);
-    const Prompt back{A::Cancel, "Back"};
+    const Prompt back{A::Cancel, "Back"}, menu{A::Start, "Menu"};
     float right = view.x(308), y = 690;
     float inside = 0, low = 0; // bottom right of the dialogue box
     if (s.dialogue) {
@@ -724,21 +728,26 @@ void hints(const View& view, const StoryFrame& frame, const Screen& s, const Bin
     if (s.plaques > 1) {
         prompts(c, keys, view.x(s.lastPlaque->box.x + s.lastPlaque->box.w) - 12,
                 (s.lastPlaque->box.y + s.lastPlaque->box.h) * kUnit + 30,
-                {{A::Confirm, "Select"}, back}, 1, true);
+                {{A::Confirm, "Select"}, back, menu}, 1, true);
     } else if ((s.choice || s.list) && s.dialogue) {
-        prompts(c, keys, inside, low, {{A::Confirm, "Select"}, back}, 1, false);
+        prompts(c, keys, inside, low, {{A::Confirm, "Select"}, back, menu}, 1, false);
     } else if (s.cursor && !s.said) {
-        prompts(c, keys, right, y, {{A::Confirm, "Look"}, back}, 1, true);
+        prompts(c, keys, right, y, {{A::Confirm, "Look"}, back, menu}, 1, true);
     } else if (s.dialogue && s.said && ready > 0) {
-        prompts(c, keys, inside, low, {{A::Confirm, "Next"}}, ready, false);
+        prompts(c, keys, inside, low, {{A::Confirm, "Next"}, menu}, ready, false);
     } else if (frame.map) {
-        prompts(c, keys, view.extended ? c.w - 32 : right, y, {{A::Confirm, "Enter"}}, 1, true);
+        prompts(c, keys, view.extended ? c.w - 32 : right, y, {{A::Confirm, "Enter"}, menu}, 1, true);
     }
 }
 
 } // namespace
 
-bool drawStory(ImDrawList& list, ImVec2 size) {
+bool storyTakesStart() {
+    const auto frame = native::currentStory();
+    return frame && offersMenu(survey(*frame), *frame);
+}
+
+bool drawStory(ImDrawList& list, ImVec2 size, bool withHints) {
     const auto frame = native::currentStory();
     const float output = size.x / size.y;
     const float aspect = std::max(4.f / 3.f, std::min(output, bb_wide_aspect(output)));
@@ -821,7 +830,7 @@ bool drawStory(ImDrawList& list, ImVec2 size) {
             c.d.PopClipRect();
         }
     }
-    if (!frame->elements.empty()) hints(view, *frame, screen, keys);
+    if (withHints && !frame->elements.empty()) hints(view, *frame, screen, keys);
     list.PopClipRect();
     return true;
 }

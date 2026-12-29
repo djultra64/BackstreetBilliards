@@ -292,7 +292,7 @@ class Menu {
         auto *draw = ImGui::GetForegroundDrawList();
         if (drawGameHud(*draw,size) || drawFrontend(*draw,size)) return;
         drawStorySides(*ImGui::GetBackgroundDrawList(),size);
-        if (drawStory(*draw,size)) return;
+        if (drawStory(*draw,size,!menus.modal())) return;
         input::drawGameplayPrompts(*draw, {cx-half, cy-0.75f*half}, {cx+half, cy+0.75f*half});
     }
 
@@ -435,7 +435,9 @@ public:
         } else {
             if (back && menus.modal()) menus.back();
             back = false;
-            if (!menus.draw(*ImGui::GetForegroundDrawList(),size)) drawHud(size);
+            auto& front = *ImGui::GetForegroundDrawList();
+            if (!menus.draw(front,size)) drawHud(size);
+            menus.drawOverStory(front,size);
         }
         ImGui::Render();
         if (ImGui::GetDrawData()->TotalVtxCount)

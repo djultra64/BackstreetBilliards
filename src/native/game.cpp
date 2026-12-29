@@ -163,6 +163,7 @@ void onDrawOt(CPUState* cpu, std::uint32_t) {
         if (inTable) leaveTable();
         closeMenu();
         building = false;
+        soundMenu(cpu);
         captureStory(cpu->gpr[4]);
         return;
     }

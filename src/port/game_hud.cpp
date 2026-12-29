@@ -34,6 +34,10 @@ void showPrompts(const Canvas& c,const Binding& keys,const HudView& view) {
     if (state.scene == S::Aim) {
         show(A::Confirm,tr("Set aim"));
         if (state.cueBallInHand) show(A::Cancel,tr("Hold to place"));
+        if (!view.ui->shot.adjusting) { // the panel names them while they are held
+            show(A::CueContact,tr("Contact"));
+            show(A::CueAngle,tr("Cue angle"));
+        }
     } else if (state.scene == S::BallPlacement) {
         show(A::Cancel,tr("Release to aim"));
     } else if (state.scene == S::FreeCamera) {

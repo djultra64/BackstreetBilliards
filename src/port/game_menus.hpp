@@ -31,18 +31,20 @@ public:
     bool modal() const { return page != Page::List; }
     // Draws the Option screen, or a dialog over MODE SELECT. Otherwise returns false.
     bool draw(ImDrawList& list, ImVec2 size);
+    // Draws the options over a story screen, once that is drawn.
+    void drawOverStory(ImDrawList& list, ImVec2 size);
     void back();
     void close() { page = Page::List; }
 
 private:
-    enum class Page { List, Display, Unsaved, Quit };
+    enum class Page { List, Story, Display, Unsaved, Quit }; // List: only the game's own screen
     enum class Item { View, StoryPicture, Window, Resolution, Rate, Filter, Smoothing,
                       Apply, Restart, Back };
     struct Display {
         bool ultra = false;
         bool fullscreen = false;
         int scale = 0;
-        int filter = 3;
+        int filter = 0;
         int smoothing = 2;
         int rate = 0;
         StorySides sides = StorySides::Extended;
@@ -53,6 +55,13 @@ private:
     void change(Item setting, int step);
     Request command(input::ActionMask pressed);
     void modeSelectRow(input::ActionMask pressed);
+    Request updateStory(bool covered);
+    input::ActionMask presses(bool ignore);
+    Request storyRow(input::ActionMask pressed);
+    Page home() const;
+    void openPage(Page target);
+    void drawPage(const ui::Canvas& c);
+    void drawStoryList(const ui::Canvas& c);
     Request optionRow(input::ActionMask pressed);
     void move(int step);
     void activate();
@@ -71,6 +80,7 @@ private:
     int shown = -1;    // the game's menu screen the port is on, or -1
     int row = 0;       // of the Option list
     int selected = 0;  // of the open page or dialog
+    int storyRowAt = 0;
     bool restart = false;
     bool relaunchAfter = false; // answer to the unsaved changes dialog
     bool error = false;

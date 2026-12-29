@@ -1,11 +1,13 @@
 // Backstreet Billiards PC port by djultra64.
 #include "game_menus.hpp"
 #include "frontend_hud.hpp"
+#include "story_hud.hpp"
 #include "language.hpp"
 #include "music_widgets.hpp"
 #include "input/input_detail.hpp"
 #include "native/display_options.hpp"
 #include "native/menu_frame.hpp"
+#include "native/story.hpp"
 #include "video/cadence.h"
 #include "wide/bb_wide.h"
 
@@ -35,6 +37,7 @@ constexpr std::uint32_t kModeCursor = 0x800E1AECu, kOptionCursor = 0x800E1448u;
 constexpr int kModeRows = 8;
 
 // Set while the port's row of MODE SELECT is the selected one.
+constexpr int kStoryScreen = 100; // not one of the game's menu screens
 bool quitRow = false;
 
 enum class Kind { Game, Display, Controls, Language, Quit };
@@ -58,6 +61,13 @@ constexpr std::array entries{
     Entry{"SAVE DATA", "Saving/Loading", Kind::Game, 4},
     Entry{"QUIT GAME", "Close Backstreet Billiards.", Kind::Quit, 0},
     Entry{"BACK", "Back to main menu.", Kind::Game, 5},
+};
+constexpr std::array storyEntries{
+    Entry{"DISPLAY", "Change the view, window and picture quality.", Kind::Display, 0},
+    Entry{"CONTROLS", "Change keyboard and controller buttons.", Kind::Controls, 0},
+    Entry{"LANGUAGE", "Choose the language.", Kind::Language, 0},
+    Entry{"QUIT GAME", "Close Backstreet Billiards.", Kind::Quit, 0},
+    Entry{"BACK", "Back to the story.", Kind::Game, 0},
 };
 
 constexpr std::array screens{
@@ -243,8 +253,12 @@ void GameMenus::cycleLanguage(int step) {
     error = !i18n::setLanguage((i18n::language()+step+count) % count);
 }
 
+GameMenus::Page GameMenus::home() const {
+    return shown == kStoryScreen ? Page::Story : Page::List;
+}
+
 void GameMenus::finishDisplay(bool relaunch) {
-    page = Page::List;
+    page = home();
     error = false;
     if (relaunch) host->request_exit(PSX_MENU_EXIT_RELAUNCH);
 }
@@ -259,7 +273,7 @@ void GameMenus::leaveDisplay(bool relaunch) {
 void GameMenus::activate() {
     if (page == Page::Quit) {
         if (selected == 1) host->request_exit(PSX_MENU_EXIT_QUIT);
-        page = Page::List;
+        page = home();
     } else if (page == Page::Unsaved) {
         if (selected == 2) {
             page = Page::Display;
@@ -288,12 +302,13 @@ void GameMenus::back() {
     else if (page == Page::Unsaved) {
         page = Page::Display;
         selected = 0;
-    } else page = Page::List;
+    } else page = page == Page::Quit ? home() : Page::List;
 }
 
 void GameMenus::move(int step) {
-    int& at = page == Page::List ? row : selected;
+    int& at = page == Page::List ? row : page == Page::Story ? storyRowAt : selected;
     const int count = page == Page::List ? static_cast<int>(entries.size())
+                    : page == Page::Story ? static_cast<int>(storyEntries.size())
                     : page == Page::Display ? static_cast<int>(items().size())
                     : page == Page::Unsaved ? 3 : 2;
     const int next = std::clamp(at+step,0,count-1);
@@ -317,6 +332,13 @@ void GameMenus::modeSelectRow(ActionMask pressed) {
     }
 }
 
+void GameMenus::openPage(Page target) {
+    if (target == Page::Display) load();
+    page = target;
+    selected = 0;
+    error = false;
+}
+
 GameMenus::Request GameMenus::optionRow(ActionMask pressed) {
     const auto has = [pressed](A action) { return (pressed & actionBit(action)) != 0; };
     const bool accept = has(A::Confirm) || has(A::Start);
@@ -330,10 +352,7 @@ GameMenus::Request GameMenus::optionRow(ActionMask pressed) {
     switch (entries[row].kind) {
     case Kind::Display:
         if (!accept) break;
-        load();
-        page = Page::Display;
-        selected = 0;
-        error = false;
+        openPage(Page::Display);
         break;
     case Kind::Controls:
         if (accept) return Request::Controls;
@@ -343,16 +362,36 @@ GameMenus::Request GameMenus::optionRow(ActionMask pressed) {
         if (accept || turn) cycleLanguage(turn ? turn : 1);
         break;
     case Kind::Quit:
-        if (!accept) break;
-        page = Page::Quit;
-        selected = 0;
+        if (accept) openPage(Page::Quit);
         break;
     case Kind::Game: break;
     }
     return Request::None;
 }
 
+GameMenus::Request GameMenus::storyRow(ActionMask pressed) {
+    const auto has = [pressed](A action) { return (pressed & actionBit(action)) != 0; };
+    const int turn = int(has(A::Right)) - int(has(A::Left));
+    const auto kind = storyEntries[storyRowAt].kind;
+    if (has(A::Up) || has(A::Down)) {
+        move(has(A::Down) ? 1 : -1);
+    } else if (has(A::Cancel) || has(A::Start) || (has(A::Confirm) && kind == Kind::Game)) {
+        native::playMenuSound(Sound::Back);
+        page = Page::List;
+    } else if (turn && kind == Kind::Language) {
+        native::playMenuSound(Sound::Move);
+        cycleLanguage(turn);
+    } else if (has(A::Confirm)) {
+        native::playMenuSound(Sound::Confirm);
+        if (kind == Kind::Controls) return Request::Controls;
+        if (kind == Kind::Language) cycleLanguage(1);
+        else openPage(kind == Kind::Display ? Page::Display : Page::Quit);
+    }
+    return Request::None;
+}
+
 GameMenus::Request GameMenus::command(ActionMask pressed) {
+    if (page == Page::Story) return storyRow(pressed);
     if (page == Page::List) {
         if (shown == kOptionScreen) return optionRow(pressed);
         modeSelectRow(pressed);
@@ -375,37 +414,10 @@ GameMenus::Request GameMenus::command(ActionMask pressed) {
     return Request::None;
 }
 
-GameMenus::Request GameMenus::update(bool covered) {
-    constexpr auto every = static_cast<ActionMask>(~0u);
-    const auto frame = native::currentMenu();
-    int screen = -1;
-    if (frame && !frame->title && psx_mod_read_word(kGameMode) == kMenuMode &&
-        static_cast<int>(psx_mod_read_word(kScreen)) == frame->menu.screen &&
-        (frame->menu.screen == kModeScreen || frame->menu.screen == kOptionScreen))
-        screen = frame->menu.screen;
-    const bool arrived = screen != shown;
-    if (arrived) {
-        shown = screen;
-        page = Page::List;
-        quitRow = false;
-    }
-    if (screen < 0) {
-        input::setGuestActions(every);
-        return Request::None;
-    }
+// New presses, with the arrows repeated while held.
+ActionMask GameMenus::presses(bool ignore) {
     const ActionMask down = input::menuActionsDown();
-    if (arrived && screen == kOptionScreen) {
-        const int cursor = static_cast<int>(psx_mod_read_word(kOptionCursor));
-        if (entries[row].cursor != cursor) {
-            const auto found = std::find_if(entries.begin(),entries.end(),[cursor](const Entry& e) {
-                return e.kind == Kind::Game && e.cursor == cursor;
-            });
-            row = found == entries.end() ? 0 : static_cast<int>(found-entries.begin());
-        }
-    }
-    const bool idle = frame->menu.phase == native::FrontendPhase::Idle;
-    // A button held on arrival, or behind another page, is not a new press.
-    if (arrived || covered || !idle) {
+    if (ignore) {
         held = down;
         repeating = 0;
     }
@@ -422,6 +434,61 @@ GameMenus::Request GameMenus::update(bool covered) {
         pressed |= repeating;
         repeatAt = now+105;
     }
+    return pressed;
+}
+
+GameMenus::Request GameMenus::updateStory(bool covered) {
+    constexpr auto every = static_cast<ActionMask>(~0u);
+    const bool arrived = shown != kStoryScreen;
+    if (arrived) {
+        shown = kStoryScreen;
+        page = Page::List;
+        quitRow = false;
+    }
+    const bool offered = storyTakesStart();
+    input::setGuestActions(offered ? every & ~actionBit(A::Start) : every);
+    const ActionMask pressed = presses(arrived || covered);
+    if (page != Page::List) return pressed ? command(pressed) : Request::None;
+    if (offered && (pressed & actionBit(A::Start))) {
+        native::playMenuSound(Sound::Confirm);
+        page = Page::Story;
+        storyRowAt = 0;
+        error = false;
+    }
+    return Request::None;
+}
+
+GameMenus::Request GameMenus::update(bool covered) {
+    constexpr auto every = static_cast<ActionMask>(~0u);
+    const auto frame = native::currentMenu();
+    int screen = -1;
+    if (frame && !frame->title && psx_mod_read_word(kGameMode) == kMenuMode &&
+        static_cast<int>(psx_mod_read_word(kScreen)) == frame->menu.screen &&
+        (frame->menu.screen == kModeScreen || frame->menu.screen == kOptionScreen))
+        screen = frame->menu.screen;
+    if (screen < 0 && native::currentStory()) return updateStory(covered);
+    const bool arrived = screen != shown;
+    if (arrived) {
+        shown = screen;
+        page = Page::List;
+        quitRow = false;
+    }
+    if (screen < 0) {
+        input::setGuestActions(every);
+        return Request::None;
+    }
+    if (arrived && screen == kOptionScreen) {
+        const int cursor = static_cast<int>(psx_mod_read_word(kOptionCursor));
+        if (entries[row].cursor != cursor) {
+            const auto found = std::find_if(entries.begin(),entries.end(),[cursor](const Entry& e) {
+                return e.kind == Kind::Game && e.cursor == cursor;
+            });
+            row = found == entries.end() ? 0 : static_cast<int>(found-entries.begin());
+        }
+    }
+    const bool idle = frame->menu.phase == native::FrontendPhase::Idle;
+    // A button held on arrival, or behind another page, is not a new press.
+    const ActionMask pressed = presses(arrived || covered || !idle);
     const auto request = pressed ? command(pressed) : Request::None;
 
     // On the port's rows the game still gets the arrows that only move its own
@@ -540,6 +607,40 @@ void GameMenus::drawDialog(const Canvas& c) {
     }
 }
 
+// The page or dialog in use and its hints.
+void GameMenus::drawPage(const Canvas& c) {
+    if (page == Page::Display || page == Page::Unsaved) drawDisplay(c);
+    if (page == Page::Unsaved || page == Page::Quit) drawDialog(c);
+    else {
+        const auto keys = input::detail::menuSnapshot();
+        const Pointer mouse(c,modal() && page != Page::Story);
+        const auto clicked = menuHints(c,keys,mouse);
+        if (modal() && clicked == A::Confirm) activate();
+        else if (modal() && clicked == A::Cancel) back();
+    }
+}
+
+void GameMenus::drawStoryList(const Canvas& c) {
+    lettering(c,column(c,34),78,tr("OPTIONS"),white,57,Face::Display,0.66f);
+    const float x = column(c,44);
+    for (int i=0; i<static_cast<int>(storyEntries.size()); ++i) {
+        const bool current = i == storyRowAt;
+        rowText(c,x,i,tr(storyEntries[i].name),current,current ? white : dim);
+        if (storyEntries[i].kind == Kind::Language)
+            valueText(c,x+250,i,i18n::languageName(i18n::language()),current);
+    }
+    if (error) description(c,tr("Some settings could not be saved."),musicAmber);
+    else description(c,tr(storyEntries[storyRowAt].description));
+}
+
+void GameMenus::drawOverStory(ImDrawList& list, ImVec2 size) {
+    if (shown != kStoryScreen || page == Page::List) return;
+    const Canvas c(list,size,bb_wide_aspect(size.x/size.y));
+    c.d.AddRectFilled({0,0},size,IM_COL32(0,0,0,196));
+    if (page == Page::Story || page == Page::Quit) drawStoryList(c);
+    drawPage(c);
+}
+
 bool GameMenus::draw(ImDrawList& list, ImVec2 size) {
     const auto frame = native::currentMenu();
     if (!frame || frame->menu.screen != shown) return false;
@@ -553,17 +654,8 @@ bool GameMenus::draw(ImDrawList& list, ImVec2 size) {
     const bool street = drawStreet(list,size);
     c.d.PushClipRect(c.p(0,0),c.p(c.w,720),true);
     if (!street) c.rect(0,0,c.w,720,musicBlack);
-    const bool display = page == Page::Display || page == Page::Unsaved;
-    if (display) drawDisplay(c);
-    else drawList(c,*frame);
-    if (page == Page::Unsaved || page == Page::Quit) drawDialog(c);
-    else {
-        const auto keys = input::detail::menuSnapshot();
-        const Pointer mouse(c,modal());
-        const auto clicked = menuHints(c,keys,mouse);
-        if (modal() && clicked == A::Confirm) activate();
-        else if (modal() && clicked == A::Cancel) back();
-    }
+    if (page == Page::List || page == Page::Quit) drawList(c,*frame);
+    drawPage(c);
     c.d.PopClipRect();
     return true;
 }
