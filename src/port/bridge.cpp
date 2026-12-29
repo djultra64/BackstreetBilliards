@@ -1,6 +1,7 @@
 // Backstreet Billiards PC port by djultra64
 #include "bridge.hpp"
 #include "story_sides.hpp"
+#include "achievements/achievements.hpp"
 #include "native/display.h"
 #include "native/save_texts.hpp"
 #include "music_bus.h"
@@ -59,10 +60,12 @@ void bb_scene_reset() {
     // Loading a state must never fast-forward the saved match.
     firstLoad.store(false, std::memory_order_relaxed);
     billiards::port::clearScenePrompts();
+    billiards::achievements::stateLoaded();
 }
 
 extern "C" void bb_port_vblank() {
     bb_native_vblank();
+    billiards::achievements::update();
     billiards::port::updateStoryScreen();
     billiards::native::updateSaveTexts();
     if (billiards::scenes::updateMusicMenu()) billiards::port::requestMusicBrowser();

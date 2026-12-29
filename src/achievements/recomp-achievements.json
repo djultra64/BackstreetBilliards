@@ -1,0 +1,216 @@
+{
+  "format": 1,
+  "game": "backstreetbilliards",
+  "source": "memory",
+  "console": "psx",
+  "copies": [
+    "SLUS-00659"
+  ],
+  "versions": ">=0.5.0",
+  "achievements": [
+    {
+      "id": 1,
+      "title": "Opening Night",
+      "description": "Win your first match in Story Mode",
+      "points": 5,
+      "type": "progression",
+      "icon": "flag",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=0_0xX0e1c6c<=0"
+    },
+    {
+      "id": 2,
+      "title": "Word Gets Around",
+      "description": "Win your second match in Story Mode",
+      "points": 5,
+      "type": "progression",
+      "icon": "steps",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=1_0xX0e1c6c<=4"
+    },
+    {
+      "id": 3,
+      "title": "Halfway Across Town",
+      "description": "Win at the last stop before the routes meet again",
+      "points": 10,
+      "type": "progression",
+      "icon": "map",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=5_0xX0e1c6c<=7"
+    },
+    {
+      "id": 4,
+      "title": "One Road Left",
+      "description": "Win the first match after the routes meet",
+      "points": 10,
+      "type": "progression",
+      "icon": "compass",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=8_0xX0e1c6c<=8"
+    },
+    {
+      "id": 5,
+      "title": "No Easy Racks",
+      "description": "Win the third to last match in Story Mode",
+      "points": 10,
+      "type": "progression",
+      "icon": "shield",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=9_0xX0e1c6c<=9"
+    },
+    {
+      "id": 6,
+      "title": "Next in Line",
+      "description": "Win the match before the final one",
+      "points": 25,
+      "type": "progression",
+      "icon": "swords",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=10_0xX0e1c6c<=10"
+    },
+    {
+      "id": 7,
+      "title": "Last Rack",
+      "description": "Win the final match in Story Mode",
+      "points": 25,
+      "type": "progression",
+      "icon": "crown",
+      "trigger": "0xX0e1bd8=7_d0xX0e1bd8!=7_0xX0e1c6c>=11_0xX0e1c6c<=11"
+    },
+    {
+      "id": 8,
+      "title": "King of the Backstreets",
+      "description": "See the ending of Story Mode",
+      "points": 50,
+      "type": "win",
+      "icon": "trophy:gold",
+      "trigger": "0xX0e1bd8=17_d0xX0e1bd8!=17"
+    },
+    {
+      "id": 9,
+      "title": "Showing Off",
+      "description": "Clear a trick shot",
+      "points": 5,
+      "icon": "sparkles",
+      "trigger": "0xX0e1bd8=10_A:d0xK0bdb24_A:d0xK0bdb25_A:d0xK0bdb26_A:d0xK0bdb27_d0xK0bdb28<1_A:0xK0bdb24_A:0xK0bdb25_A:0xK0bdb26_A:0xK0bdb27_0xK0bdb28>=1"
+    },
+    {
+      "id": 10,
+      "title": "Crowd Pleaser",
+      "description": "Clear 12 different trick shots",
+      "points": 10,
+      "icon": "star",
+      "trigger": "0xX0e1bd8=10_A:d0xK0bdb24_A:d0xK0bdb25_A:d0xK0bdb26_A:d0xK0bdb27_d0xK0bdb28<12_A:0xK0bdb24_A:0xK0bdb25_A:0xK0bdb26_A:0xK0bdb27_0xK0bdb28>=12"
+    },
+    {
+      "id": 11,
+      "title": "Table Magician",
+      "description": "Clear 24 different trick shots",
+      "points": 25,
+      "icon": "magic",
+      "trigger": "0xX0e1bd8=10_A:d0xK0bdb24_A:d0xK0bdb25_A:d0xK0bdb26_A:d0xK0bdb27_d0xK0bdb28<24_A:0xK0bdb24_A:0xK0bdb25_A:0xK0bdb26_A:0xK0bdb27_0xK0bdb28>=24"
+    },
+    {
+      "id": 12,
+      "title": "Nothing Up My Sleeve",
+      "description": "Clear all 36 trick shots",
+      "points": 50,
+      "icon": "magic:gold",
+      "trigger": "0xX0e1bd8=19_d0xX0e1bd8!=19"
+    },
+    {
+      "id": 13,
+      "title": "Against the Clock",
+      "description": "Finish Speed Mode course A",
+      "points": 10,
+      "icon": "timer",
+      "trigger": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=0_d0xX0e1da4=4_0xX0e1da4=5"
+    },
+    {
+      "id": 14,
+      "title": "Chalk and Run",
+      "description": "Finish Speed Mode course B",
+      "points": 10,
+      "icon": "fast",
+      "trigger": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=1_d0xX0e1da4=4_0xX0e1da4=5"
+    },
+    {
+      "id": 15,
+      "title": "Blur on the Felt",
+      "description": "Finish Speed Mode course C",
+      "points": 10,
+      "icon": "bolt",
+      "trigger": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=2_d0xX0e1da4=4_0xX0e1da4=5"
+    },
+    {
+      "id": 16,
+      "title": "By the Book",
+      "description": "Finish the Technical Mode course",
+      "points": 25,
+      "icon": "target",
+      "trigger": "0xX0e1bd8=20_d0xX0e1bd8!=20"
+    },
+    {
+      "id": 17,
+      "title": "Money Ball",
+      "description": "Beat the computer at Nine Ball",
+      "points": 5,
+      "icon": "medal",
+      "trigger": "0xX0e1bd8=5_0xX0e1aec!=0_0xX0e12b4=0_0xX0e12b8=12_0xX0e1dc8=12_0xX0e1d90=1_0xX0c57ec!=0"
+    },
+    {
+      "id": 18,
+      "title": "Solids and Stripes",
+      "description": "Beat the computer at Eight Ball",
+      "points": 5,
+      "icon": "award",
+      "trigger": "0xX0e1bd8=5_0xX0e1aec!=0_0xX0e12b4=3_0xX0e12b8=12_0xX0e1dc8=12_0xX0e1d90=1_0xX0c57ec!=0"
+    },
+    {
+      "id": 19,
+      "title": "In Numerical Order",
+      "description": "Beat the computer at Rotation",
+      "points": 10,
+      "icon": "dice",
+      "trigger": "0xX0e1bd8=5_0xX0e1aec!=0_0xX0e12b4=4_0xX0e12b8=12_0xX0e1dc8=12_0xX0e1d90=1_0xX0c57ec!=0"
+    },
+    {
+      "id": 20,
+      "title": "No Pockets Needed",
+      "description": "Beat the computer at any Carom game",
+      "points": 10,
+      "icon": "target:red",
+      "trigger": "0xX0e1bd8=5_0xX0e1aec!=0_0xX0e12b4>=9_0xX0e12b4<=13_0xX0e12b8=12_0xX0e1dc8=12_0xX0e1d90=1_0xX0c57ec!=0"
+    }
+  ],
+  "leaderboards": [
+    {
+      "id": 1,
+      "title": "Speed Mode Course A",
+      "description": "Fastest total time over the five stages of course A",
+      "format": "millisecs",
+      "lower_is_better": true,
+      "start": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=0_0xX0e1da4=0",
+      "cancel": "0xX0e1bd8!=5",
+      "submit": "0xX0e1da4=5",
+      "value": "0xX0e1b34*10"
+    },
+    {
+      "id": 2,
+      "title": "Speed Mode Course B",
+      "description": "Fastest total time over the five stages of course B",
+      "format": "millisecs",
+      "lower_is_better": true,
+      "start": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=1_0xX0e1da4=0",
+      "cancel": "0xX0e1bd8!=5",
+      "submit": "0xX0e1da4=5",
+      "value": "0xX0e1b34*10"
+    },
+    {
+      "id": 3,
+      "title": "Speed Mode Course C",
+      "description": "Fastest total time over the five stages of course C",
+      "format": "millisecs",
+      "lower_is_better": true,
+      "start": "0xX0e1bd8=5_0xX0e12b4=20_0xX0e155c=2_0xX0e1da4=0",
+      "cancel": "0xX0e1bd8!=5",
+      "submit": "0xX0e1da4=5",
+      "value": "0xX0e1b34*10"
+    }
+  ],
+  "rich_presence": "Lookup:Game\n0=Nine Ball\n1=Basic\n2=Cut Throat\n3=Eight Ball\n4=Rotation\n5=14.1 Continuous\n6=5-9\n7=Bowlliards\n8=One Pocket\n9-13=Carom\n15-16=Practice\n17=Technical Mode\n*=Billiards\n\nLookup:Course\n0=A\n1=B\n2=C\n\nDisplay:\n?0xX0e1bd8=5_0xX0e1aec=0?Story Mode: @Game(0xX0e12b4)\n?0xX0e1bd8=5_0xX0e12b4=20?Speed Mode, course @Course(0xX0e155c)\n?0xX0e1bd8=5?@Game(0xX0e12b4)\n?0xX0e1bd8=10?Trick shots\n?0xX0e1bd8=3?Story Mode: choosing where to go\nBrowsing the menus"
+}

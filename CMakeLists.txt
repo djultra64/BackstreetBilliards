@@ -19,6 +19,8 @@ include(src/audio/local_music.cmake)
 backstreet_target_local_music(psx-runtime SDL3::SDL3)
 include(src/audio/sendspin.cmake)
 backstreet_target_sendspin(psx-runtime SDL3::SDL3)
+include(src/achievements/achievements.cmake)
+backstreet_target_achievements(psx-runtime)
 target_include_directories(psx-runtime BEFORE PRIVATE "${RECOMP_UI_ROOT}/src/third_party/imgui")
 
 # Bake each font once into the executable. The runtime builds glyph atlases
@@ -119,5 +121,5 @@ target_sources(psx-runtime PRIVATE
     src/scenes/scenes.cpp
     src/scenes/music_menu.cpp
 )
-set_property(SOURCE src/port/menu.cpp src/port/session_log.cpp APPEND PROPERTY
+set_property(SOURCE src/port/menu.cpp src/port/session_log.cpp src/achievements/achievements.cpp APPEND PROPERTY
     COMPILE_DEFINITIONS "BB_VERSION=\"${BB_VERSION}\"")
