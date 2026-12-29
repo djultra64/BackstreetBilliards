@@ -7,10 +7,18 @@ Use your own US PlayStation disc (SLUS-00659). In RecompLauncher, choose
 the game folder and select your .chd or .cue in Easy Setup. Keep the BIN
 beside its CUE. Play starts the game directly. The disc is not included.
 
-For standalone play, extract the archive to its own writable folder. Put
+On Linux you can also run the AppImage by itself. Your files go in
+~/.local/share/djultra64/Backstreet Billiards. Put your CHD there as
+"disc/Backstreet Billiards (USA).chd", or pass --disc followed by the path
+to your own image.
+
+To play from a folder, extract the archive somewhere writable. Put
 your CHD at "disc/Backstreet Billiards (USA).chd" there. Run
 BackstreetBilliards on Linux or BackstreetBilliards.exe on Windows.
 Alternatively pass --disc followed by the path to your own image.
+
+Each session writes a dated .log and .json to the logs folder. The last
+ten sessions are kept. Attach both files when you report a problem.
 
 The first load runs at host speed until the title is ready. To watch the
 original intro at its normal speed, set BB_FULL_INTRO=1 before launch.

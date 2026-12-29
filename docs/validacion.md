@@ -1,6 +1,25 @@
-# Validación de Backstreet Billiards 0.4.0
+# Validación de Backstreet Billiards 0.5.0
 
-28 de diciembre de 2026 · Port para PC por djultra64
+Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
+
+## AppImage, registros y logros en 0.5.0
+
+29 de diciembre de 2026. Las pruebas se hicieron en la HTPC sin mostrar ventanas en su pantalla.
+
+- **AppImage.** Arrancó montado y desempaquetado, con el directorio de trabajo en otra
+  carpeta y sin `APPIMAGE`. Las huellas de todos los archivos desempaquetados fueron
+  iguales antes y después, y todo lo que escribió el juego quedó en la carpeta de datos.
+  Encontró el disco colocado en su carpeta de usuario. El ejecutable pide como máximo
+  glibc 2.35.
+- **Windows.** El paquete arrancó con Proton 10 hasta entrar al juego. Escribió los
+  datos y el registro en una ruta con acentos y no cambió su propia carpeta. No se
+  probó en Windows nativo.
+- **Registros.** Con 15 registros antiguos y uno reciente, al iniciar quedaron diez sesiones.
+- **Logros.** La biblioteca aceptó las 20 reglas y las tres tablas. Se escribieron en la
+  memoria los valores que el juego usa en cada caso y cada regla respondió una vez. Una
+  derrota no dio el logro de victoria. Con un lanzador simulado el juego se conectó y cargó
+  la lista de prueba. Falta ganar cada logro jugando y probar con RecompLauncher.
+- El perfil volvió a pasar el esquema oficial.
 
 ## Movimiento e idiomas en 0.4.0
 

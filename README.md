@@ -9,28 +9,46 @@ Port para PC por **djultra64** · Linux y Windows x86-64 · Edición estadounide
 Necesitas tu copia estadounidense de **Backstreet Billiards** para PlayStation
 (`SLUS-00659`). Los paquetes nuevos se entregan sin el disco.
 
-**Con RecompLauncher**, extrae el paquete en una carpeta propia y agrega esa
-carpeta como compilación local. En **Easy Setup** elige tu CHD o el CUE junto
+**Con RecompLauncher**, agrega el AppImage de Linux o la carpeta extraída del ZIP
+de Windows como compilación local. En **Easy Setup** elige tu CHD o el CUE junto
 a su BIN. También se aceptan BIN e ISO. Para conservar el audio XA y los
 videos, usa una copia completa de la pista. **Play** abre el juego directamente.
 Puedes elegir idioma, modo de ventana, ancho, sincronización vertical y volumen
 desde el lanzador. Big Picture inicia en pantalla completa sin cambiar el modo
 de ventana guardado.
 
-**Sin lanzador**, extrae el paquete en una carpeta con permiso de escritura y
-coloca tu copia en `disc/Backstreet Billiards (USA).chd`. En Linux abre
-`BackstreetBilliards`. En Windows abre `BackstreetBilliards.exe`. El juego busca el
-CHD en la subcarpeta `disc` y usa el OpenBIOS incluido. También puedes indicar
-la ruta con `--disc "/ruta/Backstreet Billiards.cue"`. Conserva la carpeta
-`saves` si actualizas una instalación independiente.
+**En Linux sin lanzador**, da permiso de ejecución al AppImage y ábrelo una vez para
+crear su carpeta. Coloca tu copia en
+`~/.local/share/djultra64/Backstreet Billiards/disc/Backstreet Billiards (USA).chd` y
+vuelve a abrirlo. También puedes usar `--disc "/ruta/Backstreet Billiards.cue"`. Necesita glibc 2.35 o posterior.
+El TAR.GZ contiene los mismos archivos para usarlos desde una carpeta.
 
-**Partidas y preferencias.** Easy Setup aísla las partidas en
-`recompdata/saves`. El idioma, los controles y Music Assistant usan
-`recompdata/`. La sincronización de partidas excluye las claves de Music
-Assistant. El juego independiente sigue usando `saves/` y las preferencias
-de SDL en la carpeta de usuario. Ambos modos mantienen `settings.toml`,
-`mods/state.toml` y el informe `psx_last_run_report.json` junto al programa.
-Usa carpetas independientes para mantener perfiles separados.
+**En Windows sin lanzador, o con el TAR.GZ**, extrae el paquete en una carpeta con
+permiso de escritura y coloca tu copia en `disc/Backstreet Billiards (USA).chd`.
+Abre `BackstreetBilliards.exe` o `BackstreetBilliards`. También puedes usar `--disc`.
+Conserva la carpeta `saves` al actualizar.
+
+**Partidas y preferencias.** El juego guarda partidas, `settings.toml`, controles,
+mods y registros en una sola carpeta.
+
+| Cómo lo abres | Carpeta |
+| --- | --- |
+| RecompLauncher | `recompdata/` de esa instalación |
+| AppImage sin lanzador | `~/.local/share/djultra64/Backstreet Billiards/` |
+| ZIP o TAR.GZ | La del programa. El idioma, la cámara y Music Assistant usan la carpeta de usuario |
+
+La sincronización de partidas excluye las claves de Music Assistant.
+
+**Registros.** Cada sesión crea en `logs/` un archivo con fecha
+(`backstreet-billiards-AAAAMMDD-HHMMSS.log`) y un informe `.json` al terminar. Se
+conservan las diez últimas sesiones. Si abres el juego desde una terminal,
+los mensajes salen en ella. Adjunta ambos archivos al reportar un problema.
+
+**Logros.** El juego es compatible con
+[Recomp Achievements](https://github.com/elripalda/RecompAchievements). La
+[lista propuesta](src/achievements/README.md) tiene 20 logros y tres tablas de tiempos
+del modo Velocidad. Aparecerán en RecompLauncher cuando su equipo apruebe la lista.
+Fuera del lanzador esta función no hace nada.
 
 Abre **Opciones** desde el menú principal. **Pantalla** reúne los ajustes de
 imagen y movimiento. **Controles** permite cambiar los botones. En **Idioma**,
@@ -216,8 +234,10 @@ las recetas de overlays, vuelve a generar el código. Para proteger las partidas
 el empaquetador rechaza un destino existente. Usa `--out dist/otro-directorio`
 para generar una copia independiente.
 
-El empaquetador coloca `recomplauncher.json` junto al ejecutable en la raíz
-del ZIP de Windows y del TAR.GZ de Linux. El parámetro opcional `--chd` solo
+El entorno de Linux usa Ubuntu 22.04 para que el juego funcione también en sistemas
+con glibc 2.35. El empaquetador crea el AppImage y el TAR.GZ de Linux, o el ZIP de
+Windows, con `recomplauncher.json` en la raíz. La primera vez descarga el arranque
+oficial de AppImage y comprueba su huella SHA-256. El parámetro opcional `--chd` solo
 verifica la imagen local. La compilación sigue siendo privada y contiene código
 recompilado. Git excluye los paquetes, los datos del juego, las partidas y el
 código generado. Los avisos y licencias de los componentes
