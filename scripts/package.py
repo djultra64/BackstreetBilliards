@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Stage a private local copy. Never publish the disc or the game executable."""
+"""Stage a portable PC build. All game media must come from the player."""
 import argparse
+import json
 import os
 from pathlib import Path
 import re
@@ -8,7 +9,7 @@ import shutil
 import tarfile
 import zipfile
 
-from build import CHD_SHA, DISC, ENGINE, ROOT, verify
+from build import CHD_SHA, ENGINE, ROOT, verify
 
 PRODUCT = "BackstreetBilliards"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -58,25 +59,26 @@ def archive_owner(info):
 
 
 def archive(stage, target):
-    # CHD and FFmpeg source are already compressed. Preserve the Unix executable bit.
+    # Store the manifest and executable at the archive root on both systems.
     if target == "linux":
         path = stage.parent / (stage.name + ".tar.gz")
         with tarfile.open(path, "x:gz", compresslevel=2) as out:
-            out.add(stage, arcname=stage.name, filter=archive_owner)
+            for entry in sorted(stage.iterdir()):
+                out.add(entry, arcname=entry.name, filter=archive_owner)
     else:
         path = stage.parent / (stage.name + ".zip")
         with zipfile.ZipFile(path, "x", compresslevel=5) as out:
             for file in sorted(stage.rglob("*")):
                 if file.is_file():
-                    encoding = zipfile.ZIP_STORED if file.suffix in (".xz", ".chd") else zipfile.ZIP_DEFLATED
-                    out.write(file, file.relative_to(stage.parent).as_posix(), compress_type=encoding)
+                    encoding = zipfile.ZIP_STORED if file.suffix == ".xz" else zipfile.ZIP_DEFLATED
+                    out.write(file, file.relative_to(stage).as_posix(), compress_type=encoding)
     print(path)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=["linux", "windows"])
-    parser.add_argument("--chd", type=Path, default=DISC / "Backstreet Billiards (USA).chd")
+    parser.add_argument("--chd", type=Path, help="Verify a local US image without including it")
     parser.add_argument("--ffmpeg-cache", type=Path, default=ROOT / "build/ffmpeg")
     parser.add_argument("--out", type=Path, default=ROOT / "dist")
     parser.add_argument("--archive", action="store_true")
@@ -88,7 +90,8 @@ def main():
     stage = args.out.resolve() / f"{PRODUCT}-{VERSION}-{system}-x86_64"
     if stage.exists():
         parser.error(f"Already exists. Choose a fresh --out directory to protect saved games in {stage}.")
-    verify(args.chd, CHD_SHA)
+    if args.chd:
+        verify(args.chd, CHD_SHA)
     decoder = args.ffmpeg_cache / args.target
     track = "Backstreet Billiards (USA).chd"
     copy(build / (PRODUCT + suffix), stage / (PRODUCT + suffix))
@@ -113,7 +116,20 @@ def main():
     if n != 1:
         raise SystemExit("No unique disc path in game.toml")
     (stage / "game.toml").write_text(config, encoding="utf-8")
-    copy(args.chd, stage / "disc" / track)
+    # Keep the standalone disc path as a fallback. Easy Setup supplies its
+    # own path on every launch. A release must never contain either copy.
+    manifest = ROOT / "recomplauncher.json"
+    profile = json.loads(manifest.read_text(encoding="utf-8"))
+    if PRODUCT + suffix not in profile["start"]["program"]:
+        raise SystemExit("RecompLauncher profile is missing this platform's executable")
+    copy(manifest, stage / manifest.name)
+    for file in stage.rglob("*"):
+        path = file.relative_to(stage)
+        if path.parts[0] in {"saves", "disc", "recompdata"} or file.name in {
+            "settings.toml", "state.toml", "input.ini", "keybinds.ini",
+        } or (file.suffix.lower() in {".bin", ".chd", ".cue", ".iso", ".mcd", ".keys"}
+              and path.as_posix() != "bios/openbios.bin"):
+            raise SystemExit(f"Unexpected player data in package: {path}")
     if not windows:
         for executable in (stage / PRODUCT, stage / "tools/ffmpeg"):
             executable.chmod(0o755)

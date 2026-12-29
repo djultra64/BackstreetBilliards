@@ -3,9 +3,14 @@ PC port by djultra64
 
 Getting started
 ---------------
-Extract the whole folder to a writable location. Run BackstreetBilliards
-on Linux or BackstreetBilliards.exe on Windows. Keep the disc, bios, tools
-and assets folders beside the executable. This is a private build.
+Use your own US PlayStation disc (SLUS-00659). In RecompLauncher, choose
+the game folder and select your .chd or .cue in Easy Setup. Keep the BIN
+beside its CUE. Play starts the game directly. The disc is not included.
+
+For standalone play, extract the archive to its own writable folder. Put
+your CHD at "disc/Backstreet Billiards (USA).chd" there. Run
+BackstreetBilliards on Linux or BackstreetBilliards.exe on Windows.
+Alternatively pass --disc followed by the path to your own image.
 
 The first load runs at host speed until the title is ready. To watch the
 original intro at its normal speed, set BB_FULL_INTRO=1 before launch.
