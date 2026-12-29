@@ -67,7 +67,7 @@ def patch_engine():
     for file in ("engine/overlay-floor", "engine/diagnostics-opt-out", "engine/music-bus",
                  "engine/title-host", "input/psxrecomp-controller", "input/psxrecomp-prompts",
                  "engine/menu-service", "engine/native-gameplay", "engine/startup",
-                 "engine/save-messages"):
+                 "engine/save-messages", "engine/recomplauncher"):
         if file == "engine/native-gameplay":
             run(sys.executable, base / "cadence/apply.py", ENGINE)
         patch = base / (file + ".patch")

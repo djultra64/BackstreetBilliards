@@ -1,7 +1,7 @@
 // Backstreet Billiards PC port by djultra64.
 #include "input_detail.hpp"
 #include "native/gauge.hpp"
-#include "port/paths.hpp"
+#include "port/preferences.hpp"
 
 #include "host_overlay.h"
 #include "mod_plugins.h"
@@ -164,6 +164,11 @@ PadStyle padStyle(SDL_Gamepad* handle) {
         (SDL_strcasestr(name, "x-box") || SDL_strcasestr(name, "xbox") ||
          SDL_strcasestr(name, "xinput"))) {
         return SDL_strcasestr(name, "360") ? PadStyle::Xbox360 : PadStyle::Xbox;
+    }
+    // Only use the launcher's hint for a pad SDL could not identify.
+    if (const char* hint = SDL_getenv("RECOMPLAUNCHER_PAD")) {
+        if (!SDL_strcmp(hint,"playstation")) return PadStyle::PS4;
+        if (!SDL_strcmp(hint,"xbox")) return PadStyle::Xbox;
     }
     return PadStyle::Generic;
 }
@@ -1058,9 +1063,8 @@ extern "C" int bb_input_activate(int enabled) {
     s.settingsPath.clear();
     s.settingsError = detail::SettingsError::None;
     s.orbitSettingsError = detail::SettingsError::None;
-    if (char* pref = SDL_GetPrefPath("djultra64", "Backstreet Billiards")) {
-        s.settingsPath = billiards::pathFromUtf8(pref) / "controls.ini";
-        SDL_free(pref);
+    if (auto pref = billiards::preferenceDirectory(); !pref.empty()) {
+        s.settingsPath = pref / "controls.ini";
         s.settingsError = detail::readSettings(s.settingsPath, s.settings);
         s.orbitSettingsError = detail::readOrbitSettings(s.settingsPath, s.settings);
     } else {

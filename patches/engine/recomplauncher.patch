@@ -1,0 +1,32 @@
+--- a/runtime/src/main.cpp
++++ b/runtime/src/main.cpp
+@@ -271,4 +271,5 @@
+ #include <array>
+ #include <filesystem>
++#include "host_data_dir.h"
+ #include "psx_path_utf8.h"
+ #include <fstream>
+@@ -20847,5 +20848,6 @@
+     bool        force_no_launcher = false;
+     /* --game-mode / --no-game-mode (game_mode.h): -1 = detect. */
+-    int         cli_game_mode     = -1;
++    const char* launch_mode = std::getenv("RECOMPLAUNCHER_MODE");
++    int cli_game_mode = launch_mode && !std::strcmp(launch_mode,"bigpicture") ? 1 : -1;
+     bool        cli_launcher_disc_check = false;
+     /* CLI overrides for running several instances side by side (soak fleet).
+@@ -20937,4 +20939,6 @@
+         } else if (std::strcmp(argv[i], "--disc") == 0 && i + 1 < argc) {
+             disc_override_path = consume_path_arg(i);
++        } else if (std::strncmp(argv[i], "--disc=", 7) == 0 && argv[i][7]) {
++            disc_override_path = argv[i] + 7;
+         } else if (std::strcmp(argv[i], "--debug-port") == 0 && i + 1 < argc) {
+ #if PSX_HAS_TCP_DEBUG
+@@ -22473,5 +22477,7 @@
+         PSXRecompV4::HostLaunchTimingScope timing(HOST_LAUNCH_OVERLAY_WORKER);
+         std::filesystem::path exe_dir = exe_dir_from_argv(argv[0]);
+-        std::string cache_dir = (exe_dir / "cache").string();
++        auto cache = psx_host_cache_dir();
++        if (cache.empty()) cache = exe_dir / "cache";
++        std::string cache_dir = cache.string();
+         std::filesystem::path captures_path =
+             resolve_overlay_capture_path(deferred_overlay_project_root, exe_dir, game_id);

@@ -1,6 +1,6 @@
 // Backstreet Billiards PC port by djultra64
 #include "bridge.hpp"
-#include "paths.hpp"
+#include "preferences.hpp"
 #include "game_hud.hpp"
 #include "canvas.hpp"
 #include "music_screen.hpp"
@@ -331,10 +331,7 @@ public:
         ImGui::SetCurrentContext(old);
         menus.attach(services, "v" BB_VERSION "   /   djultra64");
         // Created now so that a speaker left on is back as soon as the game starts.
-        char *preferences = SDL_GetPrefPath("djultra64", "Backstreet Billiards");
-        speaker = std::make_shared<SendspinPlayer>(
-            preferences ? pathFromUtf8(preferences) : fs::path(), BB_VERSION);
-        SDL_free(preferences);
+        speaker = std::make_shared<SendspinPlayer>(preferenceDirectory(), BB_VERSION);
         connectSpeaker(speaker);
         clearScenePrompts();
         return 1;

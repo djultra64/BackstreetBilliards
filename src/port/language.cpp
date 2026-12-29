@@ -1,6 +1,6 @@
 // Backstreet Billiards PC port by djultra64.
 #include "language.hpp"
-#include "paths.hpp"
+#include "preferences.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -36,11 +36,8 @@ struct Passage {
 #include "bb_languages.inc"
 
 std::filesystem::path preference() {
-    char* dir = SDL_GetPrefPath("djultra64", "Backstreet Billiards");
-    if (!dir) return {};
-    const auto path = pathFromUtf8(dir) / "language.ini";
-    SDL_free(dir);
-    return path;
+    auto dir = preferenceDirectory();
+    return dir.empty() ? dir : dir / "language.ini";
 }
 
 int indexOf(std::string_view code) {
@@ -51,7 +48,14 @@ int indexOf(std::string_view code) {
 
 int initialLanguage() {
     std::string code;
-    if (std::ifstream(preference()) >> code && indexOf(code) >= 0) return indexOf(code);
+    // The standalone file contains just the code. In a portable profile the
+    // launcher edits it as a named INI key, including an optional "auto".
+    std::ifstream file(preference());
+    while (std::getline(file,code)) {
+        std::erase_if(code, [](char c) { return c==' ' || c=='\t' || c=='\r'; });
+        if (code.starts_with("language=")) code.erase(0,9);
+        if (indexOf(code) >= 0) return indexOf(code);
+    }
     int count = 0, selected = -1;
     if (auto list = SDL_GetPreferredLocales(&count)) {
         for (int i = 0; i < count && selected < 0; ++i)
@@ -94,6 +98,7 @@ bool setLanguage(int index) {
     auto tmp = path;
     tmp += "." + std::to_string(SDL_GetCurrentThreadID()) + ".tmp";
     std::ofstream file(tmp, std::ios::trunc);
+    if (!psx_host_data_dir().empty()) file << "language=";
     file << locales[index].code << '\n';
     file.close();
     std::error_code ec;
