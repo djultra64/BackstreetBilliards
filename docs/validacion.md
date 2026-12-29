@@ -1,6 +1,11 @@
-# Validación de Backstreet Billiards 0.5.3
+# Validación de Backstreet Billiards 0.5.4
 
 Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
+
+## Windows nativo en 0.5.4
+
+El ZIP se abrió en Windows 11 con una RTX 2060. El juego dibujó unos 3400 cuadros en 32
+segundos y cerró con código 0. No se miró la imagen ni se jugó una partida.
 
 ## Indicaciones de los menús en 0.5.3
 
