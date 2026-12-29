@@ -77,4 +77,4 @@ capture failures, size, sample count, power and optional views. The `extra`
 counter counts successful draws before the scheduler checks the final deadline.
 It does not measure physical scanout. `trajectory_status` reports validated and
 held ball steps. Comparing live state across presentation settings requires
-identical inputs at the same game ticks. See the [validation notes](../../docs/validacion.md).
+identical inputs at the same game ticks. See the [validation notes](../../docs/validation.md).

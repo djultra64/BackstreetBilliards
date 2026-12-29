@@ -79,7 +79,7 @@ podman run --rm --userns=keep-id --security-opt label=disable \
   '
 ```
 
-For Windows, use `scripts/Containerfile.windows` and replace `linux` with `windows` in the three commands. Technical notes are in Spanish: [toolkit choice](docs/seleccion-toolkit-ps1.md) and [test records](docs/validacion.md).
+For Windows, use `scripts/Containerfile.windows` and replace `linux` with `windows` in the three commands. Technical notes: [toolkit choice](docs/toolkit-choice.md) and [test records](docs/validation.md).
 
 ## License and credits
 

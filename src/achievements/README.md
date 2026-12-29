@@ -1,37 +1,37 @@
 # Recomp Achievements
 
-`achievements.cpp` conecta el juego con
-[Recomp Achievements](https://github.com/elripalda/RecompAchievements). Lee la RAM del
-juego una vez por VBlank. Solo funciona cuando RecompLauncher abre el juego.
+`achievements.cpp` connects the game to
+[Recomp Achievements](https://github.com/elripalda/RecompAchievements). It reads the game's RAM once
+per VBlank. It only works when RecompLauncher starts the game.
 
-`recomp-achievements.json` es la lista propuesta: 20 logros, tres tablas de tiempos y la
-línea "Now playing". RecompLauncher la aloja, así que no va en los paquetes. Para publicarla:
+`recomp-achievements.json` is the proposed list: 20 achievements, three time leaderboards and the
+"Now playing" line. RecompLauncher hosts it, so it is not in the packages. To publish it:
 
-1. Reclama el proyecto en <https://recomplauncher.com/dev>.
-2. Cambia `game` por el identificador que le asigne el catálogo. El valor actual es provisional.
-3. Sube la lista en el [List Builder](https://recomplauncher.com/achievements/make). El
-   equipo de RecompLauncher la revisa antes de activarla.
+1. Claim the project at <https://recomplauncher.com/dev>.
+2. Change `game` to the ID the catalog gives it. The current value is a placeholder.
+3. Upload the list in the [List Builder](https://recomplauncher.com/achievements/make). The
+   RecompLauncher team reviews it before turning it on.
 
-Para probarla sin lanzador:
+To test it without the launcher:
 
 ```sh
-RL_ACH_TEST=src/achievements/recomp-achievements.json RL_ACH_TEST_LOG=/tmp/logros.log ./BackstreetBilliards
+RL_ACH_TEST=src/achievements/recomp-achievements.json RL_ACH_TEST_LOG=/tmp/achievements.log ./BackstreetBilliards
 ```
 
-## Memoria del juego
+## Game memory
 
-Las direcciones son desplazamientos en la RAM de `SLUS-00659`.
+Addresses are offsets in the RAM of `SLUS-00659`.
 
-| Dirección | Contenido |
+| Address | Contents |
 | --- | --- |
-| `0e1bd8` | Modo: 5 partida, 7 victoria de Historia, 10 tiros de fantasía, 17 final, 19 los 36 tiros, 20 Técnica completada |
-| `0e1c6c` | Etapa de Historia, de 0 a 11. Todas las rutas pasan por 0, por una de 1 a 4, por una de 5 a 7 y por 8 a 11 |
-| `0e1aec` | Opción del menú principal. 0 es Historia |
-| `0e12b4` | Tipo de juego |
-| `0e12b8`, `0e1dc8`, `0e1d90` | Fase (12 es resultado), aviso (12 es victoria del jugador 1) y modo siguiente |
-| `0c57ec` | Rival. 0 es una persona |
-| `0bdb24` a `0bdb28` | Un bit por tiro de fantasía superado |
-| `0e155c`, `0e1da4`, `0e1b34` | Curso de Velocidad, etapas completadas y tiempo total en centésimas |
+| `0e1bd8` | Mode: 5 match, 7 Story win, 10 trick shots, 17 ending, 19 all 36 shots, 20 Technical cleared |
+| `0e1c6c` | Story stage, 0 to 11. Every route goes through 0, one of 1 to 4, one of 5 to 7, and 8 to 11 |
+| `0e1aec` | Main menu option. 0 is Story |
+| `0e12b4` | Game type |
+| `0e12b8`, `0e1dc8`, `0e1d90` | Phase (12 is the result), notice (12 is a player 1 win) and next mode |
+| `0c57ec` | Opponent. 0 is a person |
+| `0bdb24` to `0bdb28` | One bit per cleared trick shot |
+| `0e155c`, `0e1da4`, `0e1b34` | Speed course, stages cleared and total time in hundredths of a second |
 
-Cargar una tarjeta de memoria llama a `rl_ach_save_loaded`. Restaurar un estado instantáneo
-marca el resto de la sesión como Casual.
+Loading a memory card calls `rl_ach_save_loaded`. Restoring a save state marks the rest of the
+session as Casual.
