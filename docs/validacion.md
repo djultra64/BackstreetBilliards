@@ -1,6 +1,20 @@
-# Validación de Backstreet Billiards 0.5.1
+# Validación de Backstreet Billiards 0.5.2
 
 Actualizado el 29 de diciembre de 2026 · Port para PC por djultra64
+
+## Filtros, sonidos y botones en 0.5.2
+
+29 de diciembre de 2026, en una sesión de Linux en la HTPC sin mostrar ventanas.
+
+- **Filtros.** Se capturó la misma imagen con los cuatro filtros en el menú, la mesa y la
+  historia. Antes, el menú y la historia usaban siempre el mismo realce. Ahora los cuatro
+  se distinguen. En la mesa el cambio es discreto porque muchas superficies se dibujan de
+  nuevo en alta resolución.
+- **Aplicar.** El filtro elegido desde Pantalla se guardó y cambió la imagen al momento.
+- **Sonidos.** En Pantalla, mover, cambiar un valor, confirmar y regresar llamaron a la
+  rutina de sonido del juego. No se escuchó la salida de audio.
+- **Idioma.** Sin idioma guardado y con el sistema en español, el juego abrió en inglés.
+- **Regresar con B.** Cambió la asignación inicial. No se probó con un mando físico.
 
 ## AppImage, registros y logros en 0.5.0
 

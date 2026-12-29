@@ -53,7 +53,7 @@ Abre **Opciones** desde el menú principal. **Pantalla** reúne los ajustes de
 imagen y movimiento. **Controles** permite cambiar los botones. En **Idioma**,
 usa izquierda o derecha para elegir español latino, inglés, portugués de Brasil,
 francés, italiano o alemán. El cambio es inmediato y se guarda para el próximo
-inicio. La primera vez se usa el idioma del sistema si está disponible.
+inicio. La primera vez el juego abre en inglés, sin importar el idioma del sistema.
 **Salir del juego**, al final del menú principal, pide confirmación antes de cerrar.
 
 Para actualizar desde 0.1.0, cierra ambas versiones y guarda una copia de las dos
@@ -85,9 +85,12 @@ turnos conservan su velocidad normal.
   **Marco del billar** la enmarca con paneles de sala de billar. Los logotipos y
   vídeos anteriores al título usan siempre la extensión.
 - La resolución interna **Automática** parte de 4× y sigue el alto de la imagen hasta
-  un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye filtrado
-  **Mejorado** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12× y cuatro
-  filtros. La resolución aumenta el detalle
+  un presupuesto de 8.3 millones de píxeles. El ajuste inicial incluye el filtro
+  **Detalle fino** y **MSAA 4×**. También hay resoluciones fijas de 2× a 12×.
+- **Filtro de texturas** cambia la mesa, la historia y el fondo de los menús al elegir
+  **Aplicar**. **Más cercano** deja los píxeles cuadrados y **Bilineal** los suaviza.
+  **Mejorado** quita el grano del disco y marca los contornos. **Detalle fino** limpia
+  los contornos y conserva parte del grano. La resolución aumenta el detalle
   de los contornos. El detalle de las texturas depende del material del disco.
 - En **Pantalla → Cuadros por segundo**, **Sincronizar con pantalla** sigue la
   frecuencia del monitor. Este ajuste, **120 Hz** y **Sin límite** dibujan
@@ -111,8 +114,8 @@ turnos conservan su velocidad normal.
 | Acción | Teclado | Xbox | PlayStation | Switch |
 | --- | --- | --- | --- | --- |
 | Confirmar o tirar | Z | A | Cruz | B |
-| Cancelar o mover la blanca | X | Y | Triángulo | X |
-| Ángulo del taco | C | B | Círculo | A |
+| Cancelar o mover la blanca | X | B | Círculo | A |
+| Ángulo del taco | C | Y | Triángulo | X |
 | Punto de impacto o cambio de potencia | V | X | Cuadrado | Y |
 | Iniciar o pausar | Intro | Menu | Options | + |
 | Vista cenital | Tab | View | Share / Create | − |
@@ -139,9 +142,9 @@ o abajo para avanzar más rápido. A izquierda y derecha ajustas el volumen.
 | Acción en Música | Teclado | Xbox | PlayStation | Switch |
 | --- | --- | --- | --- | --- |
 | Abrir carpeta o reproducir ahora | Z | A | Cruz | B |
-| Regresar | X | Y | Triángulo | X |
+| Regresar | X | B | Círculo | A |
 | Añadir archivo o carpeta | V | X | Cuadrado | Y |
-| Opciones | C | B | Círculo | A |
+| Opciones | C | Y | Triángulo | X |
 | Cambiar de pestaña | Q / E | LB / RB | L1 / R1 | L / R |
 | Pista anterior o siguiente | 1 / 3 | LT / RT | L2 / R2 | ZL / ZR |
 | Reproducir o pausar | Intro | Menu | Options | + |

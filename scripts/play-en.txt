@@ -31,8 +31,8 @@ Controls
 --------
 Action                         Keyboard   Xbox      PlayStation   Switch
 Confirm or shoot               Z          A         Cross         B
-Cancel or place the cue ball   X          Y         Triangle      X
-Cue angle                      C          B         Circle        A
+Cancel or place the cue ball   X          B         Circle        A
+Cue angle                      C          Y         Triangle      X
 Cue contact or power mode      V          X         Square        Y
 Start or pause                 Enter      Menu      Options       +
 Overhead view                  Tab        View      Share/Create  -
@@ -50,7 +50,7 @@ During Banking, each player locks in a separate power on the same bar.
 
 Settings
 --------
-Open Option on the main menu. Use left or right on Language to choose
+The game starts in English. Open Option on the main menu and use left or right on Language to choose
 English, Latin American Spanish, Brazilian Portuguese, French, Italian or
 German. This takes effect immediately and is saved for your next session.
 To close the game, choose Quit Game at the bottom of the main menu and
@@ -64,6 +64,11 @@ above and below the picture on narrower displays. On a handheld, start
 with Wide and Match display. Automatic uses at least 960 lines for the
 3D scene. Choose a lower fixed resolution or reduce Edge smoothing if the
 GPU cannot keep up. The interface stays at your screen resolution.
+
+Texture filter changes the table, the story pictures and the menu
+background once you choose Apply. Fine detail, the default, cleans up
+outlines and keeps some of the original grain. Enhanced removes the
+grain and sharpens the pictures.
 
 Story mode fills the same view. Story picture, also in Display, continues
 each picture to the sides (Extended) or frames it with pool hall panels.
@@ -82,9 +87,9 @@ browse up and down. Left and right adjust volume. Hold to scroll faster.
 
 Action                         Keyboard   Xbox      PlayStation   Switch
 Open folder or play now        Z          A         Cross         B
-Back                           X          Y         Triangle      X
+Back                           X          B         Circle        A
 Add file or folder             V          X         Square        Y
-Options                        C          B         Circle        A
+Options                        C          Y         Triangle      X
 Previous / next tab            Q / E      LB / RB   L1 / R1       L / R
 Previous / next track          1 / 3      LT / RT   L2 / R2       ZL / ZR
 Play or pause                  Enter      Menu      Options       +
