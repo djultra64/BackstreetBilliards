@@ -560,8 +560,7 @@ bool GameMenus::draw(ImDrawList& list, ImVec2 size) {
     else {
         const auto keys = input::detail::menuSnapshot();
         const Pointer mouse(c,modal());
-        const auto clicked = hints(c,keys,mouse,c.w/2,662,c.w-120,18,48,
-                                   {{A::Confirm,tr("Select")},{A::Cancel,tr("Back")}});
+        const auto clicked = menuHints(c,keys,mouse);
         if (modal() && clicked == A::Confirm) activate();
         else if (modal() && clicked == A::Cancel) back();
     }

@@ -3,6 +3,7 @@
 #include "canvas.hpp"
 #include "game_menus.hpp"
 #include "language.hpp"
+#include "music_widgets.hpp"
 #include "native/display_options.hpp"
 #include "native/gl.hpp"
 #include "native/menu_frame.hpp"
@@ -361,25 +362,13 @@ void listMenu(const Canvas& c,const MenuFrame& frame) {
 }
 
 // The original uses a proportional sans below the photo. Fit each text run
-// to its measured advances. Substitute the current device at the two button
-// codes and let wider key names move the rest of the line along.
-void widget(const Canvas& c,const FrontendText& item,const Binding& keys,bool centredLine=false) {
-    constexpr float cap = 26.5f, h = 35.f;
+// to its measured advances.
+void widget(const Canvas& c,const FrontendText& item,bool centredLine=false) {
+    constexpr float cap = 26.5f;
     const auto& text = item.text;
     if (text.empty() || item.pen.size()!=text.size()) return;
     float cy = (item.y+6.1f)*3;
     if (i18n::language()) {
-        if (text.find('\xb4')!=std::string::npos && text.find('\xb3')!=std::string::npos) {
-            const auto& accept = button(keys,A::Confirm);
-            const auto& cancel = button(keys,A::Cancel);
-            constexpr float labelCap = 21;
-            const float width = c.keyWidth(accept,h)+c.keyWidth(cancel,h)+62+
-                c.width(tr("Select"),labelCap)+c.width(tr("Cancel"),labelCap);
-            float left = (c.w-width)*.5f;
-            left += prompt(c,keys,left,cy,accept,tr("Select"),false,labelCap)+44;
-            prompt(c,keys,left,cy,cancel,tr("Cancel"),false,labelCap);
-            return;
-        }
         const auto last = text.find_last_not_of(" \xb9");
         if (last==std::string::npos) return;
         const auto key = text.substr(0,last+1);
@@ -403,48 +392,35 @@ void widget(const Canvas& c,const FrontendText& item,const Binding& keys,bool ce
     size_t first = 0;
     while (first<text.size()) {
         const auto last = std::min(text.size(),text.find('\n',first));
-        // Two small passes keep changing controller names centred.
-        const auto line = [&](float x,bool paint) {
-            for (auto i=first; i<last;) {
-                const auto code = static_cast<unsigned char>(text[i]);
-                if (code==0xB3 || code==0xB4) {
-                    const auto& key = button(keys,code==0xB4 ? A::Confirm : A::Cancel);
-                    if (paint) c.key(x+1,cy,key,keys.style,h);
-                    x += c.keyWidth(key,h)+2;
-                    ++i;
-                } else if (code==0xB9) {
-                    if (paint) scrollArrow(c,x+13,cy,1,paper);
-                    x += 26;
-                    ++i;
-                } else {
-                    const auto start = i++;
-                    while (i<last && static_cast<unsigned char>(text[i])<128) ++i;
-                    const std::string run = text.substr(start,i-start);
-                    const float len = c.width(run.c_str(),cap,Face::Menu);
-                    const float tail = i==last ? c.width(run.c_str()+run.size()-1,cap,Face::Menu) : 0;
-                    const float width = (item.pen[i-(i==last)]-item.pen[start])*3.f+tail;
-                    const float factor = len>0 ? std::clamp(width/len,0.86f,1.1f) : 1;
-                    if (paint) hud::draw(c.d,c.p(x,cy-cap/2),run.c_str(),cap*c.scale,
-                                         paper,false,Face::Menu,factor);
-                    x += len*factor;
-                }
+        float x = centredLine ? (c.w-960)*0.5f+item.x*3.f : helpX(c,item.x);
+        for (auto i=first; i<last;) {
+            if (static_cast<unsigned char>(text[i])==0xB9) {
+                scrollArrow(c,x+13,cy,1,paper);
+                x += 26;
+                ++i;
+                continue;
             }
-            return x;
-        };
-        const float x = centredLine ? (c.w-960)*0.5f+item.x*3.f : helpX(c,item.x);
-        const bool buttons = text.find_first_of("\xb4\xb3",first)<last;
-        line(buttons ? (c.w-line(0,false))/2 : x,true);
+            const auto start = i++;
+            while (i<last && static_cast<unsigned char>(text[i])<128) ++i;
+            const std::string run = text.substr(start,i-start);
+            const float len = c.width(run.c_str(),cap,Face::Menu);
+            const float tail = i==last ? c.width(run.c_str()+run.size()-1,cap,Face::Menu) : 0;
+            const float width = (item.pen[i-(i==last)]-item.pen[start])*3.f+tail;
+            const float factor = len>0 ? std::clamp(width/len,0.86f,1.1f) : 1;
+            hud::draw(c.d,c.p(x,cy-cap/2),run.c_str(),cap*c.scale,paper,false,Face::Menu,factor);
+            x += len*factor;
+        }
         cy += std::max(12,item.lineHeight)*3.f;
         first = last+1;
     }
 }
 
-void notice(const Canvas& c,const MenuNotice& note,const Binding& keys,bool autoload) {
-    widget(c,note.body,keys,autoload);
-    widget(c,note.statusText,keys,autoload);
+void notice(const Canvas& c,const MenuNotice& note,bool autoload) {
+    widget(c,note.body,autoload);
+    widget(c,note.statusText,autoload);
     if (!note.question) return;
-    widget(c,note.yes,keys,true);
-    widget(c,note.no,keys,true);
+    widget(c,note.yes,true);
+    widget(c,note.no,true);
     if (note.answer>=0) {
         const auto& b = note.choice;
         const float x = (c.w-960)/2+b.x*3, y = b.y*3;
@@ -483,14 +459,18 @@ void selection(const Canvas& c,const MenuFrame& frame,const Binding& keys) {
     const bool autoload = frame.kind==MenuPageKind::AutoLoad;
     if (!autoload) listMenu(c,frame);
     if (frame.notice.present) {
-        notice(c,frame.notice,keys,autoload);
+        notice(c,frame.notice,autoload);
     } else if (!autoload) {
         const auto& menu = frame.menu;
         if (!menu.rows.empty() && menu.rows.back().selected &&
             std::string_view(menu.rows.back().text)=="QUIT GAME") {
             c.text(helpX(c,12),548,tr("Close Backstreet Billiards."),26.5f,paper,0,Face::Menu,c.w-140);
-        } else widget(c,menu.descriptionText,keys);
-        widget(c,menu.promptText,keys,true);
+        } else widget(c,menu.descriptionText);
+        // Steady, unlike the game's blinking line, but it fades with the picture.
+        const auto start = c.d.VtxBuffer.Size;
+        menuHints(c,keys,Pointer(c,false));
+        for (int i=start; i<c.d.VtxBuffer.Size; ++i)
+            c.d.VtxBuffer[i].col = opacity(c.d.VtxBuffer[i].col,menu.photo.brightness/128.f);
     }
 }
 

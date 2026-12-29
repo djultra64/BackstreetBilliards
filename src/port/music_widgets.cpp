@@ -73,16 +73,22 @@ void scrolling(const Canvas& c,float x,float y,float width,const std::string& st
     c.d.PopClipRect();
 }
 
-// Keep the entire key and its label clickable, including the shoulder prompts.
-// Measure the active physical binding before centring the group.
-A hints(const Canvas& c,const Binding& keys,const Pointer& mouse,float cx,float y,
-        float maxWidth,float cap,float gap,std::initializer_list<Hint> items) {
+float hintsWidth(const Canvas& c,const Binding& keys,float cap,float gap,
+                 std::initializer_list<Hint> items) {
     float width = 0;
     for (const auto& item : items) {
         if (!item.label) continue;
         if (width) width += gap;
         width += c.keyWidth(button(keys,item.action),cap*1.95f)+10+c.width(item.label,cap);
     }
+    return width;
+}
+
+// Keep the entire key and its label clickable, including the shoulder prompts.
+// Measure the active physical binding before centring the group.
+A hints(const Canvas& c,const Binding& keys,const Pointer& mouse,float cx,float y,
+        float maxWidth,float cap,float gap,std::initializer_list<Hint> items) {
+    const float width = hintsWidth(c,keys,cap,gap,items);
     const float factor = std::min(1.f,maxWidth/std::max(1.f,width));
     float x = cx-width*factor/2;
     for (const auto& item : items) {
@@ -103,6 +109,13 @@ A hints(const Canvas& c,const Binding& keys,const Pointer& mouse,float cx,float 
         x += w+gap*factor;
     }
     return A::Count;
+}
+
+A menuHints(const Canvas& c,const Binding& keys,const Pointer& mouse) {
+    constexpr float cap = 15, gap = 26;
+    const std::initializer_list<Hint> items{{A::Confirm,tr("Select")},{A::Cancel,tr("Back")}};
+    const float width = hintsWidth(c,keys,cap,gap,items);
+    return hints(c,keys,mouse,c.w-32-width/2,667,width,cap,gap,items);
 }
 
 // Volume uses the remapped horizontal actions, not hard-wired pad keys.

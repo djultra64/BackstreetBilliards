@@ -53,6 +53,8 @@ void scrolling(const ui::Canvas& c,float x,float y,float width,const std::string
 input::Action hints(const ui::Canvas& c,const ui::Binding& keys,const Pointer& mouse,
                     float cx,float y,float maxWidth,float cap,float gap,
                     std::initializer_list<Hint> items);
+// Select and Back, small, in the bottom right corner of every selection menu.
+input::Action menuHints(const ui::Canvas& c,const ui::Binding& keys,const Pointer& mouse);
 // The volume row under the meters. Returns the value the pointer asked for.
 std::optional<int> volumeBar(const MusicLayout& view,int volume,bool muted);
 
