@@ -92,6 +92,7 @@ target_sources(psx-runtime PRIVATE
     src/port/frontend_hud.cpp
     src/port/story_hud.cpp
     src/native/story.cpp
+    src/port/disc_picker.cpp
     src/port/session_log.cpp
     src/port/story_sides.cpp
     src/native/picture.cpp
