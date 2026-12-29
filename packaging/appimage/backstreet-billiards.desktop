@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Backstreet Billiards Recompiled
+Comment=PC port by djultra64
+Exec=BackstreetBilliards
+Icon=backstreet-billiards
+Categories=Game;SportsGame;
+Terminal=false

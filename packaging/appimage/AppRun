@@ -1,0 +1,13 @@
+#!/bin/sh
+# Starts the game from the mounted image or from an unpacked copy.
+here=$(dirname "$(readlink -f "$0")")
+if [ -z "$RECOMPLAUNCHER_DATA$RECOMP_DATA_DIR" ]; then
+    # Standalone: the image is read-only, so the player's files go in the user folder.
+    RECOMP_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/djultra64/Backstreet Billiards"
+    mkdir -p "$RECOMP_DATA_DIR/disc" && export RECOMP_DATA_DIR
+    disc="$RECOMP_DATA_DIR/disc/Backstreet Billiards (USA).chd"
+    [ $# -eq 0 ] && [ -f "$disc" ] && set -- --disc "$disc"
+fi
+# The engine would look for the game's own files beside the .AppImage.
+unset APPIMAGE
+exec "$here/usr/bin/BackstreetBilliards" "$@"

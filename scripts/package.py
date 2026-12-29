@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Stage a portable PC build. All game media must come from the player."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tarfile
+from urllib.request import urlopen
 import zipfile
 
 from build import CHD_SHA, ENGINE, ROOT, verify
@@ -14,6 +17,9 @@ from build import CHD_SHA, ENGINE, ROOT, verify
 PRODUCT = "BackstreetBilliards"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 UI = ROOT / "recomp-ui"
+APPIMAGE = ROOT / "packaging/appimage"
+RUNTIME_URL = "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64"
+RUNTIME_SHA = "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d"
 
 
 def copy(src, dest):
@@ -38,6 +44,10 @@ def notices(stage, build):
     for group in ("fonts", "assets", "static", "windows"):
         if group != "windows" or build.name == "windows":
             shutil.copytree(ENGINE / "tools/release/licenses" / group, folder / group)
+    achievements = build / "_deps/recomp_achievements-src"
+    copy(achievements / "LICENSE", folder / "RecompAchievements-LICENSE.txt")
+    copy(achievements / "sdk/third_party/rcheevos/LICENSE", folder / "rcheevos-LICENSE.txt")
+    copy(achievements / "sdk/third_party/cjson/LICENSE", folder / "cJSON-LICENSE.txt")
     copy(ROOT / "src/audio/THIRD_PARTY_NOTICES.txt", folder / "Audio-NOTICES.txt")
     copy(ROOT / "src/native/THIRD_PARTY_NOTICES.txt", folder / "FidelityFX-FSR-NOTICES.txt")
     sdl = build / "_deps/sdl3-src"
@@ -72,6 +82,41 @@ def archive(stage, target):
                 if file.is_file():
                     encoding = zipfile.ZIP_STORED if file.suffix == ".xz" else zipfile.ZIP_DEFLATED
                     out.write(file, file.relative_to(stage).as_posix(), compress_type=encoding)
+    print(path)
+
+
+def appimage_runtime():
+    path = ROOT / "build/appimage/runtime-x86_64"
+    if not path.is_file():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with urlopen(RUNTIME_URL, timeout=60) as response:
+            path.write_bytes(response.read())
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != RUNTIME_SHA:
+        raise SystemExit(f"Unexpected AppImage runtime at {path}")
+    return data
+
+
+def appimage(stage):
+    """Pack the staged folder as a type-2 AppImage: the pinned runtime, then a SquashFS image."""
+    path = stage.parent / (stage.name + ".AppImage")
+    folder = stage.parent / "AppDir"
+    shutil.copytree(stage, folder / "usr/bin", ignore=shutil.ignore_patterns("recomplauncher.json"))
+    copy(APPIMAGE / "runtime-LICENSE.txt", folder / "usr/bin/licenses/AppImage-runtime-LICENSE.txt")
+    copy(stage / "recomplauncher.json", folder / "recomplauncher.json")
+    for name in ("AppRun", "backstreet-billiards.desktop", "backstreet-billiards.png"):
+        copy(APPIMAGE / name, folder / name)
+    (folder / "AppRun").chmod(0o755)
+    (folder / ".DirIcon").symlink_to("backstreet-billiards.png")
+    image = stage.parent / "payload.squashfs"
+    subprocess.run(["mksquashfs", folder, image, "-root-owned", "-noappend", "-no-xattrs",
+                    "-comp", "zstd", "-quiet", "-no-progress"], check=True)
+    with path.open("xb") as out, image.open("rb") as payload:
+        out.write(appimage_runtime())
+        shutil.copyfileobj(payload, out)
+    path.chmod(0o755)
+    image.unlink()
+    shutil.rmtree(folder)
     print(path)
 
 
@@ -120,13 +165,14 @@ def main():
     # own path on every launch. A release must never contain either copy.
     manifest = ROOT / "recomplauncher.json"
     profile = json.loads(manifest.read_text(encoding="utf-8"))
-    if PRODUCT + suffix not in profile["start"]["program"]:
+    programs = profile["start"]["program"]
+    if PRODUCT + suffix not in programs or f"{PRODUCT}-x86_64.AppImage" not in programs:
         raise SystemExit("RecompLauncher profile is missing this platform's executable")
     copy(manifest, stage / manifest.name)
     for file in stage.rglob("*"):
         path = file.relative_to(stage)
         if path.parts[0] in {"saves", "disc", "recompdata"} or file.name in {
-            "settings.toml", "state.toml", "input.ini", "keybinds.ini",
+            "settings.toml", "state.toml", "disc.cfg", "input.ini", "keybinds.ini",
         } or (file.suffix.lower() in {".bin", ".chd", ".cue", ".iso", ".mcd", ".keys"}
               and path.as_posix() != "bios/openbios.bin"):
             raise SystemExit(f"Unexpected player data in package: {path}")
@@ -136,6 +182,8 @@ def main():
     print(stage)
     if args.archive:
         archive(stage, args.target)
+        if not windows:
+            appimage(stage)
 
 
 if __name__ == "__main__":
