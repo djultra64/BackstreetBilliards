@@ -1,5 +1,7 @@
 # Backstreet Billiards Recompiled
 
+<img src="docs/images/features.jpg" alt="Port nativo no oficial para Windows y Linux, con sus funciones principales">
+
 [English](README.md)
 
 Port para PC por **djultra64** · Linux y Windows x86-64 · Edición estadounidense de PS1 `SLUS-00659`.

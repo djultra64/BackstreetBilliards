@@ -2,6 +2,8 @@
 
 # Backstreet Billiards Recompiled
 
+<img src="docs/images/features.jpg" alt="Backstreet Billiards, unofficial native PC port for Windows and Linux. Features: true 3D tables, up to 4K, 16:9 and 21:9, six languages, high frame rates, texture filters, wide story mode, free look, controller prompts, your own music, Music Assistant and RecompLauncher.">
+
 [Español](README.es.md)
 
 An unofficial native PC port of **Backstreet Billiards** for PlayStation (USA, `SLUS-00659`), by **djultra64**. It uses static recompilation with [PSXRecomp](https://github.com/RetroPortingToolKit/psxrecomp) and its own OpenGL 3D renderer. Linux and Windows, x86-64.
