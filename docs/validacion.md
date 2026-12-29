@@ -45,6 +45,28 @@ fantasía muestra las 16 bolas, las ocho posiciones y el aviso de carga en
 español. La validación del catálogo comprueba columnas, claves y botones.
 Queda pendiente revisar en contexto cada diálogo de Historia en cada idioma.
 
+## Menú, Cochabamba y RecompLauncher
+
+Se comprobaron las nueve filas del menú principal en español y la posición de
+la última fila dentro del trazo negro. En dos vistas del giro de entrada de
+Bola nueve en Cochabamba se revisó la ciudad detrás de los dos ventanales.
+La vista nueva usa el mismo plano de fondo para ambos y conserva el marco
+completo de la ventana derecha.
+
+El perfil pasó el esquema oficial de RecompLauncher con JSON Schema Draft 7.
+La pista local coincidió con `game.toml` (456553776 bytes, CRC32 `9c7177e7`).
+El TAR.GZ y el ZIP contienen el perfil en la raíz, el programa de la plataforma
+y OpenBIOS. Se comprobaron las huellas de ambos archivos y la ausencia de
+imágenes del disco, partidas, preferencias y claves de emparejamiento.
+
+En Linux se reprodujeron los argumentos del perfil con un CHD externo, una
+ruta con espacios, `APPDIR` asignado y `APPIMAGE` ausente. La primera carga
+terminó y se crearon las partidas dentro de `recompdata/saves`. Otra ejecución
+sin los argumentos ni las variables del lanzador usó el CHD de `disc/` y
+`saves/`. Ambas usaron una ventana oculta y terminaron con código 0.
+La integración de Windows se compiló y se inspeccionó en el ZIP. No se probó
+en la aplicación RecompLauncher, en Proton ni en Steam Deck.
+
 Las siguientes secciones de arranque, mesa y menús se midieron con la 0.2.0.
 Las de Story, Music Assistant y partidas guardadas corresponden a la 0.3.0.
 

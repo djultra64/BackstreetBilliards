@@ -2,12 +2,35 @@
 
 Port para PC por **djultra64** · Linux y Windows x86-64 · Edición estadounidense de PS1 `SLUS-00659`.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 ## Jugar
 
-Extrae el paquete completo en una carpeta con permiso de escritura. En Linux abre
+Necesitas tu copia estadounidense de **Backstreet Billiards** para PlayStation
+(`SLUS-00659`). Los paquetes nuevos se entregan sin el disco.
+
+**Con RecompLauncher**, extrae el paquete en una carpeta propia y agrega esa
+carpeta como compilación local. En **Easy Setup** elige tu CHD o el CUE junto
+a su BIN. También se aceptan BIN e ISO. Para conservar el audio XA y los
+videos, usa una copia completa de la pista. **Play** abre el juego directamente.
+Puedes elegir idioma, modo de ventana, ancho, sincronización vertical y volumen
+desde el lanzador. Big Picture inicia en pantalla completa sin cambiar el modo
+de ventana guardado.
+
+**Sin lanzador**, extrae el paquete en una carpeta con permiso de escritura y
+coloca tu copia en `disc/Backstreet Billiards (USA).chd`. En Linux abre
 `BackstreetBilliards`. En Windows abre `BackstreetBilliards.exe`. El juego busca el
-CHD en la subcarpeta `disc` y usa el OpenBIOS incluido. Conserva la carpeta
-`saves` si actualizas una instalación existente.
+CHD en la subcarpeta `disc` y usa el OpenBIOS incluido. También puedes indicar
+la ruta con `--disc "/ruta/Backstreet Billiards.cue"`. Conserva la carpeta
+`saves` si actualizas una instalación independiente.
+
+**Partidas y preferencias.** Easy Setup aísla las partidas en
+`recompdata/saves`. El idioma, los controles y Music Assistant usan
+`recompdata/`. La sincronización de partidas excluye las claves de Music
+Assistant. El juego independiente sigue usando `saves/` y las preferencias
+de SDL en la carpeta de usuario. Ambos modos mantienen `settings.toml`,
+`mods/state.toml` y el informe `psx_last_run_report.json` junto al programa.
+Usa carpetas independientes para mantener perfiles separados.
 
 Abre **Opciones** desde el menú principal. **Pantalla** reúne los ajustes de
 imagen y movimiento. **Controles** permite cambiar los botones. En **Idioma**,
@@ -155,11 +178,10 @@ las revisiones, aplica los parches, recompila el ejecutable de arranque y
 `CAROM2.EXE` y enlaza el motor gráfico del port. La compilación inicial
 necesita conexión a Internet para descargar dependencias.
 
-Coloca los tres archivos de tu copia en `game/Backstreet Billiards/`.
+Coloca los dos archivos de tu copia en `game/Backstreet Billiards/`.
 
 - `Backstreet Billiards.cue`
 - `Backstreet Billiards.bin` con una pista MODE2/2352
-- `Backstreet Billiards (USA).chd` para el paquete final
 
 En Linux con Podman, desde la raíz del repositorio, crea el entorno y genera
 primero la versión de Linux.
@@ -194,9 +216,11 @@ las recetas de overlays, vuelve a generar el código. Para proteger las partidas
 el empaquetador rechaza un destino existente. Usa `--out dist/otro-directorio`
 para generar una copia independiente.
 
-Los paquetes de `dist/` son privados. Contienen el CHD, gráficos y código
-derivado del disco. Git excluye esos paquetes, los datos del juego, las
-partidas y el código generado. Los avisos y licencias de los componentes
+El empaquetador coloca `recomplauncher.json` junto al ejecutable en la raíz
+del ZIP de Windows y del TAR.GZ de Linux. El parámetro opcional `--chd` solo
+verifica la imagen local. La compilación sigue siendo privada y contiene código
+recompilado. Git excluye los paquetes, los datos del juego, las partidas y el
+código generado. Los avisos y licencias de los componentes
 externos se incluyen en `licenses/` dentro de cada paquete.
 
 Consulta la [elección del toolkit](docs/seleccion-toolkit-ps1.md), la
